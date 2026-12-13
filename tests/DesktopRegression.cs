@@ -38,17 +38,37 @@ static class DesktopRegression {
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         window.UpdateLayout();
     }
+    static List<Connection> Rows(){
+        return Body<Border>().Select(b=>b.Tag).OfType<Connection>().ToList();
+    }
     static async Task CheckPages(){
         Call("Navigate","跨学科同步");
         await Idle();
-        var all=((SubjectSharing)Field("sharing")).Connections.OrderBy(c=>c.Kind).ToList();
+        var all=((SubjectSharing)Field("sharing")).Connections.OrderByDescending(c=>c.Familiarity>0)
+            .ThenByDescending(c=>c.Manual!=null).ThenBy(c=>c.Kind).ToList();
         Check(all.Count>16,"Missing built-in connections");
+        const string cs="计算机科学与人工智能 · ";
+        Check(AutomationProperties.GetHelpText(Button(cs+"进度提升"))=="进度提升 2 项","Double-counted shared topics");
+        Click(cs+"进度提升");
+        Check(Rows().Count==3&&Rows().Select(c=>c.Target.Id).Distinct().Count()==2,"Show both sources for a tie");
+        Click(cs+"同步完成");
+        Check(Rows().Count==2&&Rows().All(c=>c.Target.Id=="sim"),"Completed topics only");
+        Click(cs+"计入评估");
+        Check(Rows().Count==3&&Rows().All(c=>c.Evidence>0),"Assessment contributions");
+        Click("查看全部 6 项来源");
+        Check(Button("停用此方向").IsEnabled&&Body<Button>().Count(b=>AutomationProperties.GetName(b).EndsWith("  ↗"))==13,
+            "Show the full source bundle and its destination");
+        Click("向量空间、基与维数   ·   60%  ↗");
+        Call("GoBack");await Idle();
+        Check(Button("收起详情").IsEnabled&&Rows().Count==3&&Body<ComboBox>()[1].SelectedIndex==8,"Restore filter and expanded bundle");
+        Click("重置筛选");Click("收起概览");Click("展开概览");
         for(int start=0;start<all.Count;start+=8){
             var page=all.Skip(start).Take(8).ToList();
             var labels=Body<Button>().Select(AutomationProperties.GetName).ToList();
-            Check(labels.Count(n=>n=="停用此方向")==page.Count,"Only the current page may have cards");
+            Check(Rows().SequenceEqual(page)&&labels.Count(n=>n=="展开详情")==page.Count&&!labels.Contains("停用此方向"),
+                "Only the current page may have rows and details should start collapsed");
             var names=labels.Where(n=>n.EndsWith("  ↗",StringComparison.Ordinal)).ToList();
-            var topics=page.SelectMany(c=>c.Inputs.Concat(new[]{c.Target})).ToList();
+            var topics=page.SelectMany(c=>new[]{c.Inputs[0],c.Target}).ToList();
             Check(names.Count==topics.Count&&topics.Select((t,i)=>names[i].StartsWith(t.Name+"   ·   ",StringComparison.Ordinal)).All(v=>v),
                 "Wrong connection order at "+start);
             Check(Button("← 上一页").IsEnabled==(start>0),"Previous button");
@@ -60,15 +80,15 @@ static class DesktopRegression {
         await Idle();
         Check(Body<Button>().Any(b=>AutomationProperties.GetName(b).StartsWith(all.Last().Target.Name+"   ·   ")),"Search outside first page");
         Check(!Button("← 上一页").IsEnabled,"Reset page on query");
-        query.Text="no-match-132";
+        query.Text="no-match-133";
         await Idle();
-        Check(!Body<Button>().Any(b=>AutomationProperties.GetName(b)=="停用此方向"),"Empty search");
+        Check(Rows().Count==0,"Empty search");
         query.Text="";
         Body<ComboBox>()[1].SelectedIndex=4;
         await Idle();
-        Check(!Body<Button>().Any(b=>AutomationProperties.GetName(b)=="停用此方向"),"Latest filter wins");
+        Check(Rows().Count==0,"Latest filter wins");
         Body<ComboBox>()[1].SelectedIndex=0;
-        Click("下一页 →");Click("停用此方向");
+        Click("下一页 →");Click("展开详情");Click("停用此方向");
         for(int n=0;n<500&&(bool)Field("writing");n++)await Task.Delay(10);
         await Idle();
         Check(Button("← 上一页").IsEnabled&&Button("启用此方向").IsEnabled,"Keep page after an edit");
@@ -104,6 +124,14 @@ static class DesktopRegression {
         try{
             var file=Path.Combine(folder,"library.xml");
             Repository.Save(new Library(),file);
+            // Both subjects independently complete the same CS topic. Only mathematics contributes to linear algebra.
+            var math=Library.Mathematics();var physics=Library.Physics();
+            math.Entries.Add(new Entry{Title="线性代数",Page=192,Total=320,State=1,Evidence=2,
+                Topics="m_matrix,m_linear,m_det,m_eigen,m_inner,m_spectral".Split(',').ToList()});
+            math.Entries.Add(new Entry{Title="蒙特卡洛",State=2,Page=100,Total=100,Evidence=2,Topics=new List<string>{"m_mc"}});
+            physics.Entries.Add(new Entry{Title="计算物理",State=2,Page=100,Total=100,Evidence=2,Topics=new List<string>{"p_mc"}});
+            Repository.Save(math,Path.Combine(folder,"mathematics.xml"));
+            Repository.Save(physics,Path.Combine(folder,"physics.xml"));
             var assembly=typeof(Model).Assembly;
             var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
             assembly.GetType("Orbit.Program").GetMethod("Theme",Flags).Invoke(null,new object[]{app});
@@ -115,7 +143,7 @@ static class DesktopRegression {
             }));
             return app.Run(window);
         }finally{
-            foreach(var name in new[]{"library.xml","library.xml.bak","cross-subject.xml","cross-subject.xml.bak"})
+            foreach(var name in new[]{"library.xml","library.xml.bak","mathematics.xml","physics.xml","cross-subject.xml","cross-subject.xml.bak"})
                 File.Delete(Path.Combine(folder,name));
             if(Directory.Exists(folder))Directory.Delete(folder,false);
         }

@@ -51,16 +51,26 @@ internal static class U {
             Padding=new Thickness(pad),Child=child};
     }
     public static Border Line(){return new Border{Height=1,Background=B(Edge)};}
+    static Button ActionButton(string title,Action click) {
+        var button=new Button{HorizontalContentAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
+        button.Click+=(s,e)=>click();AutomationProperties.SetName(button,title);return button;
+    }
     public static Button Button(string title,Action click,bool primary=false,string glyph=null) {
-        var b=new Button{HorizontalContentAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
+        var b=ActionButton(title,click);
         string c=primary?"#092129":Ink;
         var caption=T(title,13,c,true);
         b.Content=glyph==null?(UIElement)caption:Row(Margin(Icon(glyph,15,c),0,0,8,0),caption);
         if(primary){b.Background=B(Mint);b.BorderBrush=B(Mint);}
-        b.Click+=(s,e)=>click();AutomationProperties.SetName(b,title);return b;
+        return b;
     }
     public static Button Flat(string title,Action click,string color=Soft) {
-        var b=Button(title,click);b.Content=T(title,12,color);b.Background=Brushes.Transparent;b.BorderBrush=Brushes.Transparent;b.Padding=new Thickness(7,5,7,5);return b;
+        return FlatContent(title,click,T(title,12,color));
+    }
+    // Rich buttons supply their own visual while retaining the accessible name.
+    public static Button FlatContent(string title,Action click,UIElement content) {
+        var b=ActionButton(title,click);
+        b.Content=content;b.Background=Brushes.Transparent;b.BorderBrush=Brushes.Transparent;
+        b.Padding=new Thickness(7,5,7,5);return b;
     }
     public static Border Pill(string text,string color=Mint,string bg="#15344A"){
         var b=Card(T(text,11,color),0,bg,bg,4);b.Padding=new Thickness(7,3,7,3);b.HorizontalAlignment=HorizontalAlignment.Left;b.VerticalAlignment=VerticalAlignment.Center;return b;

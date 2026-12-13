@@ -4,14 +4,59 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Automation;
 using System.Windows.Threading;
 using System.Threading.Tasks;
 
 namespace Orbit {
 internal sealed class SharingFilter {
     public int Page, Mode, Destination;
-    public string Search="";
+    public string Search="", Expanded;
+    public bool Folded;
     public SharingFilter Copy(){return (SharingFilter)MemberwiseClone();}
+}
+// One projection per render. Totals count distinct receiving topics, while
+// the drill-down keeps every direction tied for the effective contribution.
+internal sealed class SharingSummary {
+    public const int Improved=6,Completed=7,Assessed=8;
+    public readonly ComboBox Scope,Mode;
+    public Action<int,int> Select;
+    readonly HashSet<Connection> improved=new HashSet<Connection>(),completed=new HashSet<Connection>(),assessed=new HashSet<Connection>();
+    public SharingSummary(IEnumerable<Profile> profiles,SharingFilter view,SubjectSharing sharing,bool paused){
+        Scope=U.Select(new[]{"全部接收学科"}.Concat(profiles.Select(p=>p.DisplayName)),view.Destination);
+        Mode=U.Select(new[]{"全部关联","有学习证据","可同步进度","仅辅助推荐","自定义关联","已停用方向","进度提升","同步完成","计入评估"},view.Mode);
+        AutomationProperties.SetName(Scope,"接收学科");
+        AutomationProperties.SetName(Mode,"关联筛选");
+        if(paused)return;
+        foreach(var c in sharing.Connections){
+            if(c.Disabled||c.Kind==TransferKind.Foundation)continue;
+            var dest=c.Destination;var t=c.Target;var credit=dest.Shared(t);
+            bool newlyDone=c.Completed&&!dest.LocalDone(t);
+            if(newlyDone)completed.Add(c);
+            if(newlyDone||c.Coverage==credit.Progress&&c.Coverage>dest.LocalProgress(t))improved.Add(c);
+            if(c.Evidence>0&&c.Evidence==credit.Evidence){
+                var evidence=dest.EvidenceFor(t);
+                if(evidence.Shared&&!evidence.Calibrated)assessed.Add(c);
+            }
+        }
+    }
+    public int Count(Model model,int mode){
+        var records=mode==Improved?improved:mode==Completed?completed:assessed;
+        return records.Where(c=>c.Destination==model).Select(c=>c.Target).Distinct().Count();
+    }
+    public bool Includes(Connection c,int mode){
+        switch(mode){
+            case 1:return c.Familiarity>0;
+            case 2:return c.Kind!=TransferKind.Foundation;
+            case 3:return c.Kind==TransferKind.Foundation;
+            case 4:return c.Manual!=null;
+            case 5:return c.Disabled;
+            case Improved:return improved.Contains(c);
+            case Completed:return completed.Contains(c);
+            case Assessed:return assessed.Contains(c);
+            default:return true;
+        }
+    }
 }
 internal partial class MainWindow {
     SharingSettings sharingSettings;
@@ -59,12 +104,12 @@ internal partial class MainWindow {
         if(M.EvidenceFor(t).Shared&&!M.EvidenceFor(t).Calibrated)parts.Add("已采用跨学科证据");
         return string.Join("   ·   ",parts);
     }
-    Button Visit(Model model,Topic topic,string label,Action close=null){
+    Button Visit(Model model,Topic topic,string label,Action close=null,UIElement content=null){
         var owner=OwnerOf(model);
-        var b=U.Flat(label+"  ↗",()=>{
+        var b=U.FlatContent(label+"  ↗",()=>{
             if(close!=null)close();
             OpenSubject(owner,"路线图",topic);
-        },U.Aqua);
+        },content??U.T(label+"  ↗",12,U.Aqua));
         b.HorizontalAlignment=HorizontalAlignment.Left;
         return b;
     }
@@ -114,106 +159,145 @@ internal partial class MainWindow {
         panel.Children.Add(U.Margin(U.Card(content,12,"#0C2134","#25495F"),0,12,0,5));
     }
     void SharingPage(){
-        bool paused=sharingSettings.Paused;
-        var toggle=U.Button(paused?"恢复同步":"暂停同步",async ()=>{
-            var next=sharingSettings.Copy();next.Paused=!paused;
-            if(await StoreSharingAsync(next)){Render();Toast(next.Paused?"已恢复各学科独立计算。":"已按各学科当前记录重新计算。");}
-        });
-        var create=U.Button("添加关联",NewSubjectLink,true,"\uE710");
-        create.IsEnabled=toggle.IsEnabled=sharingError==null;
-        Heading("跨学科同步","共享知识点的进度与证据。书籍、页码、笔记和自测明细留在原学科。",U.Row(toggle,U.Margin(create,8,0,0,0)));
-        if(sharingError!=null)body.Children.Add(U.Margin(U.T(sharingError,13,U.Gold),0,0,0,12));
-        var banner=U.Col(U.Wrap(U.Pill(paused?"同步已暂停":"本机同步中",paused?U.Gold:U.Mint),
-            U.Margin(U.T(profiles.Count+" 门学科    ·    "+sharing.BuiltInPairs+" 对内置关联    ·    "+sharingSettings.Links.Count+" 条自定义关联",12,U.Soft),10,1,0,0)));
-        banner.Children.Add(U.Margin(U.T(paused?"下方仅预览来源记录。恢复同步后重新计算进度、能力与推荐。":
-            "同一知识取两侧较高进度。组合要学完全部细项，反向最多计 50%。辅助基础只影响推荐。",13,U.Soft),0,10,0,4));
-        foreach(var p in profiles){
-            int count=p.M.Topics.Count(t=>p.M.Shared(t).Progress>p.M.LocalProgress(t)||p.M.Shared(t).Completed&&!p.M.LocalDone(t));
-            int learned=p.M.Topics.Count(t=>p.M.Done(t)&&!p.M.LocalDone(t));
-            int adopted=p.M.Topics.Count(t=>p.M.EvidenceFor(t).Shared&&!p.M.EvidenceFor(t).Calibrated);
-            var line=U.Wrap(U.T(p.DisplayName,13,U.Ink,true),U.Margin(U.T("进度提升 "+count+" 项    ·    其中已学 "+learned+" 项    ·    跨学科计分 "+adopted+" 项",12,U.Aqua),12,1,0,0));
-            banner.Children.Add(U.Margin(U.End(line,U.Flat("查看评估  →",()=>OpenSubject(p,"能力评估"),U.Aqua)),0,5,0,0));
-        }
-        body.Children.Add(U.Margin(U.Card(banner,16,"#102638","#24536B"),0,0,0,16));
+        var host=U.Col();host.MaxWidth=1600;
+        body.Children.Add(host);
+        var projection=new SharingSummary(profiles,sharingView,sharing,sharingSettings.Paused);
+        var overview=U.Col();host.Children.Add(overview);
+        SharingOverview(overview,projection);
         foreach(var unavailable in sharing.Unavailable){
             var label=unavailable==null?"无效记录":unavailable.FromId+" → "+unavailable.ToId;
-            body.Children.Add(U.End(U.T("无法应用的关联  ·  "+label,12,U.Gold),U.Flat("移除",()=>RemoveLink(unavailable),U.Gold)));
+            host.Children.Add(U.End(U.T("无法应用的关联  ·  "+label,12,U.Gold),U.Flat("移除",()=>RemoveLink(unavailable),U.Gold)));
         }
-        ConnectionList();
+        ConnectionList(host,projection);
     }
-    void ConnectionList(){
+    void ConnectionList(Panel host,SharingSummary projection){
         var view=sharingView;
         var query=U.Input(view.Search);
-        var scope=U.Select(new[]{"全部接收学科"}.Concat(profiles.Select(p=>p.DisplayName)),view.Destination);
-        var mode=U.Select(new[]{"全部关联","有学习证据","可同步进度","仅辅助推荐","自定义关联","已停用方向"},view.Mode);
-        body.Children.Add(U.Parts(U.Search(query,"搜索两端的知识点"),U.Parts(scope,mode,1.3,1,8),1,1.2,8));
-        // The connection snapshot belongs to this render. A change to a rule,
-        // a subject or its progress builds a new snapshot and ordering.
+        var scope=projection.Scope;var mode=projection.Mode;
         var ordered=sharing.Connections.OrderByDescending(c=>c.Familiarity>0)
             .ThenByDescending(c=>c.Manual!=null).ThenBy(c=>c.Kind).ToList();
-        var cards=U.Col();
         const int size=8;
         List<Connection> rows=ordered;
-        var count=U.T("",12,U.Muted);var position=U.T("",12,U.Soft);
-        Action showPage=null;
-        var prev=U.Flat("← 上一页",()=>{view.Page--;showPage();},U.Aqua);
-        var next=U.Flat("下一页 →",()=>{view.Page++;showPage();},U.Aqua);
-        body.Children.Add(U.Margin(U.End(count,U.Row(prev,position,next)),0,9,0,8));
-        body.Children.Add(cards);
-        showPage=()=>{
-            int pages=Math.Max(1,(rows.Count+size-1)/size);
-            view.Page=Math.Max(0,Math.Min(view.Page,pages-1));
-            prev.IsEnabled=view.Page>0;next.IsEnabled=view.Page+1<pages;
-            position.Text=(view.Page+1)+" / "+pages;
-            count.Text=rows.Count+" 组关联   ·   按接收知识点和方向展示";
-            cards.Children.Clear();
-            if(rows.Count==0)cards.Children.Add(U.T("没有匹配的关联。可调整筛选，或添加学科之间的连接。",13,U.Soft));
-            foreach(var row in rows.Skip(view.Page*size).Take(size))cards.Children.Add(ConnectionCard(row));
+        HashSet<Topic> hits=null;
+        var count=U.T("",12,U.Aqua,true);
+        var title=U.Row(U.T("知识点关联",18,U.Ink,true),U.Margin(U.Card(count,5,"#123149","#123149",6),9,1,0,0));
+        var search=U.Search(query,"搜索任一端的知识点");
+        var clear=U.FlatContent("清空搜索",()=>{query.Clear();query.Focus();},U.Icon("\uE711",11,U.Soft));
+        clear.HorizontalAlignment=HorizontalAlignment.Right;
+        clear.Padding=new Thickness(7);clear.ToolTip="清空搜索";
+        var searchBox=new Grid();searchBox.Children.Add(search);searchBox.Children.Add(clear);
+        query.Padding=new Thickness(32,5,27,5);
+        var resetText=U.Margin(U.T("重置",12,U.Aqua),5,0,0,0);
+        var resetFilter=U.FlatContent("重置筛选",()=>projection.Select(0,0),U.Row(U.Icon("\uE72C",14,U.Aqua),resetText));
+        resetFilter.ToolTip="清空搜索并重置筛选";
+        resetFilter.Padding=new Thickness(7);resetFilter.Margin=new Thickness(4,0,0,0);
+        var filters=U.End(U.Parts(searchBox,U.Parts(scope,mode,1.48,1,8),1,1.45,8),resetFilter);
+        var toolbar=U.Parts(title,filters,1,2.9,12);
+        toolbar.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
+        toolbar.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
+        toolbar.SizeChanged+=(s,e)=>{
+            if(!e.WidthChanged)return;
+            bool small=e.NewSize.Width<786;
+            resetText.Visibility=e.NewSize.Width<915?Visibility.Collapsed:Visibility.Visible;
+            Grid.SetRow(filters,small?1:0);Grid.SetColumn(filters,small?0:2);
+            Grid.SetColumnSpan(filters,small?3:1);Grid.SetColumnSpan(title,small?3:1);
+            filters.Margin=new Thickness(0,small?9:0,0,0);
+            toolbar.ColumnDefinitions[0].Width=new GridLength(small?1:Math.Max(206,e.NewSize.Width-692),small?GridUnitType.Star:GridUnitType.Pixel);
         };
+        host.Children.Add(U.Margin(toolbar,0,6,0,12));
+        var cards=U.Col();var footer=U.Col();var pages=U.Row();
+        var position=U.T("",12,U.Soft);
+        Action showPage=null;
+        Action<int> jump=n=>{
+            view.Page=n;view.Expanded=null;showPage();
+            double top=toolbar.TranslatePoint(new Point(0,0),body).Y+body.Margin.Top;
+            if(scroller.VerticalOffset>top)scroller.ScrollToVerticalOffset(Math.Max(0,top-14));
+        };
+        var prev=U.Flat("← 上一页",()=>jump(view.Page-1),U.Aqua);
+        var next=U.Flat("下一页 →",()=>jump(view.Page+1),U.Aqua);
+        var controls=U.Row(prev,U.Margin(pages,7,0,7,0),next);
+        footer.Children.Add(U.Margin(U.End(position,controls),15,9,12,9));
+        host.Children.Add(U.Card(U.Col(LinkHeading(),cards,footer),0,"#0C1C30",U.Edge,10));
+        showPage=()=>{
+            int total=Math.Max(1,(rows.Count+size-1)/size);
+            view.Page=Math.Max(0,Math.Min(view.Page,total-1));
+            prev.IsEnabled=view.Page>0;next.IsEnabled=view.Page+1<total;
+            footer.Visibility=total>1?Visibility.Visible:Visibility.Collapsed;
+            position.Text="第 "+(view.Page*size+1)+" – "+Math.Min(rows.Count,(view.Page+1)*size)+" 组，共 "+rows.Count+" 组";
+            pages.Children.Clear();
+            int last=-1;
+            for(int i=0;i<total;i++){
+                if(i!=0&&i!=total-1&&Math.Abs(i-view.Page)>1)continue;
+                if(i>last+1)pages.Children.Add(U.Margin(U.T("…",12,U.Muted),4,0,4,0));
+                last=i;int pageIndex=i;
+                bool chosen=i==view.Page;
+                var button=U.FlatContent("第 "+(i+1)+" 页",()=>jump(pageIndex),U.Number((i+1).ToString(),13,chosen?U.Mint:U.Soft));
+                button.MinWidth=28;button.Padding=new Thickness(5,4,5,4);
+                if(chosen){button.Background=U.B("#133A4C");button.BorderBrush=U.B("#276377");}
+                pages.Children.Add(U.Margin(button,1,0,1,0));
+            }
+            cards.Children.Clear();
+            if(rows.Count==0){
+                bool metric=view.Mode>=SharingSummary.Improved&&view.Search.Trim().Length==0;
+                string reason=metric?(sharingSettings.Paused?"恢复同步后即可查看贡献。":"在来源学科记录学习进度后，符合条件的关联会出现在这里。"):
+                    "试试其他知识点名称，或更改筛选条件。";
+                var empty=U.Col(U.T(metric?"暂无符合条件的知识点":"没有匹配的关联",15,U.Ink,true),U.Margin(U.T(reason,13,U.Soft),0,6,0,12));
+                var button=view.Mode==4&&sharingSettings.Links.Count==0&&sharingError==null?
+                    U.Button("添加自定义关联",NewSubjectLink):U.Button("查看全部关联",()=>projection.Select(0,0));
+                empty.Children.Add(button);
+                foreach(FrameworkElement el in empty.Children)el.HorizontalAlignment=HorizontalAlignment.Center;
+                cards.Children.Add(U.Margin(empty,16,27,16,27));
+            }
+            var refresh=new List<Action>();
+            foreach(var row in rows.Skip(view.Page*size).Take(size)){
+                if(cards.Children.Count>0)cards.Children.Add(U.Line());
+                cards.Children.Add(ConnectionRow(row,hits,view,refresh));
+            }
+            if(total>1)cards.Children.Add(U.Line());
+        };
+        bool changing=false;
         DispatcherOperation pending=null;
         Action filter=()=>{
             if(pending!=null){pending.Abort();pending=null;}
             string key=view.Search.Trim();
+            resetFilter.Visibility=key.Length>0||view.Destination!=0||view.Mode!=0?Visibility.Visible:Visibility.Collapsed;
             var destination=view.Destination==0?null:profiles[view.Destination-1].M;
             // A topic may occur in many connections. Match it only once per search.
-            var hits=key.Length==0?null:new HashSet<Topic>(profiles.SelectMany(p=>p.M.Topics).Where(t=>Match(t,key)));
+            hits=key.Length==0?null:new HashSet<Topic>(profiles.SelectMany(p=>p.M.Topics).Where(t=>Match(t,key)));
             rows=ordered.Where(c=>(destination==null||c.Destination==destination)
-                &&(view.Mode==0||view.Mode==1&&c.Familiarity>0||view.Mode==2&&c.Kind!=TransferKind.Foundation
-                ||view.Mode==3&&c.Kind==TransferKind.Foundation||view.Mode==4&&c.Manual!=null||view.Mode==5&&c.Disabled)
+                &&projection.Includes(c,view.Mode)
                 &&(hits==null||hits.Contains(c.Target)||c.Inputs.Any(hits.Contains))).ToList();
+            int unique=rows.Select(c=>c.Target).Distinct().Count();
+            count.Text=(view.Mode>=SharingSummary.Improved&&unique!=rows.Count?unique+" 项 · ":"")+rows.Count+" 组";
+            count.ToolTip="接收知识点 "+unique+" 项，共 "+rows.Count+" 组关联";
             showPage();
         };
+        Action apply=()=>{
+            view.Search=query.Text;view.Destination=scope.SelectedIndex;view.Mode=mode.SelectedIndex;
+            view.Page=0;view.Expanded=null;
+            clear.Visibility=query.Text.Length==0?Visibility.Collapsed:Visibility.Visible;
+        };
+        projection.Select=(index,choice)=>{
+            bool release=index==view.Destination&&choice==view.Mode&&query.Text.Length==0;
+            changing=true;
+            try{
+                query.Clear();scope.SelectedIndex=release?0:index;mode.SelectedIndex=release?0:choice;
+            }finally{changing=false;}
+            apply();filter();
+        };
+        clear.Visibility=query.Text.Length==0?Visibility.Collapsed:Visibility.Visible;
         query.TextChanged+=(s,e)=>{
-            view.Search=query.Text;view.Page=0;
+            if(changing)return;
+            apply();
             if(pending!=null)return;
             pending=Dispatcher.BeginInvoke(DispatcherPriority.Background,new Action(()=>{
                 pending=null;
                 if(body.IsAncestorOf(cards))filter();
             }));
         };
-        scope.SelectionChanged+=(s,e)=>{view.Destination=scope.SelectedIndex;view.Page=0;filter();};
-        mode.SelectionChanged+=(s,e)=>{view.Mode=mode.SelectedIndex;view.Page=0;filter();};
+        scope.SelectionChanged+=(s,e)=>{if(!changing){apply();filter();}};
+        mode.SelectionChanged+=(s,e)=>{if(!changing){apply();filter();}};
         filter();
-    }
-    FrameworkElement ConnectionCard(Connection c){
-        var from=U.Col(U.T(OwnerOf(c.Source).DisplayName,12,U.Muted));
-        foreach(var t in c.Inputs)from.Children.Add(Visit(c.Source,t,t.Name+"   ·   "+LocalLabel(c.Source,t)));
-        var to=U.Col(U.T("→   "+OwnerOf(c.Destination).DisplayName,12,U.Muted),Visit(c.Destination,c.Target,c.Target.Name+"   ·   "+c.Destination.Status(c.Target)));
-        if(c.Inputs.Length>1||c.Familiarity>0){
-            if(c.Kind==TransferKind.Bundle)to.Children.Add(U.Margin(U.T("各项进度取平均，全部完成才算已学。",12,U.Soft),6,4,0,4));
-            if(c.Kind==TransferKind.Foundation)to.Children.Add(U.Margin(U.T("进度占 45%，学习证据占 55%。",12,U.Soft),6,4,0,4));
-            var detail=U.Col();SourceRecords(detail,new[]{c},1);
-            if(c.Evidence>0)detail.Children.Add(U.T("折算证据 "+Model.Percent(c.Evidence)+"，与本学科阅读证据取较高值。",12,U.Soft));
-            to.Children.Add(U.Margin(detail,6,2,0,2));
-        }
-        var color=c.Kind==TransferKind.Foundation?U.Lilac:U.Mint;
-        var meta=U.Wrap(U.Pill(c.Label,color),U.Margin(U.T(TransferText(c),12,U.Soft),10,1,0,0));
-        var action=c.Manual!=null?U.Flat("解除关联",()=>RemoveLink(c.Manual),U.Gold):
-            U.Flat(c.Disabled?"启用此方向":"停用此方向",()=>ToggleConnection(c),c.Disabled?U.Aqua:U.Muted);
-        action.IsEnabled=sharingError==null;
-        if(c.Disabled)meta.Children.Add(U.Margin(U.Pill("已停用",U.Gold),9,0,0,0));
-        double value=c.Kind==TransferKind.Foundation?c.Familiarity:c.Coverage;
-        return U.Margin(U.Card(U.Col(U.End(meta,action),U.Margin(U.Parts(from,to),0,7,0,4),U.Bar(value,c.Disabled?U.Muted:color,3)),14),0,0,0,10);
     }
     void NewSubjectLink(){
         var d=new FormWindow(this,"添加跨学科关联","选择两门不同学科中的知识点。可关联内置课程和自建知识点。",800,625,"保存关联");
