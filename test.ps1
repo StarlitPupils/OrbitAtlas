@@ -14,7 +14,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Update regression failed' }
     if ($Desktop) {
         $wpf = Join-Path (Split-Path -Parent $compiler) 'WPF'
-        & $compiler /nologo /codepage:65001 /out:dist\DesktopRegression.exe /reference:dist\OrbitAtlas.exe "/reference:$wpf\WindowsBase.dll" "/reference:$wpf\PresentationCore.dll" "/reference:$wpf\PresentationFramework.dll" /reference:System.Xaml.dll tests\DesktopRegression.cs
+        & $compiler /nologo /codepage:65001 /out:dist\DesktopRegression.exe /reference:dist\OrbitAtlas.exe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/reference:$wpf\WindowsBase.dll" "/reference:$wpf\PresentationCore.dll" "/reference:$wpf\PresentationFramework.dll" /reference:System.Xaml.dll tests\DesktopRegression.cs
         if ($LASTEXITCODE -ne 0) { throw 'Desktop regression build failed' }
         & .\dist\DesktopRegression.exe
         if ($LASTEXITCODE -ne 0) { throw 'Desktop regression failed' }

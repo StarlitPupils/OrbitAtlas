@@ -9,8 +9,10 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Orbit;
+using Forms=System.Windows.Forms;
 
 // Exercise the shipping WPF tree with a temporary library and no feed requests.
 // Test realized row counts rather than a timing threshold tied to one computer.
@@ -40,6 +42,62 @@ static class DesktopRegression {
     }
     static List<Connection> Rows(){
         return Body<Border>().Select(b=>b.Tag).OfType<Connection>().ToList();
+    }
+    static byte[] Frame(FrameworkElement scene){
+        int width=(int)scene.ActualWidth,height=(int)scene.ActualHeight;
+        Check(width>100&&height>90,"Empty scene");
+        var bitmap=new RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);
+        bitmap.Render(scene);
+        var pixels=new byte[width*height*4];
+        bitmap.CopyPixels(pixels,width*4,0);return pixels;
+    }
+    static async Task CheckSubjectScenes(){
+        var type=typeof(Model).Assembly.GetType("Orbit.SubjectScene",true);
+        Func<FrameworkElement,bool> playing=v=>(bool)type.GetProperty("Playing",Flags).GetValue(v,null);
+        Func<FrameworkElement,CurriculumKind> kind=v=>(CurriculumKind)type.GetField("Subject",Flags).GetValue(v);
+        Func<FrameworkElement[]> scenes=()=>Body<FrameworkElement>().Where(v=>v.GetType()==type).ToArray();
+        var cards=scenes();
+        Check(cards.Length==3&&cards.Select(kind).Distinct().Count()==3,"Three distinct scene types");
+        var names=new[]{"计算机科学与人工智能","数学","物理学"};
+        foreach(string name in names){
+            InDialog("放大画面 "+name,(d,press)=>{
+                var scene=Find<FrameworkElement>(d).Single(v=>v.GetType()==type);
+                Check(d.Title.Contains(name)&&names[(int)kind(scene)]==name&&scene.ActualHeight>200,"Wrong expanded scene");
+                press("返回");
+            });
+        }
+        await Idle();
+        if(SystemParameters.ClientAreaAnimation){
+            Check(cards.All(playing),"Start scene clocks");
+            var before=cards.Select(Frame).ToArray();
+            await Task.Delay(390);
+            for(int i=0;i<cards.Length;i++)
+                Check(!Frame(cards[i]).SequenceEqual(before[i]),"No motion in "+kind(cards[i]));
+            window.WindowState=WindowState.Minimized;await Task.Delay(150);
+            Check(!cards.Any(playing),"Pause scenes when minimized");
+            window.WindowState=WindowState.Normal;await Task.Delay(150);
+            Check(cards.All(playing),"Resume after restore");
+            double width=window.Width;
+            window.Width=800;await Idle();await Task.Delay(150);
+            var scroll=(ScrollViewer)Field("scroller");
+            scroll.ScrollToBottom();await Idle();await Task.Delay(150);
+            Check(!playing(cards[0])&&playing(cards[2]),"Pause off-screen scenes while scrolling");
+            scroll.ScrollToTop();window.Width=width;await Idle();await Task.Delay(150);
+            Check(cards.All(playing),"Restore visible scenes after resize");
+            Call("ToggleEffects");await Idle();
+            Check(!cards.Any(playing),"Release previous clocks");
+        }
+        var reduced=scenes();
+        Check(reduced.Length==3&&!reduced.Any(playing),"Reduced motion");
+        var still=reduced.Select(Frame).ToArray();
+        await Task.Delay(220);
+        for(int i=0;i<reduced.Length;i++)
+            Check(Frame(reduced[i]).SequenceEqual(still[i])&&still[i].Any(p=>p>0),"Static scene");
+        if(SystemParameters.ClientAreaAnimation){Call("ToggleEffects");await Idle();}
+        cards=scenes();Click("打开学习模块");await Idle();
+        Check(!cards.Any(playing)&&kind(scenes().Single())==CurriculumKind.Computing,"Subject banner and card cleanup");
+        Call("GoBack");await Idle();
+        Console.WriteLine("PASS subject art, enlarged views, rendered frames, motion preference and scene lifetime.");
     }
     static async Task CheckPlanRecommendations(){
         Call("Navigate","未学习");await Idle();
@@ -219,6 +277,63 @@ static class DesktopRegression {
         Check(Repository.Load(file).Entries.Single().Page==10&&Repository.Load(file+".bak").Entries.Count==0,"Backup and retry");
         Console.WriteLine("PASS responsive dispatcher, duplicate and close guards, failed write, retry and backup.");
     }
+    static async Task CheckDesktopSession(){
+        // The real listener, icon and native menu, with a private signal. No
+        // access to a running user's single-instance lock or study records.
+        var type=typeof(Model).Assembly.GetType("Orbit.DesktopSession");
+        using(var signal=new EventWaitHandle(false,EventResetMode.AutoReset))
+        using(var session=(IDisposable)Activator.CreateInstance(type,Flags,null,new object[]{window,signal},null)){
+            var tray=(Forms.NotifyIcon)type.GetField("tray",Flags).GetValue(session);
+            Check(tray.Visible&&tray.Icon!=null,"Tray icon");
+            var commands=tray.ContextMenu.MenuItems.Cast<Forms.MenuItem>().ToDictionary(item=>item.Text);
+            var minimize=commands["最小化到托盘"];var open=commands["打开 OrbitAtlas"];var exit=commands["完全退出"];
+            Action doubleClick=()=>typeof(Forms.NotifyIcon).GetMethod("OnMouseDoubleClick",Flags)
+                .Invoke(tray,new object[]{new Forms.MouseEventArgs(Forms.MouseButtons.Left,2,0,0,0)});
+            Func<Task> relaunch=async ()=>{
+                signal.Set();
+                for(int i=0;i<200&&(!window.IsVisible||window.WindowState==WindowState.Minimized);i++)await Task.Delay(10);
+                await Idle();
+            };
+            var original=Field("subject");
+            foreach(var state in new[]{WindowState.Normal,WindowState.Maximized}){
+                window.WindowState=state;await Idle();
+                window.WindowState=WindowState.Minimized;await Idle();
+                await relaunch();
+                Check(window.IsVisible&&window.WindowState==state,"Restore taskbar "+state);
+                minimize.PerformClick();await Idle();
+                Check(!window.IsVisible&&tray.Visible,"Hide to tray");
+                doubleClick();await Idle();
+                Check(window.IsVisible&&window.WindowState==state,"Restore tray double-click "+state);
+                minimize.PerformClick();await relaunch();
+                Check(window.IsVisible&&window.WindowState==state,"Restore tray by relaunch "+state);
+            }
+            window.WindowState=WindowState.Normal;await Idle();
+            Check(ReferenceEquals(original,Field("subject")),"Keep open subject");
+            var input=new TextBox{Text="未保存的阅读笔记"};
+            var dialog=new Window{Owner=window,Content=input,ShowActivated=false,ShowInTaskbar=false,Opacity=0};
+            bool returned=false;
+            var check=window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>{
+                minimize.PerformClick();
+                bool hidden=!window.IsVisible;
+                open.PerformClick();
+                returned=hidden&&window.IsVisible&&dialog.IsVisible&&input.Text=="未保存的阅读笔记";
+                dialog.Close();
+            }));
+            dialog.ShowDialog();
+            Check(check.Status==DispatcherOperationStatus.Completed&&returned,"Restore owned editor and preserve unsaved changes");
+            using(var gate=new ManualResetEventSlim()){
+                var writing=(Task<bool>)Call("WriteLocalAsync",window,(Action)(()=>gate.Wait(5000)),(Action<string>)(reason=>{throw new Exception(reason);}));
+                try{
+                    exit.PerformClick();
+                    Check(window.IsVisible&&tray.Visible,"Tray exit must respect save guard");
+                }finally{gate.Set();}
+                Check(await writing,"Save after tray exit request");
+            }
+            minimize.PerformClick();exit.PerformClick();
+            Check(!tray.Visible&&!Application.Current.Windows.Cast<Window>().Contains(window),"Close from tray and release the icon");
+            Console.WriteLine("PASS taskbar and tray restore, double-click, normal/maximized state, modal, write guard and full exit.");
+        }
+    }
     [STAThread] static int Main(){
         var folder=Path.Combine(Path.GetTempPath(),"OrbitAtlas-ui-"+Guid.NewGuid().ToString("N"));
         try{
@@ -241,12 +356,12 @@ static class DesktopRegression {
             window=(Window)Activator.CreateInstance(assembly.GetType("Orbit.MainWindow"),Flags,null,new object[]{folder,false},null);
             window.Opacity=0;window.ShowActivated=false;window.ShowInTaskbar=false;
             app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(async ()=>{
-                try{await CheckPlanRecommendations();await CheckPages();await CheckSaves(file);await CheckReadingPlan(file);app.Shutdown(0);}
+                try{await CheckSubjectScenes();await CheckPlanRecommendations();await CheckPages();await CheckSaves(file);await CheckReadingPlan(file);await CheckDesktopSession();app.Shutdown(0);}
                 catch(Exception error){Console.Error.WriteLine(error);app.Shutdown(1);}
             }));
             return app.Run(window);
         }finally{
-            foreach(var name in new[]{"library.xml","library.xml.bak","mathematics.xml","physics.xml","cross-subject.xml","cross-subject.xml.bak"})
+            foreach(var name in new[]{"display.settings","library.xml","library.xml.bak","mathematics.xml","physics.xml","cross-subject.xml","cross-subject.xml.bak"})
                 File.Delete(Path.Combine(folder,name));
             if(Directory.Exists(folder))Directory.Delete(folder,false);
         }

@@ -75,19 +75,6 @@ internal static class Motion {
         Circle(plane,50,50,18,Glow(U.Mint));Circle(plane,50,50,7.4,U.B("#CFEDFF"));
         return new Viewbox{Child=plane,Width=size,Height=size,IsHitTestVisible=false};
     }
-    public static void Scan(Grid hero){
-        var overlay=new Canvas{IsHitTestVisible=false,ClipToBounds=true};hero.Children.Add(overlay);
-        // One glow follows the orbital path of each wireframe. Move at a constant path speed.
-        var plane=new Canvas{Width=400,Height=400};
-        Satellite(plane,200,200,168,54,-24*Math.PI/180,11,2.6,U.Mint,3.5);
-        Satellite(plane,200,200,154,71,28*Math.PI/180,16,.55,U.Lilac,2.6);
-        var field=new Viewbox{Child=plane};overlay.Children.Add(field);
-        hero.SizeChanged+=(s,e)=>{
-            double w=e.NewSize.Width,h=e.NewSize.Height,r=Math.Min(h*.357,w*.177);
-            field.Width=field.Height=4*r;
-            Canvas.SetLeft(field,w*.762-2*r);Canvas.SetTop(field,h*.5-2*r);
-        };
-    }
     public static Grid Gauge(double fraction,string text,string color){
         var view=new Grid{Width=81,Height=81,IsHitTestVisible=false};
         var plane=new Canvas{Width=80,Height=80};view.Children.Add(plane);
