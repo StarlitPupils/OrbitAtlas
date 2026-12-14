@@ -526,8 +526,65 @@ class Regression {
         Check(!isolated.Done(isolated.Index["dist"]),"No implicit matching across subjects");
         Console.WriteLine("PASS distributed systems, 4 sections, 16 linked topics, 6 sources, partial and complete records, correction and isolation.");
     }
+    static void VerifyReadingPlans(){
+        var first=new Entry{Schedule=new PageSchedule(),Title="Custom",Total=400,Topics=new List<string>{"dist","d_rpc","p2p","events"}};
+        var second=new Entry{Schedule=new PageSchedule(),Title="Algorithms",TextbookId="dsalg",Total=200,
+            Topics=new List<string>{"d_leader","cons","d_limits","events"}};
+        var plan=new Entry{Title="分布式系统",Topics=new List<string>{"distributed"},SyncDirection=true,
+            BookIds=new List<string>{first.Id,second.Id}};
+        var data=new Library{Entries=new List<Entry>{first,second,plan}};
+        Func<Model> build=()=>new Model(data);
+        Func<Entry> total=()=>data.Entries[2];
+        var cs=build();
+        Check(total().State==0&&total().Total==600&&total().Page==0&&!cs.Done(cs.Index["dist"]),"Planned aggregate");
+        first.Schedule.Ends.Add(new TopicEnd{Id="dist",Page=80});
+        data.Entries[0]=first=first.WithProgress(100);
+        data.Entries[1]=second=second.WithProgress(100);
+        cs=build();
+        Check(total().State==1&&total().Page==200&&Model.Percent(total().Progress)=="33.3%","Page-weighted plan");
+        Check(first.ReadCount==1&&second.ReadCount==2&&first.EndPage("d_rpc")==200,"Per-book page rules");
+        Check(cs.Done(cs.Index["dist"])&&cs.Active(cs.Index["d_rpc"])&&!cs.Active(cs.Index["p2p"])&&
+            Math.Abs(cs.Progress(cs.Index["d_rpc"])-1.0/6)<1e-9,"Only the open chapter gets fractional credit");
+        Check(cs.EvidenceFor(cs.Index["dist"]).Reading==.28&&cs.Planner.Get(cs.Index["dist"])==null&&
+            cs.Planner.Get(cs.Index["p2p"])!=null&&!cs.Done(cs.Index["distributed"]),"Reading evidence and remaining recommendations");
+        data.Entries[0]=first=first.WithProgress(400);
+        cs=build();
+        Check(total().Page==500&&total().State==1&&first.Finished,"Retain finished volume");
+        data.Entries[1]=second=second.WithProgress(200);
+        cs=build();
+        Check(total().State==2&&cs.Subtopics(cs.Index["distributed"]).All(cs.Done)&&cs.FromDirection(cs.Index["ledger"]),"Finish direction");
+        Check(cs.EvidenceFor(cs.Index["events"]).Reading==.28&&!cs.Done(cs.Index["net"]),"Overlap and unrelated prerequisites");
+        second.Schedule.Unread.Add("cons");
+        cs=build();
+        Check(total().Finished&&!cs.Done(cs.Index["cons"])&&!cs.Done(cs.Index["distributed"])&&!cs.Done(cs.Index["ledger"]),"Unchecked overrides survive completion");
+        data.Entries[0]=first=first.WithProgress(40,new[]{"events"});
+        cs=build();
+        Check(first.ReadCount==1&&cs.Done(cs.Index["events"])&&!cs.Done(cs.Index["dist"])&&first.Schedule.Manual,"Manual early and late checks");
+        string dir=Path.Combine(Path.GetTempPath(),"orbit-books-"+Guid.NewGuid().ToString("N"));
+        try{
+            string path=Path.Combine(dir,"library.xml");
+            Repository.Save(data,path);
+            var reopened=new Model(Repository.Load(path));var entries=reopened.Data.Entries;
+            Check(entries[2].BookIds.SequenceEqual(plan.BookIds)&&entries[2].Page==240&&entries[2].State==1&&
+                entries[1].Schedule.Unread.Single()=="cons"&&entries[0].Schedule.Manual&&entries[0].EndPage("dist")==80&&
+                entries[0].History.Last().ReadCount==1&&entries[0].ReadCount==1,"Book IDs, history, boundaries and overrides survive XML");
+            var copy=reopened.Data.Copy();
+            copy.Entries[0]=entries[0].WithProgress(400);
+            new Model(copy);
+            Check(copy.Entries[2].State==2&&entries[2].Page==240&&entries[0].Page==40,"Discarded edits leave original book and plan untouched");
+        }finally{if(Directory.Exists(dir))Directory.Delete(dir,true);}
+        foreach(var other in new[]{Library.Physics(),Library.Mathematics()}){
+            var topics=new Model(other).Topics.Take(3).Select(t=>t.Id).ToList();
+            var book=new Entry{Topics=topics,Total=301,Schedule=new PageSchedule()}.WithProgress(101);
+            other.Entries.Add(book);other.Entries.Add(new Entry{BookIds=new List<string>{book.Id},Topics=topics});
+            var model=new Model(other);
+            Check(book.EndPage(topics[0])==101&&book.EndPage(topics[1])==201&&model.Topics.Count(model.Done)==1&&
+                model.Topics.Count(model.Active)==0,"Subject-neutral rounding and no double counting");
+        }
+        Console.WriteLine("PASS multi-book plans, edition endpoints, manual overrides, reading credit, rollback and local XML.");
+    }
     static void Run(){
-        VerifyTextbooks();VerifyDirections();
+        VerifyTextbooks();VerifyDirections();VerifyReadingPlans();
         var data=new Library();var empty=new Model(data);
         Check(empty.Areas.Length==8&&empty.Topics.Count==313,"Curriculum size");
         Check(empty.Topics.Sum(t=>t.Needs.Count)==611&&empty.Topics.Sum(t=>t.Helpful.Count)==188,"Edge coverage");

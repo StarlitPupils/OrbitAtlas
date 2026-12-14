@@ -26,7 +26,7 @@ public class ProgressUpdate {
     public string Unit;
     public string LocalTime { get { return Utc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"); } }
 }
-public class Entry {
+public partial class Entry {
     public string Id = Guid.NewGuid().ToString("N");
     public string Title="", Kind="书籍", Category="", Note="", Plan="", EvidenceNote="";
     public int State, Total, Page, Level=1, Evidence;
@@ -37,32 +37,41 @@ public class Entry {
     // must never grant additional learning retroactively.
     public string TextbookId;
     public List<string> ReadTopics = new List<string>();
-    public bool ShouldSerializeReadTopics(){return IsTextbook;}
+    public bool ShouldSerializeReadTopics(){return TracksTopics;}
     public bool IsTextbook {get{return !string.IsNullOrEmpty(TextbookId);}}
     public bool Finished {get{return State==2 && Progress>=1;}}
     public bool TopicDone(string id){
-        return State!=0 && Topics.Contains(id) && (Finished || (IsTextbook && ReadTopics.Contains(id)));
+        if(State==0||!Topics.Contains(id))return false;
+        if(IsReadingPlan)return SyncDirection&&Finished&&AllCovered;
+        if(Schedule!=null)return ScheduledDone(id);
+        return Finished || (IsTextbook && ReadTopics.Contains(id));
     }
     public double TopicProgress(string id){
-        return IsTextbook ? (TopicDone(id)?1:0) : Progress;
+        if(IsReadingPlan&&(!SyncDirection||Finished&&!AllCovered))return 0;
+        if(!TracksTopics)return Progress;
+        if(TopicDone(id))return 1;
+        return Schedule==null?0:SegmentProgress(id);
     }
     public int ReadCount {get{return Topics.Count(TopicDone);}}
     public List<ProgressUpdate> History = new List<ProgressUpdate>();
-    public string Unit { get { return Kind=="书籍" ? "页" : Kind=="课程" ? "节" : "项"; } }
+    public string Unit { get { return (IsReadingPlan||Kind=="书籍") ? "页" : Kind=="课程" ? "节" : "项"; } }
     public double Progress { get { return State==0 ? 0 : Total>0 ? Math.Min(1,(double)Page/Total) : State==2 ? 1 : 0; } }
     public void RecordChange(Entry previous) {
         History=previous==null?new List<ProgressUpdate>():new List<ProgressUpdate>(previous.History);
         if(previous!=null && previous.Page==Page && previous.Total==Total && previous.State==State && previous.Unit==Unit &&
-            (!IsTextbook || (previous.TextbookId==TextbookId && previous.Topics.SequenceEqual(Topics)
-                && new HashSet<string>(previous.ReadTopics).SetEquals(ReadTopics))))return;
+            (!TracksTopics&&!previous.TracksTopics || SameChecks(previous)))return;
         if(State==0 && (previous==null || previous.State==0))return;
-        History.Add(new ProgressUpdate{Utc=DateTime.UtcNow,Page=Page,Total=Total,State=State,Unit=Unit,ReadCount=IsTextbook?(int?)ReadCount:null});
+        History.Add(new ProgressUpdate{Utc=DateTime.UtcNow,Page=Page,Total=Total,State=State,Unit=Unit,ReadCount=TracksTopics?(int?)ReadCount:null});
     }
     public Entry WithProgress(int page,IEnumerable<string> learned=null) {
+        if(IsReadingPlan)throw new InvalidOperationException("请逐本更新阅读进度。");
         if(Total<=0||page<0||page>Total)throw new ArgumentOutOfRangeException("page");
         var copy=(Entry)MemberwiseClone();
-        copy.Page=page;copy.State=page==Total||(!IsTextbook&&State==2)?2:1;
-        if(IsTextbook&&learned!=null)copy.ReadTopics=Topics.Intersect(learned).ToList();
+        copy.Page=page;copy.State=page==Total||(!TracksTopics&&State==2)?2:1;
+        if(TracksTopics&&learned!=null){
+            if(Schedule!=null){copy.Schedule=Schedule.Copy();copy.Schedule.Manual=true;copy.Schedule.Unread.Clear();}
+            copy.ReadTopics=Topics.Intersect(learned).ToList();
+        }
         copy.RecordChange(this);
         return copy;
     }
@@ -177,6 +186,7 @@ public partial class Model {
         Index=Topics.ToDictionary(t=>t.Id);
         Areas=data.Custom ? data.Dimensions.ToArray() : Topics.Select(t=>t.Area).Distinct().ToArray();
         BuildGroups();
+        BindReadingPlans();
         links=data.Entries.SelectMany(e=>EffectiveTopics(e).Distinct().Select(id=>new {id,e})).ToLookup(x=>x.id,x=>x.e);
     }
     static IEnumerable<Topic> ReadTopics(string resource){
@@ -206,7 +216,10 @@ public partial class Model {
     public bool LocalDone(Topic t) {return For(t).Any(e=>e.TopicDone(t.Id)||Inherited(e,t));}
     public double Progress(Topic t) {return Math.Max(LocalProgress(t),Shared(t).Progress);}
     public bool Done(Topic t) {return LocalDone(t)||Shared(t).Completed;}
-    public bool Active(Topic t) {return !Done(t)&&(Shared(t).Progress>0||For(t).Any(e=>!e.IsTextbook&&(e.State==1||(e.State==2&&e.Progress>0))));}
+    public bool Active(Topic t) {
+        return !Done(t)&&(Shared(t).Progress>0||For(t).Any(e=>e.Schedule!=null?e.TopicProgress(t.Id)>0:
+            !e.IsTextbook&&(!e.IsReadingPlan||e.SyncDirection&&!e.Finished)&&(e.State==1||e.State==2&&e.Progress>0)));
+    }
     public List<Topic> Missing(Topic t) {return t.Needs.Select(id=>Index[id]).Where(n=>!Done(n)).ToList();}
     public static string Percent(double v) {return (Math.Floor(Math.Min(1,Math.Max(0,v))*1000+1e-9)/10).ToString("0.#")+"%";}
     public static double Compress(double value){return 100*Math.Pow(Math.Max(0,Math.Min(1,value)),1.6);}

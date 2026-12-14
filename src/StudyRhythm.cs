@@ -43,7 +43,7 @@ public sealed class StudyRhythm {
         // Several page edits or tests on one day count as a single study day.
         // Use direct activity only, so a shared course cannot set another subject's pace.
         var today=DateTime.Today;
-        var days=data.Entries.SelectMany(e=>e.History).Where(h=>h.Utc!=default(DateTime)&&h.State!=0&&(h.Page>0||h.State==2||h.ReadCount>0))
+        var days=data.Entries.Where(e=>!e.IsReadingPlan).SelectMany(e=>e.History).Where(h=>h.Utc!=default(DateTime)&&h.State!=0&&(h.Page>0||h.State==2||h.ReadCount>0))
             .Select(h=>h.Utc.ToLocalTime().Date).Concat(data.Practices.Where(p=>p.Valid).Select(p=>p.Day))
             .Where(day=>day<=today).Distinct().OrderByDescending(day=>day).Take(13).ToList();
         ActiveDays=days.Count;

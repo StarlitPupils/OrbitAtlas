@@ -36,8 +36,12 @@ public partial class Model {
         var e=new KnowledgeEvidence();
         // Whole-direction credit is reading evidence. A project or test on the
         // parent alone does not certify each individual subtopic.
-        e.Reading=For(t).Select(entry=>Inherited(entry,t)?Weights[0]:entry.TopicProgress(t.Id)*Weights[Math.Min(3,Math.Max(0,entry.Evidence))]*
-            (entry.TopicDone(t.Id)?1:.65)).DefaultIfEmpty(0).Max();
+        e.Reading=For(t).Select(entry=>{
+            if(Inherited(entry,t))return Weights[0];
+            bool estimated=entry.Schedule!=null&&!entry.ReadTopics.Contains(t.Id);
+            double weight=estimated||entry.IsReadingPlan?Weights[0]:Weights[Math.Min(3,Math.Max(0,entry.Evidence))];
+            return entry.TopicProgress(t.Id)*weight*(entry.TopicDone(t.Id)?1:.65);
+        }).DefaultIfEmpty(0).Max();
         e.Shared=shared>e.Reading;
         e.Reading=Math.Max(e.Reading,shared);
         // Shrink small samples toward the reading evidence. A burst on a single

@@ -1,6 +1,6 @@
 # OrbitAtlas
 
-[中文版](README.md) · [Windows installer](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.4/OrbitAtlas-v1.3.4-Setup.exe) · [Portable edition and checksums](https://github.com/StarlitPupils/OrbitAtlas/releases/latest) · [v1.3.4 release notes](releases/v1.3.4.md)
+[中文版](README.md) · [Windows installer](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.5/OrbitAtlas-v1.3.5-Setup.exe) · [Portable edition and checksums](https://github.com/StarlitPupils/OrbitAtlas/releases/latest) · [v1.3.5 release notes](releases/v1.3.5.md)
 
 OrbitAtlas is a Windows study planner with a Chinese interface. Track reading and practice, find missing prerequisites, and use skill charts to decide what to study next. **Cross-subject progress works offline. Your study records stay on your computer.**
 
@@ -14,26 +14,43 @@ The three built-in subjects cover 1,039 offline topics in 176 branches. Each has
 
 ![The three built-in subjects with sample records](subjects.png)
 
-**New in v1.3.4**　Find Distributed Systems under 未学习 → 按方向学习. Explore 16 topics in four sections, five books and an MIT course. Next-step recommendations now appear below both planning lists. From v1.3.3, update via 设置 → 检查新版本.
+**New in v1.3.5**　Build a reading list from a next-step suggestion, track each book and see page-weighted progress for the whole plan. Upgrade from v1.3.4 in 设置 → 检查新版本.
 
 ## Install, update and uninstall
 
 OrbitAtlas requires Windows 10 or 11 with .NET Framework 4.8 or later. The interface is in Simplified Chinese.
 
-1. Run [OrbitAtlas-v1.3.4-Setup.exe](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.4/OrbitAtlas-v1.3.4-Setup.exe) and select 一键安装并启动. Use the default per-user folder `%LOCALAPPDATA%\Programs\OrbitAtlas`, type another writable path or select 浏览… to browse. The installer works offline.
+1. Run [OrbitAtlas-v1.3.5-Setup.exe](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.5/OrbitAtlas-v1.3.5-Setup.exe) and select 一键安装并启动. Use the default per-user folder `%LOCALAPPDATA%\Programs\OrbitAtlas`, type another writable path or select 浏览… to browse. The installer works offline.
 2. The desktop shortcut is optional. To create it later, open 设置 → 创建桌面快捷方式. The installer also creates a Start menu entry.
 3. Use 设置 → 检查新版本 for the latest stable GitHub release. Select 下载更新并重启 to download and restart. OrbitAtlas checks the source, size, SHA-256 digest and version before closing. The updated program starts from the same location. You may cancel the download.
 4. Select 一键卸载 in the installed app’s settings and confirm. Alternatively, close the application and use the same button in Setup, the 卸载 OrbitAtlas shortcut in the installation folder or Windows Installed apps. Study data and unrelated files remain on the computer.
 
 **Upgrading from v1.3.0 or earlier**　Close the previous version and run the new installer once. OrbitAtlas opens your existing local files. Subsequent versions support in-app updates.
 
-**Portable edition**　Extract the [Windows ZIP](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.4/OrbitAtlas-v1.3.4-windows.zip) and run `OrbitAtlas.exe`. It can update in place in a writable folder. Its desktop shortcut points to that copy. To remove it, close the app and remove the portable files and their shortcut. Portable copies have no uninstall registration.
+**Portable edition**　Extract the [Windows ZIP](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.5/OrbitAtlas-v1.3.5-windows.zip) and run `OrbitAtlas.exe`. It can update in place in a writable folder. Its desktop shortcut points to that copy. To remove it, close the app and remove the portable files and their shortcut. Portable copies have no uninstall registration.
 
-The Windows binaries are unsigned. Compare the PowerShell output of `Get-FileHash .\OrbitAtlas-v1.3.4-Setup.exe -Algorithm SHA256` with [SHA256SUMS.txt](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.4/SHA256SUMS.txt).
+The Windows binaries are unsigned. Compare the PowerShell output of `Get-FileHash .\OrbitAtlas-v1.3.5-Setup.exe -Algorithm SHA256` with [SHA256SUMS.txt](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.5/SHA256SUMS.txt).
+
+## Plan a subject with several books
+
+1. Select 设为下一步 under 未学习 to set a goal and pick books together. Choose 仅设目标 to set just the goal, or 新建书单 to search for a topic. On an old **Distributed Systems 0 / 1 page** card, select 选择书籍 to keep the plan and notes.
+2. Choose recommendations, existing books or the full catalog. Use 自定义书籍 for a personal title. Enter the page count for your edition, review topic coverage under 调整范围 and select 保存书单. Track courses measured in lessons separately in the catalog.
+3. Select 开始学习 to start the list or 开始本书 to begin one volume. 管理书单 lets you add and remove books. Reusing a book shares its progress. Removing it from a list or dissolving the list keeps its record.
+4. Update each book in 正在学习. **Overall progress = pages read across the list ÷ total pages across the list**, including completed and unstarted books. The sample below shows 470 of 1,200 pages, displayed as 39.1%. SVG exports include the total and individual volumes.
+
+![A distributed systems plan with two textbooks and a custom book](reading-plan.png)
+
+### Page estimates and manual checks
+
+- **按页推算** estimates an endpoint for the k-th topic with `ceil(total pages × k / topic count)`. It divides the edition evenly in coverage order. Enter the real end page for any topic when you know it. Reaching that page completes the topic. The current interval receives partial progress.
+- **手动勾选** lets you review all checks for nonsequential reading. In automatic mode, checking or clearing a box pins that result even on the final page. 恢复自动 clears those overrides and keeps the entered endpoints.
+- **Credit** uses the highest valid progress across overlapping books. Page estimates supply reading evidence only. Optional whole-direction sync credits all 16 Distributed Systems topics after every book and its coverage are complete. Disable it to track only the individual topics.
+
+![Per-edition page boundaries and manual overrides](topic-progress.png)
 
 ## Start with distributed systems
 
-Open 计算机科学与人工智能 → 未学习 → 按方向学习 and choose 查看方向 for 分布式系统. Search for `Distributed Systems` or `分布式系统` in your plan, the pending topics list, the topic catalog or the mind map. Use 加入学习计划 to add a study record, or 设为下一步 to make it the recommendation goal.
+Open 计算机科学与人工智能 → 未学习 → 按方向学习 and choose 查看方向 for 分布式系统. Search for `Distributed Systems` or `分布式系统` in your plan, the pending topics list, the topic catalog or the mind map. Use 加入学习计划 to pick books, or 设为下一步 on the planned shelf to set the recommendation goal as well.
 
 ![The four sections of Distributed Systems with sample progress and the reading list](distributed-systems.png)
 
@@ -51,8 +68,8 @@ Open 计算机科学与人工智能 → 未学习 → 按方向学习 and choose
 ### Choose the scope of completion
 
 - **Whole direction**　Save 记录整方向已学 or complete an entry linked to the Distributed Systems parent. All 16 topics across four sections receive completion credit. Missing prerequisites and related applications such as cloud platforms and model training keep their own status.
-- **Individual topics**　Open a section or pick individual topics. A new entry for the overview text *Distributed Systems* includes the entire direction by default. Checking the parent explicitly or finishing the book with the parent included grants credit across the direction. Use 仅记录单项 in the editor for individual coverage and review the selected topics. Other resources use their confirmed scopes.
-- **Corrections**　Inherited completion supplies reading evidence. Each child keeps its own tests and independent records. Reversing completion recalculates credit. If you checked the parent manually, clear that check as well. Previously saved book scopes stay intact. Use 按方向学习 in any subject to plan or finish a branch as a group. Ordinary branches save the selected topic IDs.
+- **Individual topics**　Books added through a plan cover individual topics. The plan controls completion of the whole direction. A standalone *Distributed Systems* entry from the catalog includes the direction by default. Select 仅记录单项 to limit it to individual topics. Reused books retain their confirmed scope.
+- **Corrections**　Inherited completion supplies reading evidence. Reversing completion keeps individual records and tests in place. Ordinary branches track the actual topics linked to each book.
 
 ### Act on a recommendation
 
@@ -62,18 +79,18 @@ Both tabs of 未学习 show up to six recommendations with the same independent 
 
 ## Choose a textbook for your next topic
 
-All **1,039 built-in topics** have reading recommendations. The [offline catalog](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.4/src/textbooks.txt) contains 344 textbooks, monographs and specialist readings with 1,489 topic links. Computing has 160 titles, mathematics 148 and physics 133. The counts overlap because one book may serve several subjects.
+All **1,039 built-in topics** have reading recommendations. The [offline catalog](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.5/src/textbooks.txt) contains 344 textbooks, monographs and specialist readings with 1,489 topic links. Computing has 160 titles, mathematics 148 and physics 133. The counts overlap because one book may serve several subjects.
 
 1. Open 知识点 (topics) or 路线图 → 下一步推荐 (next steps). Independent scores, normalized shares and personal goals show suggested reading. The recommendation explanation includes a book for the first missing prerequisite. SVG exports include the title and authors.
 2. Open 教材库 from any shelf. Search by title, author, university, course code or topic. Try `MIT 6.006`, `CMU` or `CLRS`. 教材详情 lists the authors, difficulty, source, covered topics and related topics in other subjects.
 3. Add the book to the planned, active or completed shelf. Enter the page count for your edition when you start reading. Use 选择知识点 to adjust its scope. Selecting the same catalog title again in one subject opens the existing record.
-4. Use 正在学习 → 记录已学知识点 to check off topics. Saving refreshes routes, recommendations, skill estimates and enabled cross-subject links. Finishing the book grants reading credit for its confirmed scope. Correcting the page count back below the last page restores explicit checks. Problem solving and research skills require separate evidence.
+4. Confirm the topics in 正在学习 → 更新进度. Saving refreshes routes, recommendations, skill estimates and enabled cross-subject links. Problem solving and research skills require separate evidence.
 
-For example, *Introduction to Algorithms* covers eight computing topics. At 50% page progress, checking off graph algorithms and network flows alone gives reading credit to that one topic. Edition coverage can vary.
+For example, *Introduction to Algorithms* covers eight computing topics. In manual mode at 50% page progress, checking off graph algorithms and network flows alone gives reading credit to that one topic. Edition coverage can vary.
 
 ![Books and course references on a sample next-step board](textbooks.png)
 
-**Sources**　The selection draws from 20 universities in the [QS 2027 global top 100](https://www.topuniversities.com/student-info/choosing-university/worlds-top-100-universities). The [source index](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.4/src/book-sources.txt) links 71 entries to course materials, including [MIT 6.006](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/pages/readings/), [CMU 15-213](https://www.cs.cmu.edu/~213/textbook.html), [MIT 18.06](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/pages/syllabus/) and [MIT 8.04](https://ocw.mit.edu/courses/8-04-quantum-physics-i-spring-2016/pages/syllabus/). These include past syllabi and optional readings. A listing does not imply current adoption or endorsement. Other references link to author or publisher pages or a WorldCat search. OrbitAtlas maps themes to topics. Research-level recommendations provide background for independent verification.
+**Sources**　The selection draws from 20 universities in the [QS 2027 global top 100](https://www.topuniversities.com/student-info/choosing-university/worlds-top-100-universities). The [source index](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.5/src/book-sources.txt) links 71 entries to course materials, including [MIT 6.006](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/pages/readings/), [CMU 15-213](https://www.cs.cmu.edu/~213/textbook.html), [MIT 18.06](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/pages/syllabus/) and [MIT 8.04](https://ocw.mit.edu/courses/8-04-quantum-physics-i-spring-2016/pages/syllabus/). These include past syllabi and optional readings. A listing does not imply current adoption or endorsement. Other references link to author or publisher pages or a WorldCat search. OrbitAtlas maps themes to topics. Research-level recommendations provide background for independent verification.
 
 The app includes bibliographic metadata. It does not distribute textbook files. New preprints and custom topics receive background suggestions from prerequisites, related branches or a research methods book. Reading a background text does not complete a preprint. Opening a source is optional. WorldCat searches use only public book titles and authors.
 
@@ -81,11 +98,11 @@ The app includes bibliographic metadata. It does not distribute textbook files. 
 
 Open 物理学 → 正在学习, add *Quantum Mechanics* and review the suggested topics. Keep only what you actually studied. Set 量子纠错与稳定子 as a goal to see which quantum channels and entanglement concepts you still need. Mathematics can then recommend relevant coding theory.
 
-The [384 physics tasks](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.4/src/physics.txt) cover mechanics and continua, electromagnetism and optics, thermodynamics and statistical physics, quantum and atomic physics, condensed matter and materials, field theory and particle and nuclear physics, gravity and astrophysics, and experimental and computational physics. Each dimension contains eight branches and 48 topics. Open 来源与评分口径 → 查看物理学分支索引 to jump to a branch.
+The [384 physics tasks](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.5/src/physics.txt) cover mechanics and continua, electromagnetism and optics, thermodynamics and statistical physics, quantum and atomic physics, condensed matter and materials, field theory and particle and nuclear physics, gravity and astrophysics, and experimental and computational physics. Each dimension contains eight branches and 48 topics. Open 来源与评分口径 → 查看物理学分支索引 to jump to a branch.
 
 ## Cross-subject progress
 
-Suppose you have read 192 of 320 pages of a linear algebra book in Mathematics and linked it to six topics covering matrices, vector spaces, determinants, eigenvalues, inner products and spectral decomposition. Computing shows **60% progress** for Vector Spaces and Matrix Decomposition. All six topics must be complete to finish the combined topic. Physics uses four of the six topics for its own linear algebra requirement. Supervised learning still requires other prerequisites, including statistics.
+In a legacy record that shares overall book progress, suppose you have read 192 of 320 pages of a linear algebra book in Mathematics and linked it to six topics covering matrices, vector spaces, determinants, eigenvalues, inner products and spectral decomposition. Computing shows **60% progress** for Vector Spaces and Matrix Decomposition. All six topics must be complete to finish the combined topic. Physics uses four of the six topics for its own linear algebra requirement. Supervised learning still requires other prerequisites, including statistics.
 
 ![Six computing topics gained progress in this example, including 60% for Vector Spaces and Matrix Decomposition](cross-subject.png)
 
@@ -96,7 +113,7 @@ Suppose you have read 192 of 320 pages of a linear algebra book in Mathematics a
 5. Open 添加关联 to connect two subjects, including your own. By default the left topic supports the right one. Only choose 同一知识 for comparable learning tasks. The picker excludes research feed entries.
 6. Set 监督学习与泛化 as your computing goal. Mathematics can now suggest a foundation for that goal or an earlier prerequisite that you can start today. Open 目标依据 for source details. Assessments and exported skill charts count the topics whose scores actually use shared evidence.
 
-There are **790 linked pairs**. [Computing and mathematics](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.4/src/bridges.txt) share 316 pairs. The [physics table](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.4/src/physics-links.txt) covers 194 physics topics, with 342 links to mathematics and 132 to computing. The interface groups them by recipient and direction. Only original records from a direct source can contribute. A third subject cannot relay the same credit back.
+There are **790 linked pairs**. [Computing and mathematics](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.5/src/bridges.txt) share 316 pairs. The [physics table](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.5/src/physics-links.txt) covers 194 physics topics, with 342 links to mathematics and 132 to computing. The interface groups them by recipient and direction. Only original records from a direct source can contribute. A third subject cannot relay the same credit back.
 
 | Relationship | How it affects learning |
 | --- | --- |
@@ -146,7 +163,7 @@ Updates follow [arXiv announcement batches](https://info.arxiv.org/help/rss.html
 
 ## Reading records
 
-Both active and archived books accept current and total page counts. Reaching the last page automatically archives an active book. You can archive selected chapters at partial progress and continue logging the actual page. A partial, manually entered record contributes partial evidence. A linked topic satisfies a prerequisite once it has a completed record at full progress.
+Both active and archived books accept page updates. Standalone custom records may archive selected chapters. Reducing a finished volume’s page count reopens its plan. Existing records retain their old behavior until you change the tracking mode in 更新进度.
 
 Changes to textbook checks, page, total, unit or shelf are timestamped. Each history entry preserves the page count, total and status at that time. Dates are stored in UTC and displayed in local time. Legacy records keep their original page counts. Their timestamp history starts with the next change.
 
@@ -209,6 +226,8 @@ For backward compatibility, books, notes, progress history, goals, self-tests an
 Computing keeps its original `library.xml`. Mathematics and Physics create `mathematics.xml` and `physics.xml` on first save. Each subject stores its own weights. Custom subjects keep their `subject-*.xml` files. Existing custom subjects named 数学, 物理 or 物理学 carry the 自定义 suffix and retain their own records. Return to 模板库 to switch subjects.
 
 Sharing settings, disabled directions and manual links are stored in `cross-subject.xml` as needed. Sync runs between subjects on this computer. Editing or removing an original record recalculates its contributions. Pausing or unlinking keeps your books, page history, notes and practice logs intact.
+
+Use v1.3.5 or later to edit a library with reading plans. Saving in older versions drops plan links and page settings they cannot read.
 
 The three feeds use `frontier.xml`, `mathematics-frontier.xml` and `physics-frontier.xml`. Offline sessions use the last successful result. A paper linked to a record, goal, custom topic, self-test or calibration is also preserved in the local study file. Feed requests use fixed public URLs and carry no learning records. The manual software update check requests public release metadata from this project's GitHub Releases API. The app downloads a package only when you request the update. Update requests do not include study records.
 

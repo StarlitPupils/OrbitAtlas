@@ -50,8 +50,9 @@ internal partial class MainWindow {
         var record=M.Data.Entries.FirstOrDefault(e=>!e.IsTextbook&&e.Kind=="专题"&&ids.SetEquals(e.Topics));
         Action<int> edit=state=>{d.DialogResult=true;EditEntry(state,record,group:group);};
         var actions=U.Wrap();
+        var savedPlan=ExistingPlan(ids);
         if(record!=null)actions.Children.Add(U.Margin(U.Button("编辑方向记录",()=>edit(record.State)),0,0,8,0));
-        else if(done<members.Length)actions.Children.Add(U.Margin(U.Button("加入学习计划",()=>edit(0),true,"\uE710"),0,0,8,0));
+        if(savedPlan!=null||done<members.Length)actions.Children.Add(U.Margin(U.Button(savedPlan!=null&&savedPlan.IsReadingPlan?"管理书单":"加入学习计划",()=>{d.DialogResult=true;PickReadingPlan(root,group,savedPlan);},true,"\uE710"),0,0,8,0));
         if(root!=null&&!M.Done(root))actions.Children.Add(U.Margin(U.Button("设为下一步",()=>{d.DialogResult=true;ChooseGoal(root);}),0,0,8,0));
         if(root!=null?!M.LocalDone(root):done<members.Length)
             actions.Children.Add(U.Button(root!=null?"记录整方向已学":"记录本组已学",()=>edit(2)));

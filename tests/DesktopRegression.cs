@@ -65,7 +65,16 @@ static class DesktopRegression {
         Check(((ScrollViewer)Field("scroller")).VerticalOffset>0,"Jump below paginated topics");
         Body<TextBox>().Single().Text="Distributed Systems";await Idle();
         Check(Button("查看方向").IsEnabled,"English lookup");
+        bool offered=false;
+        var offer=window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>{
+            var dialog=Application.Current.Windows.OfType<Window>().First(w=>w.Owner==window&&w.IsVisible);
+            dialog.UpdateLayout();
+            var controls=Find<Button>(dialog).ToList();
+            offered=controls.Any(b=>AutomationProperties.GetName(b)=="自定义书籍")&&controls.Any(b=>AutomationProperties.GetName(b)=="加入书单");
+            controls.First(b=>AutomationProperties.GetName(b)=="仅设目标").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+        }));
         Click("设为下一步");
+        Check(offer.Status==DispatcherOperationStatus.Completed&&offered,"Recommendation should offer recommended and custom books");
         for(int n=0;n<500&&(bool)Field("writing");n++)await Task.Delay(10);
         await Idle();
         var changed=(Model)window.GetType().GetProperty("M",Flags).GetValue(window,null);
@@ -128,6 +137,64 @@ static class DesktopRegression {
         Check(((SubjectSharing)Field("sharing")).Connections.Single(c=>c.Disabled).Rule==all[8].Rule,"Wrong rule saved");
         Console.WriteLine("PASS "+all.Count+" connections, all pages, search, filters and direction toggles.");
     }
+    static void InDialog(string trigger,Action<Window,Action<string>> edit){
+        Exception failure=null;
+        var task=window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>{
+            Window dialog=null;
+            try{
+                dialog=Application.Current.Windows.OfType<Window>().Single(w=>w.Owner==window&&w.IsVisible);
+                dialog.Opacity=0;dialog.UpdateLayout();
+                edit(dialog,label=>{
+                    dialog.UpdateLayout();
+                    Find<Button>(dialog).First(b=>b.IsEnabled&&AutomationProperties.GetName(b)==label)
+                        .RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                    dialog.UpdateLayout();
+                });
+                if(dialog.IsVisible&&((UIElement)dialog.Content).IsEnabled)throw new Exception("Dialog did not submit");
+            }catch(Exception problem){
+                failure=problem;
+                if(dialog!=null)dialog.Close();
+            }
+        }));
+        Click(trigger);
+        Check(task.Status==DispatcherOperationStatus.Completed,"Missing dialog "+trigger);
+        if(failure!=null)throw new Exception(trigger,failure);
+    }
+    static async Task CheckReadingPlan(string file){
+        Call("Navigate","未学习");await Idle();
+        var profile=(Model)window.GetType().GetProperty("M",Flags).GetValue(window,null);
+        var target=profile.Planner.Board().First(d=>d.Target.Id!=profile.Planner.FocusId).Target;
+        InDialog("设为下一步",(dialog,press)=>{
+            press("加入书单");press("自定义书籍");
+            var boxes=Find<TextBox>(dialog).ToList();
+            boxes.First(b=>AutomationProperties.GetName(b)=="自定义书名").Text="自选读本";
+            var totals=boxes.Where(b=>AutomationProperties.GetName(b).StartsWith("总页数 ")).ToList();
+            Check(totals.Count==2,"One page count per book");
+            totals[0].Text="300";totals[1].Text="100";press("保存书单");
+        });
+        await Idle();
+        var saved=Repository.Load(file);
+        Check(saved.FocusTopicId==target.Id&&saved.Entries.Single(e=>e.IsReadingPlan).Total==400,"Atomic goal and book selection");
+        Click("开始学习");
+        for(int n=0;n<500&&(bool)Field("writing");n++)await Task.Delay(10);
+        Call("Navigate","正在学习");await Idle();
+        Body<TextBox>().Single().Text="自选读本";await Idle();
+        Check(Body<Button>().Count(b=>AutomationProperties.GetName(b)=="更新进度")==2,"Find all plan books by nested name");
+        InDialog("更新进度",(dialog,press)=>{
+            var input=Find<TextBox>(dialog).ToList();
+            input[0].Text="150";input[1].Text="100";
+            var topic=Find<CheckBox>(dialog).First();
+            Check(topic.IsChecked==true,"Chapter preview");
+            topic.IsChecked=false;topic.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            press("保存进度");
+        });
+        await Idle();
+        var updated=new Model(Repository.Load(file));
+        var plan=updated.Data.Entries.Single(e=>e.IsReadingPlan);
+        var first=updated.Data.Entries.Single(e=>e.Id==plan.BookIds.First());
+        Check(plan.Page==150&&plan.Total==400&&first.Schedule.Ends.Single().Page==100&&!first.TopicDone(first.Topics.First()),"Persist override and recompute total");
+        Console.WriteLine("PASS recommendations, multi-book selection, shelf totals, search, endpoint preview and manual correction.");
+    }
     static async Task CheckSaves(string file){
         Action<string> fail=text=>{throw new Exception(text);};
         using(var gate=new ManualResetEventSlim()){
@@ -168,10 +235,13 @@ static class DesktopRegression {
             var assembly=typeof(Model).Assembly;
             var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
             assembly.GetType("Orbit.Program").GetMethod("Theme",Flags).Invoke(null,new object[]{app});
+            EventManager.RegisterClassHandler(typeof(Window),FrameworkElement.LoadedEvent,new RoutedEventHandler((s,e)=>{
+                var dialog=(Window)s;dialog.Opacity=0;dialog.ShowInTaskbar=false;
+            }));
             window=(Window)Activator.CreateInstance(assembly.GetType("Orbit.MainWindow"),Flags,null,new object[]{folder,false},null);
             window.Opacity=0;window.ShowActivated=false;window.ShowInTaskbar=false;
             app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(async ()=>{
-                try{await CheckPlanRecommendations();await CheckPages();await CheckSaves(file);app.Shutdown(0);}
+                try{await CheckPlanRecommendations();await CheckPages();await CheckSaves(file);await CheckReadingPlan(file);app.Shutdown(0);}
                 catch(Exception error){Console.Error.WriteLine(error);app.Shutdown(1);}
             }));
             return app.Run(window);

@@ -23,7 +23,7 @@ internal partial class MainWindow {
             return;
         }
         string hint=planner.FocusId==null?"综合先修、进度和学科权重排序":"已按目标「"+M.Index[planner.FocusId].Name+"」调整";
-        panel.Children.Add(U.Margin(U.T(hint+"。点击知识点或教材查看详情。",12,U.Soft),0,4,0,11));
+        panel.Children.Add(U.Margin(U.T(hint+"。点击「设为下一步」选书，或只设目标。",12,U.Soft),0,4,0,11));
         var rows=U.Col();
         int rank=0;
         foreach(var d in board){
@@ -62,8 +62,7 @@ internal partial class MainWindow {
         var columns=U.Parts(info,readiness,2.1,1,15);
         var score=U.Number(direction.Percent(false,true),16,color);
         var meter=U.Col(score,U.Margin(U.Bar(direction.PlanFit/100,color,4),0,4,0,0));meter.Width=78;
-        var choose=U.Flat(selected?"当前目标":"设为下一步",()=>ChooseGoal(t),selected?U.Mint:U.Aqua);
-        choose.IsEnabled=!selected;
+        var choose=U.Flat(selected?"目标选书":"设为下一步",()=>ChooseGoal(t),selected?U.Mint:U.Aqua);
         AutomationProperties.SetHelpText(choose,t.Name+" "+score.Text);
         var right=U.Row(meter,U.Margin(choose,12,0,0,0));
         var line=new Grid();

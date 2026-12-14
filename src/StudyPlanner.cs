@@ -122,7 +122,7 @@ public sealed class StudyPlanner {
         Prerequisites(d);
         double diff=t.Level-TypicalLevel(t);
         d.LevelFit=Math.Exp(-Math.Abs(diff)*(diff>0?.66:.22));
-        DateTime last=model.For(t).Where(e=>!e.IsTextbook||e.TopicDone(t.Id)||Model.Inherited(e,t)).SelectMany(e=>e.History).Where(h=>h.State!=0&&(h.Page>0||h.State==2)&&h.Utc<=now).Select(h=>h.Utc).DefaultIfEmpty(DateTime.MinValue).Max();
+        DateTime last=model.For(t).Where(e=>(!e.TracksTopics&&!e.IsReadingPlan)||Model.LocalContribution(e,t)>0).SelectMany(e=>e.History).Where(h=>h.State!=0&&(h.Page>0||h.State==2)&&h.Utc<=now).Select(h=>h.Utc).DefaultIfEmpty(DateTime.MinValue).Max();
         var practice=model.PracticesFor(t).FirstOrDefault(p=>p.Utc<=now);
         if(practice!=null&&practice.Utc>last)last=practice.Utc;
         double recency=last==DateTime.MinValue?0:Math.Pow(.5,Math.Max(0,(now-last.ToUniversalTime()).TotalDays)/Rhythm.HalfLife);

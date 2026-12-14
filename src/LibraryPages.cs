@@ -29,10 +29,18 @@ internal partial class MainWindow {
         var panel=U.Row(prev,U.Margin(U.Number((pageNo+1)+" / "+pagesCount,13,U.Soft),12,0,12,0),next);
         panel.HorizontalAlignment=HorizontalAlignment.Right;return U.Margin(panel,0,8,0,0);
     }
+    bool MatchesRecord(Entry e,string key){
+        if(key.Length==0)return true;
+        var book=ReadingList.Find(e.TextbookId);
+        var text=e.Title+" "+e.Category+" "+e.Plan+" "+e.Note+" "+(book==null?"":book.SearchText);
+        return text.IndexOf(key,StringComparison.OrdinalIgnoreCase)>=0||
+            e.Topics.Any(id=>M.Index[id].Name.IndexOf(key,StringComparison.OrdinalIgnoreCase)>=0)||
+            e.IsReadingPlan&&M.BooksFor(e).Any(b=>MatchesRecord(b,key));
+    }
     void LibraryPage(int state){
         string[] intros={"规划待学内容，按难度和先修条件安排下一步。","按当前页数更新阅读进度，读完后自动归档。","整理已学书籍和章节，保留页数、总结与掌握证据。"};
-        Heading(Model.States[state],intros[state],U.Wrap(U.Margin(U.Button("教材库",()=>BrowseBooks(state),false,"\uE82D"),0,0,7,0),U.Button("添加记录",()=>EditEntry(state),true,"\uE710")));
-        var list=M.Data.Entries.Where(e=>e.State==state).ToList();
+        Heading(Model.States[state],intros[state],U.Wrap(state==0?U.Margin(U.Button("新建书单",NewPlan),0,0,7,0):null,U.Margin(U.Button("教材库",()=>BrowseBooks(state),false,"\uE82D"),0,0,7,0),U.Button("添加记录",()=>EditEntry(state),true,"\uE710")));
+        var list=M.Shelf(state);
         var recommendations=state==0?U.Col():null;
         if(state==0){
             var jump=U.Flat("跳至下一步推荐  ↓",()=>recommendations.BringIntoView(),U.Aqua);
@@ -41,11 +49,11 @@ internal partial class MainWindow {
             if(poolMode){TopicPool();AddPlanRecommendations(recommendations);return;}
             int ready=list.Count(e=>e.Topics.Count>0&&e.Topics.All(id=>M.Index[id].Needs.All(M.Graph.Continuous.Contains)));
             body.Children.Add(Stats(new[]{"待学记录",list.Count.ToString(),U.Gold},new[]{"先修已就绪",ready.ToString(),U.Mint},
-                new[]{"已有学习计划",list.Count(e=>!string.IsNullOrWhiteSpace(e.Plan)).ToString(),U.Aqua}));
+                new[]{"已有学习计划",list.Count(e=>e.IsReadingPlan||!string.IsNullOrWhiteSpace(e.Plan)).ToString(),U.Aqua}));
         } else if(state==1) {
-            var books=list.Where(e=>e.Kind=="书籍").ToList();long read=books.Sum(e=>(long)e.Page),total=books.Sum(e=>(long)e.Total);
+            var books=M.ExpandBooks(list).Where(e=>e.Kind=="书籍").ToList();long read=books.Sum(e=>(long)e.Page),total=books.Sum(e=>(long)e.Total);
             body.Children.Add(Stats(new[]{"在学记录",list.Count.ToString(),U.Aqua},new[]{"在读书籍页数",read+" / "+total},new[]{"在读书籍综合进度",Model.Percent(total==0?0:(double)read/total),U.Mint}));
-        } else body.Children.Add(Stats(new[]{"已学习记录",list.Count.ToString(),U.Mint},new[]{"书目分类",list.Select(e=>e.Category).Distinct().Count().ToString()},new[]{"关联知识点",list.SelectMany(M.EffectiveTopics).Distinct().Count().ToString(),U.Aqua}));
+        } else body.Children.Add(Stats(new[]{"已学习记录",list.Count.ToString(),U.Mint},new[]{"书目分类",list.Select(e=>e.Category).Distinct().Count().ToString()},new[]{"关联知识点",M.ExpandBooks(list).Concat(list).SelectMany(M.EffectiveTopics).Distinct().Count().ToString(),U.Aqua}));
         var q=U.Input(librarySearch);var cats=new[]{"全部分类"}.Concat(list.Select(e=>e.Category).Distinct().OrderBy(x=>x)).ToArray();
         var catBox=U.Select(cats,Array.IndexOf(cats,libraryCategory));var levels=U.Select(new[]{"全部难度"}.Concat(Enumerable.Range(1,5).Select(Difficulty)).Concat(new[]{"待评估"}),levelFilter);
         string[] orders=state==1?new[]{"进度从高到低","难度从低到高","按分类","按书名"}:new[]{"难度从低到高","难度从高到低","按分类","按书名"};
@@ -60,7 +68,7 @@ internal partial class MainWindow {
             string key=q.Text.Trim();
             IEnumerable<Entry> matches=list.Where(b=>(catBox.SelectedIndex==0||b.Category==libraryCategory)
                 &&(levelFilter==0||b.Level==(levelFilter==6?0:levelFilter))
-                &&(b.Title+" "+(b.IsTextbook&&ReadingList.Find(b.TextbookId)!=null?ReadingList.Find(b.TextbookId).SearchText:"")+" "+b.Category+" "+b.Plan+" "+b.Note+" "+U.Join(b.Topics.Select(id=>M.Index[id].Name))).IndexOf(key,StringComparison.OrdinalIgnoreCase)>=0);
+                &&MatchesRecord(b,key));
             switch(libraryOrder){
                 case "按分类":visible=matches.OrderBy(b=>b.Category).ThenBy(b=>b.Title).ToList();break;
                 case "按书名":visible=matches.OrderBy(b=>b.Title).ToList();break;
@@ -92,15 +100,22 @@ internal partial class MainWindow {
         if(state==0)AddPlanRecommendations(recommendations);
     }
     FrameworkElement BookRow(Entry e){
+        if(e.IsReadingPlan)return PlanCard(e);
+        bool placeholder=CanChooseBooks(e)&&!M.InPlan(e);
         var panel=U.Col();var actions=U.Wrap();
-        if(e.State!=0)actions.Children.Add(U.Margin(U.Button("更新进度",()=>ProgressDialog(e)),0,0,7,0));
-        if(e.State==0)actions.Children.Add(U.Margin(U.Button("开始学习",()=>EditEntry(1,e)),0,0,7,0));
+        if(placeholder){
+            actions.Children.Add(U.Margin(U.Button("选择书籍",()=>PickReadingPlan(existing:e),true),0,0,7,0));
+            if(e.State==1)actions.Children.Add(U.Flat("更新进度",()=>ProgressDialog(e)));
+        }
+        else if(e.State!=0)actions.Children.Add(U.Margin(U.Button("更新进度",()=>ProgressDialog(e)),0,0,7,0));
+        if(e.State==0)actions.Children.Add(U.Margin(U.Button("开始学习",()=>{if(placeholder)PickReadingPlan(existing:e,start:true);else EditEntry(1,e);}),0,0,7,0));
         actions.Children.Add(U.Flat("编辑",()=>EditEntry(e.State,e),U.Aqua));
         var title=U.T(e.Title,17,U.Ink,true);var desc=U.Wrap(U.Margin(U.Pill(e.Kind,U.Aqua,"#20393D"),0,0,7,0),
             U.Margin(U.T(e.Category,12,U.Soft),0,0,9,0),U.T(Difficulty(e.Level),12,U.Gold));
         panel.Children.Add(U.End(U.Col(title,U.Margin(desc,0,6,0,0)),U.Margin(actions,10,0,0,0)));
         if(e.State!=0){
-            if(e.Total>0){
+            if(placeholder)panel.Children.Add(U.Margin(U.T("选择一本或多本书后，按已读页数汇总进度。",12,U.Aqua),0,10,0,0));
+            else if(e.Total>0){
                 panel.Children.Add(U.Margin(U.End(U.T(e.Page+" / "+e.Total+" "+e.Unit,12,U.Soft),U.Number(Model.Percent(e.Progress),16,U.Mint)),0,12,0,5));
                 panel.Children.Add(U.Bar(e.Progress));
             }
@@ -108,14 +123,14 @@ internal partial class MainWindow {
             panel.Children.Add(U.Margin(U.End(U.T(latest==null?"早期记录 · 尚无更新时间":"最近更新  "+latest.LocalTime,12,U.Muted),
                 U.Flat("更新历史",()=>ProgressHistory(e),U.Aqua)),0,6,0,0));
         }
-        if(e.IsTextbook){
+        if(e.TracksTopics){
             var book=ReadingList.Find(e.TextbookId);
             var descLine=U.T("教材已学   "+e.ReadCount+" / "+e.Topics.Count+" 项"+(book==null?"":"    ·    "+book.Authors),12,U.Aqua);
             var controls=U.Wrap();
             if(e.State==1)controls.Children.Add(U.Flat("记录已学知识点",()=>ProgressDialog(e),U.Mint));
             if(book!=null)controls.Children.Add(U.Flat("教材详情",()=>TextbookDetails(book),U.Aqua));
             panel.Children.Add(U.Margin(U.End(descLine,controls),0,8,0,0));
-            if(e.ReadCount>0&&!e.Finished)
+            if(e.ReadCount>0&&e.ReadCount<e.Topics.Count)
                 panel.Children.Add(U.Margin(U.T("本书已学  ·  "+U.Join(e.Topics.Where(e.TopicDone).Select(id=>M.Index[id].Name)),12,U.Mint),0,5,0,0));
         }
         if(e.Topics.Count>0)panel.Children.Add(U.Margin(U.T((e.IsTextbook?"覆盖范围  ·  ":"知识点  ·  ")+U.Short(U.Join(e.Topics.Select(id=>M.Index[id].Name)),95),12,U.Muted),0,9,0,0));

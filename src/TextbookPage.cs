@@ -90,8 +90,17 @@ internal partial class MainWindow {
             },true),0,0,10,6));
             actions.Children.Add(U.T(Model.States[entry.State]+"    ·    阅读 "+Model.Percent(entry.Progress)+"    ·    已学 "+entry.ReadCount+" / "+scope.Count+" 项",13,U.Mint));
         }
+        if(book.Id!="dsmit"){
+            foreach(var plan in M.Data.Entries.Where(e=>e.IsReadingPlan&&e.Topics.Any(id=>
+                book.TopicIds.Contains(id)||M.Subtopics(M.Index[id]).Any(t=>book.TopicIds.Contains(t.Id))))){
+                if(entry!=null&&plan.BookIds.Contains(entry.Id))continue;
+                actions.Children.Add(U.Flat("加入「"+U.Short(plan.Title,18)+"」书单",()=>{
+                    d.DialogResult=true;PickReadingPlan(existing:plan,suggested:book);
+                },U.Aqua));
+            }
+        }
         d.Fields.Children.Add(U.Margin(actions,0,15,0,4));
-        d.Fields.Children.Add(U.T((book.Id=="dsmit"?"以讲次或实验为单位填写进度。":"页数按实际版本填写。")+"在读时勾选已学内容，读完默认完成确认范围内的教材学习。独立解题、研究与复现能力需另行验证。",12,U.Soft));
+        d.Fields.Children.Add(U.T((book.Id=="dsmit"?"按讲次或实验填写进度，逐项勾选已学内容。":"页数按实际版本填写。新书可按页推算或逐项勾选。手动取消的项目在读完后仍会保留为未学。")+"独立解题和研究能力需另行验证。",12,U.Soft));
         foreach(var root in scope.Where(t=>t.Scope!=null)){
             var track=root.Scope;
             var note=U.T(DirectionNotice(track),12,U.Gold);

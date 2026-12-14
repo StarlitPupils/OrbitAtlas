@@ -117,20 +117,22 @@ internal static class Charts {
         return p;
     }
     public static Plot Books(Model m,List<Entry> entries,int state) {
-        int h=160+entries.Count*87;var p=new Plot(1000,h);p.Rect(0,0,1000,h,U.Bg);
+        var rows=entries.SelectMany(e=>new[]{e}.Concat(e.IsReadingPlan?m.BooksFor(e).AsEnumerable():Enumerable.Empty<Entry>())).ToList();
+        int h=160+rows.Count*87;var p=new Plot(1000,h);p.Rect(0,0,1000,h,U.Bg);
         p.Header(Model.States[state]+(state==1?" · 进度图":" · 分类与难度"),m.Data.Name,1000);
-        var books=entries.Where(e=>e.Kind=="书籍").ToList();long total=books.Sum(e=>(long)e.Total),pages=books.Sum(e=>(long)e.Page);
+        var books=m.ExpandBooks(entries).Where(e=>e.Kind=="书籍").ToList();long total=books.Sum(e=>(long)e.Total),pages=books.Sum(e=>(long)e.Page);
         p.Text(28,108,entries.Count+" 条记录    /    "+(state==1?"在读书籍 "+pages+" / "+total+" 页    ·    综合进度 "+Model.Percent(total==0?0:(double)pages/total):"难度由 L1 入门至 L5 研究级"),13,U.Soft);
         int y=149;
-        foreach(var e in entries){
+        foreach(var e in rows){
             p.Line(28,y,970,y,U.Edge);p.Text(30,y+8,U.Short(e.Title,35),16,U.Ink,"start",true);
             p.Text(30,y+38,U.Short(e.Category,22)+"   ·   "+e.Kind+"   ·   "+(e.Level>0?"L"+e.Level+" ":"")+Model.Levels[e.Level],12,U.Soft);
             if(state!=0&&e.Total>0){p.Rect(610,y+20,240,7,U.Edge,3);p.Rect(610,y+20,240*e.Progress,7,U.Mint,3);p.Text(959,y+6,Model.Percent(e.Progress),16,U.Mint,"end");
                 p.Text(610,y+36,e.Page+" / "+e.Total+" "+e.Unit,12,U.Soft);}
             else {p.Text(600,y+12,state==0?"学习计划":"掌握证据",12,U.Muted);p.Text(600,y+36,U.Short(state==0?e.Plan:Model.Evidence[e.Evidence],23),13,U.Soft);}
             var latest=e.History.LastOrDefault();
-            if(latest!=null)p.Text(30,y+60,"最近更新   "+latest.LocalTime,12,U.Muted);
-            if(e.IsTextbook)p.Text(380,y+60,"教材已学   "+e.ReadCount+" / "+e.Topics.Count+" 项",12,U.Aqua);
+            if(e.IsReadingPlan)p.Text(30,y+60,"书单总进度    ·    "+e.BookIds.Count+" 本",12,U.Mint);
+            else if(latest!=null)p.Text(30,y+60,"最近更新   "+latest.LocalTime,12,U.Muted);
+            if(e.TracksTopics)p.Text(380,y+60,"教材已学   "+e.ReadCount+" / "+e.Topics.Count+" 项",12,U.Aqua);
             y+=87;
         }return p;
     }

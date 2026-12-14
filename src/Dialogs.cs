@@ -89,6 +89,8 @@ internal partial class MainWindow {
     }
     void EditEntry(int state,Entry existing=null,Topic preset=null,Textbook textbook=null,StudyGroup group=null){
         if(textbook!=null)existing=textbook.Record(M);
+        if(existing!=null&&existing.IsReadingPlan){PickReadingPlan(existing:existing,start:state==1);return;}
+        bool nested=existing!=null&&M.InPlan(existing);
         var original=existing??(textbook!=null?textbook.NewEntry(M,state):new Entry{State=state,Kind=preset==null?"书籍":"专题",Title=preset==null?"":preset.Name,Plan=preset==null?"":preset.Outcome,Total=preset==null?0:1});
         // Other branches use a saved list of selected IDs. A later curriculum
         // change cannot silently extend that record to a new paper or topic.
@@ -132,6 +134,7 @@ internal partial class MainWindow {
         Func<List<Topic>> gradingTopics=()=>selected.Count>0?M.Topics.Where(t=>selected.Contains(t.Id)).ToList():suggestions;
         var sourceBook=ReadingList.Find(original.TextbookId);
         var linkedDirection=sourceBook==null?null:M.Groups.FirstOrDefault(g=>g.Root!=null&&sourceBook.TopicIds.Contains(g.Root.Id));
+        if(nested&&linkedDirection!=null&&!selected.Contains(linkedDirection.Root.Id))linkedDirection=null;
         Button scopeSwitch=null;
         Action refreshTopics=()=>{};
         Action tags=()=>{
@@ -173,7 +176,12 @@ internal partial class MainWindow {
             },null);
             d.Fields.Children.Add(U.Margin(U.End(scopeHint,U.Margin(scopeSwitch,8,0,0,0)),0,-3,0,12));
         }else d.Fields.Children.Add(U.Margin(scopeHint,0,-3,0,12));
-        if(original.IsTextbook){
+        var pages=new ReadingProgress(M,d.Fields,original,current,total,()=>stateBox.SelectedIndex,
+            ()=>M.Topics.Where(t=>selected.Contains(t.Id)).Select(t=>t.Id),()=>kind.SelectedIndex==0,existing!=null);
+        refreshTopics=pages.Refresh;
+        if(nested)kind.IsEnabled=false;
+        kind.SelectionChanged+=(s,e)=>pages.Refresh();stateBox.SelectionChanged+=(s,e)=>pages.Refresh();
+        if(original.IsTextbook&&original.Kind!="书籍"){
             refreshTopics=AddChecklist(d.Fields,selected,learned,()=>stateBox.SelectedIndex,()=>{
                 int n=0,at;
                 if(stateBox.SelectedIndex==0)return false;
@@ -191,8 +199,8 @@ internal partial class MainWindow {
         Action proofState=()=>{proofBox.Visibility=evidence.SelectedIndex>0?Visibility.Visible:Visibility.Collapsed;};
         evidence.SelectionChanged+=(s,e)=>proofState();proofState();
         if(existing!=null)d.Extra.Children.Add(U.Flat("删除这条记录",async ()=>{
-            if(MessageBox.Show(d,"删除《"+existing.Title+"》及其进度记录？","删除记录",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes){
-                if(await CommitAsync(lib=>lib.Entries.RemoveAll(b=>b.Id==existing.Id),"记录已删除",d))d.DialogResult=false;}
+            if(MessageBox.Show(d,"删除《"+existing.Title+"》及其进度记录？"+(nested?"同时从所有书单移除，空书单会解散。":""),"删除记录",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes){
+                if(await CommitAsync(lib=>Model.RemoveEntry(lib,existing),"记录已删除",d))d.DialogResult=false;}
         },U.Gold));
         d.SubmitAsync=async ()=>{
             if(name.Text.Trim().Length==0)return d.Fail("请填写书名或内容名称。");
@@ -214,6 +222,11 @@ internal partial class MainWindow {
                 saved.TextbookId=original.TextbookId;
                 if(st!=0)saved.ReadTopics=ids.Where(learned.Contains).ToList();
             }
+            if(nested&&ids.Any(id=>M.Index[id].Scope!=null&&!original.Topics.Contains(id)))
+                return d.Fail("书单中的书请关联具体子知识点，在「管理书单」中设置整方向同步。");
+            if(nested&&n<1)return d.Fail("书单中的书籍需要填写总页数。");
+            if(nested&&ids.Count==0)return d.Fail("请至少关联一个本书覆盖的知识点。");
+            if(saved.Kind=="书籍"&&ids.Count>0&&!pages.Apply(d,saved))return false;
             if(saved.Category.Length==0)saved.Category=BookAdvisor.Category(gradingTopics());
             saved.RecordChange(existing);
             return await CommitAsync(lib=>{int index=lib.Entries.FindIndex(b=>b.Id==saved.Id);if(index<0)lib.Entries.Add(saved);else lib.Entries[index]=saved;},"已保存至「"+Model.States[saved.State]+"」",d);
@@ -221,18 +234,30 @@ internal partial class MainWindow {
     }
     void ProgressDialog(Entry e){
         if(e.Total<=0){EditEntry(e.State,e);return;}
-        var d=new FormWindow(this,"更新进度",e.Title,e.IsTextbook?575:470,e.IsTextbook?655:360,"保存进度");
+        bool tracked=e.Kind=="书籍"&&e.Topics.Count>0;
+        var d=new FormWindow(this,"更新进度",e.Title,tracked?675:e.IsTextbook?575:470,tracked?740:e.IsTextbook?655:360,"保存进度");
         var field=U.Input(e.Page.ToString(),9);d.Fields.Children.Add(U.FieldBox("当前"+e.Unit+"数  /  总共 "+e.Total+" "+e.Unit,field));
         var preview=U.T("",14,U.Mint,true);d.Fields.Children.Add(preview);
         Action refresh=()=>{int v;preview.Text=int.TryParse(field.Text,out v)&&v>=0&&v<=e.Total?"完成 "+Model.Percent((double)v/e.Total)+(v==e.Total?"  ·  将归入已学习":""):"请输入有效进度";};
         field.TextChanged+=(s,a)=>refresh();refresh();
         var learned=new HashSet<string>(e.ReadTopics);
-        if(e.IsTextbook){
+        ReadingProgress checks=null;
+        if(tracked)checks=new ReadingProgress(M,d.Fields,e,field,null,()=>1,()=>e.Topics,()=>true,true);
+        else if(e.IsTextbook){
             var refreshTopics=AddChecklist(d.Fields,e.Topics,learned,()=>1,()=>{int v;return int.TryParse(field.Text,out v)&&v==e.Total;});
             field.TextChanged+=(s,a)=>refreshTopics();
         }
         d.SubmitAsync=async ()=>{int at;if(!int.TryParse(field.Text,out at)||at<0||at>e.Total)return d.Fail("当前进度应为 0 到 "+e.Total+" 的整数。");
-            var copy=e.WithProgress(at,learned);return await CommitAsync(lib=>lib.Entries[lib.Entries.FindIndex(x=>x.Id==e.Id)]=copy,at==e.Total?"已完成，记录已归入已学习。":"已保存阅读进度",d);};
+            var copy=e.WithProgress(at,tracked?null:learned);
+            if(tracked){
+                if(!checks.Apply(d,copy))return false;
+                // Standalone custom records may archive just the chapters studied.
+                // A volume in a plan must reopen when its page is corrected.
+                if(copy.Schedule!=null||M.InPlan(e))
+                    copy.State=at==e.Total||(!e.IsTextbook&&e.State==2&&!M.InPlan(e))?2:1;
+                copy.RecordChange(e);
+            }
+            return await CommitAsync(lib=>lib.Entries[lib.Entries.FindIndex(x=>x.Id==e.Id)]=copy,at==e.Total?"已完成，记录已归入已学习。":"已保存阅读进度",d);};
         d.Loaded+=(s,a)=>{field.Focus();field.SelectAll();};field.KeyDown+=(s,a)=>{if(a.Key==Key.Enter){a.Handled=true;d.Confirm();}};d.ShowDialog();
     }
     void ProgressHistory(Entry entry){

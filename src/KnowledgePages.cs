@@ -34,7 +34,7 @@ internal partial class MainWindow {
         var linked=M.For(t).OrderByDescending(e=>e.State).ToList();
         if(linked.Count>0){p.Children.Add(U.Margin(U.T("关联学习记录",13,U.Ink,true),0,13,0,3));
             foreach(var e in linked){var capture=e;var b=U.Flat(e.Title+"  ·  "+Model.States[e.State]+(Model.Inherited(e,t)?"  ·  整方向同步":""),()=>{if(close!=null)close();EditEntry(capture.State,capture);},U.Aqua);b.HorizontalAlignment=HorizontalAlignment.Left;p.Children.Add(b);}}
-        var add=U.Button(linked.Count==0?"加入学习计划":"添加关联记录",()=>{if(close!=null)close();EditEntry(0,null,t);},true,"\uE710");add.HorizontalAlignment=HorizontalAlignment.Left;
+        var add=U.Button(linked.Count==0?"加入学习计划":"添加关联记录",()=>{if(close!=null)close();PickReadingPlan(t);},true,"\uE710");add.HorizontalAlignment=HorizontalAlignment.Left;
         var actions=U.Wrap(U.Margin(add,0,0,8,0));if(close!=null)actions.Children.Add(U.Flat("定位到思维导图",()=>{close();FocusTopic(t);},U.Aqua));if(!M.Done(t))actions.Children.Add(U.Button("设为下一步",()=>{if(close!=null)close();ChooseGoal(t);}));
         actions.Children.Add(U.Flat("记录自测",()=>{if(close!=null)close();LogPractice(t);},U.Aqua));
         p.Children.Add(U.Margin(actions,0,14,0,0));

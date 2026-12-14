@@ -127,8 +127,8 @@ internal partial class MainWindow:Window {
     }
     void Resize(){double w=ActualWidth>0?ActualWidth:Width;sideWidth.Width=new GridLength(w<1000?155:203);
         double gap=w<1000?20:32;body.Margin=new Thickness(gap,24,gap,28);}
-    void Toast(string message,Action action=null){
-        var label=U.T(message,12,U.Ink);note.Child=action==null?(UIElement)label:U.End(label,U.Margin(U.Flat("打开位置",action,U.Mint),12,0,0,0));
+    void Toast(string message,Action action=null,string actionLabel="打开位置"){
+        var label=U.T(message,12,U.Ink);note.Child=action==null?(UIElement)label:U.End(label,U.Margin(U.Flat(actionLabel,action,U.Mint),12,0,0,0));
         note.Visibility=Visibility.Visible;toastTimer.Stop();toastTimer.Start();
     }
     void OpenPath(string path){
@@ -208,7 +208,7 @@ internal partial class MainWindow:Window {
         } else {
             nav.Children.Add(U.Margin(U.T("学科模块",11,U.Muted,true),12,24,0,6));
             for(int i=0;i<pages.Length;i++){string name=pages[i];int state=Array.IndexOf(Model.States,name);
-                nav.Children.Add(Nav(name,symbols[i],()=>Navigate(name),page==name,state<0?null:M.Data.Entries.Count(b=>b.State==state).ToString()));}
+                nav.Children.Add(Nav(name,symbols[i],()=>Navigate(name),page==name,state<0?null:M.Shelf(state).Count.ToString()));}
         }
         var crumbs=U.T(page=="模板库"||page=="跨学科同步"?"个人工作空间    /    "+page:subject.DisplayName+"    /    "+page,12,U.Soft);
         var back=U.Flat("← 返回",GoBack,U.Aqua);back.IsEnabled=backStack.Count>0;back.ToolTip="返回上一视图（Alt + ←）";
@@ -279,7 +279,7 @@ internal partial class MainWindow:Window {
         var stats=new System.Windows.Controls.Primitives.UniformGrid{Columns=3};string[] names={"已学习","正在学习","未学习"};string[] tones={U.Mint,U.Aqua,U.Gold};
         for(int i=0;i<3;i++){string name=names[i];int state=Array.IndexOf(Model.States,name);
             var b=U.Button(name,()=>OpenSubject(profile,name));b.HorizontalContentAlignment=HorizontalAlignment.Stretch;b.Background=U.B(U.Surface);b.BorderBrush=U.B(U.Edge);
-            b.Content=U.Col(U.End(U.T(name,13,U.Soft),U.Icon("\uE72A",12,U.Muted)),U.Margin(U.Number(atlas.Data.Entries.Count(x=>x.State==state).ToString("00"),25,tones[i]),0,9,0,0));
+            b.Content=U.Col(U.End(U.T(name,13,U.Soft),U.Icon("\uE72A",12,U.Muted)),U.Margin(U.Number(atlas.Shelf(state).Count.ToString("00"),25,tones[i]),0,9,0,0));
             b.Padding=new Thickness(8,11,8,11);stats.Children.Add(U.Margin(b,0,0,i==2?0:10,0));}
         return U.Col(U.Card(hero,0,U.Field,physics?"#2C686C":math?"#494779":"#26617D",9),U.Margin(stats,0,10,0,0));
     }

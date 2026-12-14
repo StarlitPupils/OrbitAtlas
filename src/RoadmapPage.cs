@@ -132,7 +132,8 @@ internal partial class MainWindow {
         body.Children.Add(U.Card(U.Col(U.Margin(controls,8,5,8,6),U.Margin(U.T(hint,12,U.Soft),10,0,10,5),
             U.Margin(legend,10,0,10,9),viewport),4,U.Field));
     }
-    async void ChooseGoal(Topic t){
+    async void ChooseGoal(Topic t,bool withoutBooks=false){
+        if(page=="未学习"&&!withoutBooks){PickReadingPlan(t,goal:true);return;}
         if(M.Done(t))return;
         if(page!="路线图"||roadTab!=1)Remember();
         roadTab=1;page="路线图";
