@@ -32,8 +32,12 @@ linux|3|系统性能|Systems Performance: Enterprise and the Cloud|Brendan Gregg
 net2|2|计算机网络|Computer Networking: A Top-Down Approach|James F. Kurose, Keith W. Ross|net,transport,rout,appnet,wireless,sdn,p2p,netsec
 gpu|3|大规模并行编程|Programming Massively Parallel Processors|David B. Kirk, Wen-mei W. Hwu, Izzat El Hajj|par,gpu,accel,locality,p_parallel
 hpc|4|并行计算|Introduction to High Performance Computing for Scientists and Engineers|Georg Hager, Gerhard Wellein|hpc,par,locality,collective,hpcenergy,p_parallel
-dist|3|分布式系统|Distributed Systems|Maarten van Steen, Andrew S. Tanenbaum|dist,cons,p2p,events,virt,resilience
-ds|3|数据密集型应用系统设计|Designing Data-Intensive Applications|Martin Kleppmann|dist,dstore,cons,events,crdt,transactions,georep,txn,nosql,ddb,stream,columnstore
+dist|3|分布式系统|Distributed Systems|Maarten van Steen, Andrew S. Tanenbaum|distributed,dist,d_rpc,d_models,d_leader,cons,dstore,p2p,events,ledger,virt
+ds|3|数据密集型应用系统设计|Designing Data-Intensive Applications|Martin Kleppmann|dist,dstore,cons,events,crdt,transactions,georep,txn,nosql,ddb,stream,columnstore,d_models,d_batch,d_leader
+dsconcepts|3|分布式系统概念与设计|Distributed Systems: Concepts and Design|George Coulouris, Jean Dollimore, Tim Kindberg|dist,d_rpc,d_models,d_leader,cons,dstore,events,p2p,ddb
+dsalg|4|分布式算法|Distributed Algorithms|Nancy A. Lynch|d_leader,cons,d_limits,events
+dscompute|4|分布式计算基础与进阶|Distributed Computing: Fundamentals, Simulations, and Advanced Topics|Hagit Attiya, Jennifer Welch|dist,d_leader,d_models,cons,d_limits
+dsmit|4|分布式系统课程研读|MIT 6.5840 Distributed Systems — Readings and Labs|MIT 6.5840|d_rpc,d_batch,dstore,d_raft,d_leader,cons,d_models,ddb
 ledger|3|区块链基础|Bitcoin and Cryptocurrency Technologies|Arvind Narayanan et al.|ledger,cons
 cloud|3|云计算|Cloud Computing: Concepts, Technology & Architecture|Thomas Erl, Zaigham Mahmood, Ricardo Puttini|cloud,virt,infra
 sre|3|站点可靠性工程|Site Reliability Engineering|Betsy Beyer, Chris Jones, Jennifer Petoff, Niall Richard Murphy (eds.)|sre,itops,infra,resilience

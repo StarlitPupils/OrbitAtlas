@@ -11,7 +11,21 @@ public sealed class Textbook {
     public int Level;
     public string[] TopicIds;
     public string Citation {get{return Title+"  ·  "+Authors;}}
-    public string SearchText {get{return Subject+" "+Citation+" "+Source+(Id=="mitcs"?" CLRS":Id=="cmusys"?" CSAPP CS:APP":Id=="notes"?" SICP":"");}}
+    public string Focus {
+        get{
+            switch(Id){
+                case "dist":return "系统总览";
+                case "dsconcepts":return "入门与设计";
+                case "ds":return "数据工程";
+                case "dsmit":return "论文与实验";
+                case "dsalg":return "算法与证明";
+                case "dscompute":return "进阶理论";
+                default:return "";
+            }
+        }
+    }
+    public string SearchText {get{return Subject+" "+Citation+" "+Source+" "+Focus+
+        (Focus!=""?" 分布式系统 Distributed Systems":"")+(Id=="ds"?" DDIA 设计数据密集型应用":Id=="dsmit"?" MIT 6.824":Id=="dsconcepts"?" 分布式系统：概念与设计":"")+(Id=="mitcs"?" CLRS":Id=="cmusys"?" CSAPP CS:APP":Id=="notes"?" SICP":"");}}
     public string Origin {get{return Course?"高校课程书目":Url!=null?"专业参考资料":"专业书目";}}
     public string Link {get{return Url??"https://search.worldcat.org/search?q="+Uri.EscapeDataString(Title+" "+Authors.Split(',')[0]);}}
     public Entry Record(Model model){return model.Data.Entries.FirstOrDefault(e=>e.TextbookId==Id);}
@@ -20,7 +34,7 @@ public sealed class Textbook {
     }
     public Entry NewEntry(Model model,int state){
         var scope=Coverage(model);
-        return new Entry{Title=Title,TextbookId=Id,State=state,Topics=scope.Select(t=>t.Id).ToList(),
+        return new Entry{Title=Title,TextbookId=Id,Kind=Id=="dsmit"?"课程":"书籍",State=state,Topics=scope.Select(t=>t.Id).ToList(),
             Level=Level,ManualLevel=true,Category=BookAdvisor.Category(scope)};
     }
 }
@@ -62,14 +76,21 @@ public static class ReadingList {
             if(candidates.Count==0)candidates.AddRange(m.Topics.Where(n=>n.Branch==t.Branch&&n.Area==t.Area).SelectMany(n=>byTopic[n.Id]));
             if(candidates.Count==0)candidates.Add(byId["method"]);
         }
-        var owned=m.For(t).Where(e=>e.IsTextbook).Select(e=>Find(e.TextbookId)).Where(b=>b!=null);
+        var owned=m.For(t).Where(e=>e.IsTextbook&&e.Topics.Contains(t.Id)).Select(e=>Find(e.TextbookId)).Where(b=>b!=null);
         return owned.Concat(candidates).Distinct()
             .OrderByDescending(b=>m.For(t).Any(e=>e.TextbookId==b.Id&&e.State==1))
             .ThenByDescending(b=>m.For(t).Any(e=>e.TextbookId==b.Id))
             .ThenByDescending(b=>b.Course).ThenBy(b=>Math.Abs(b.Level-t.Level))
             .ThenBy(b=>b.Level).ThenBy(b=>b.Id,StringComparer.Ordinal).ToList();
     }
+    // Direction guides include specialist texts that cover only part of the
+    // direction. Keep these distinct from the book's actual credit scope.
+    public static List<Textbook> GuidesFor(Model model,Topic topic){
+        if(topic.Scope==null)return For(model,topic);
+        return topic.Scope.Guides.Select(Find).Where(b=>b!=null).ToList();
+    }
     public static string Label(Textbook b,Topic t){
+        if(t.Scope!=null&&b.Focus!="")return b.Focus;
         return !b.TopicIds.Contains(t.Id)?"背景读物":t.Level==5?"研究基础":"推荐教材";
     }
 }

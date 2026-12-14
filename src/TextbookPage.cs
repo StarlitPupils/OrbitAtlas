@@ -8,7 +8,7 @@ using System.Windows.Controls;
 namespace Orbit {
 internal partial class MainWindow {
     FrameworkElement BookSuggestion(Topic t,Action close=null,bool all=false){
-        var books=ReadingList.For(M,t);
+        var books=all?ReadingList.GuidesFor(M,t):ReadingList.For(M,t);
         var rows=U.Col();
         foreach(var b in books.Take(all?books.Count:1)){
             var book=b;var existing=b.Record(M);
@@ -19,12 +19,16 @@ internal partial class MainWindow {
             var detail=U.Flat("教材详情",()=>{if(close!=null)close();TextbookDetails(book,t);},U.Mint);
             rows.Children.Add(U.Margin(U.Card(U.End(info,U.Margin(detail,6,0,0,0)),11,"#0B2230","#214554"),0,8,0,0));
         }
+        if(!all&&t.Scope!=null){
+            var link=U.Flat("查看方向与书单  →",()=>{if(close!=null)close();GroupDialog(t.Scope);},U.Aqua);
+            link.HorizontalAlignment=HorizontalAlignment.Left;rows.Children.Add(link);
+        }
         return rows;
     }
 
-    void BrowseBooks(int state){
+    void BrowseBooks(int state,string initial=""){
         var d=new FormWindow(this,"教材库",M.Data.Name+"    /    高校课程书目与专业参考资料，按本学科筛选。",790,750,"关闭");
-        var search=U.Input();var origin=U.Select(new[]{"全部来源","高校课程书目","专业参考资料"});
+        var search=U.Input(initial);var origin=U.Select(new[]{"全部来源","高校课程书目","专业参考资料"});
         var area=U.Select(new[]{"全部维度"}.Concat(M.Areas));
         d.Fields.Children.Add(U.Search(search,"搜索书名、作者、高校、课程号或知识点"));
         d.Fields.Children.Add(U.Margin(U.Parts(origin,area),0,9,0,8));
@@ -40,12 +44,14 @@ internal partial class MainWindow {
             var filtered=items.Where(r=>(origin.SelectedIndex==0||r.Book.Course==(origin.SelectedIndex==1))&&
                 (area.SelectedIndex==0||r.Topics.Any(t=>t.Area==Choice(area)))&&
                 (r.Book.SearchText.IndexOf(term,StringComparison.OrdinalIgnoreCase)>=0||
-                r.Topics.Any(t=>Match(t,term)))).ToList();
+                r.Topics.Any(t=>Match(t,term))))
+                .OrderByDescending(r=>term.Length>0&&(r.Book.Title.Equals(term,StringComparison.OrdinalIgnoreCase)||r.Book.Subject==term))
+                .ThenByDescending(r=>term.Length>0&&r.Book.SearchText.IndexOf(term,StringComparison.OrdinalIgnoreCase)>=0).ToList();
             list.Children.Clear();pages.Children.Clear();
             count.Text=filtered.Count+" 本    ·    高校书目附课程出处，其他书目可查出版信息。";
             foreach(var r in filtered.Skip(pageNo*size).Take(size)){
                 var b=r.Book;var existing=b.Record(M);
-                var info=U.Col(U.T(b.Subject+"    ·    "+Difficulty(b.Level)+"    ·    "+(b.Source??b.Origin),12,U.Aqua),
+                var info=U.Col(U.T((b.Focus!=""?b.Focus+"   /   ":"")+b.Subject+"    ·    "+Difficulty(b.Level)+"    ·    "+(b.Source??b.Origin),12,U.Aqua),
                     U.Margin(U.T(b.Title,15,U.Ink,true),0,4,0,3),U.T(b.Authors,12,U.Soft));
                 var view=U.Button("教材详情",()=>{d.DialogResult=true;TextbookDetails(b,null,state);});
                 var tag=existing==null?r.Topics.Count+" 个知识点":Model.States[existing.State];
@@ -85,7 +91,12 @@ internal partial class MainWindow {
             actions.Children.Add(U.T(Model.States[entry.State]+"    ·    阅读 "+Model.Percent(entry.Progress)+"    ·    已学 "+entry.ReadCount+" / "+scope.Count+" 项",13,U.Mint));
         }
         d.Fields.Children.Add(U.Margin(actions,0,15,0,4));
-        d.Fields.Children.Add(U.T("页数按实际版本填写。在读时勾选已学内容，读完默认完成确认范围内的教材学习。独立解题、研究与复现能力需另行验证。",12,U.Soft));
+        d.Fields.Children.Add(U.T((book.Id=="dsmit"?"以讲次或实验为单位填写进度。":"页数按实际版本填写。")+"在读时勾选已学内容，读完默认完成确认范围内的教材学习。独立解题、研究与复现能力需另行验证。",12,U.Soft));
+        foreach(var root in scope.Where(t=>t.Scope!=null)){
+            var track=root.Scope;
+            var note=U.T(DirectionNotice(track),12,U.Gold);
+            d.Fields.Children.Add(U.Margin(U.End(note,U.Flat("核对方向范围",()=>{d.DialogResult=true;GroupDialog(track);},U.Aqua)),0,9,0,0));
+        }
         Action<string,List<Topic>> show=(label,group)=>{
             d.Fields.Children.Add(U.Margin(U.T(label+"    /    "+group.Count+" 项",15,U.Ink,true),0,17,0,6));
             foreach(var item in group.OrderByDescending(t=>t==focus)){
@@ -126,7 +137,7 @@ internal partial class MainWindow {
             foreach(var item in scope){
                 var t=item;
                 var box=new CheckBox{IsChecked=full||(!plan&&learned.Contains(t.Id)),IsEnabled=!plan&&!full,
-                    Content=U.T(t.Name,13,full?U.Mint:U.Ink),Margin=new Thickness(1,4,0,4)};
+                    Content=U.T(t.Name+(t.Scope==null?"":"  ·  整方向，勾选即同步 "+t.Scope.Members.Length+" 项"),13,t.Scope!=null?U.Gold:full?U.Mint:U.Ink),Margin=new Thickness(1,4,0,4)};
                 AutomationProperties.SetName(box,t.Name);
                 box.Click+=(s,e)=>{if(box.IsChecked==true)learned.Add(t.Id);else learned.Remove(t.Id);summary();};
                 list.Children.Add(box);

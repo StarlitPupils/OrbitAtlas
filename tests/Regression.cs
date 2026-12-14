@@ -401,7 +401,7 @@ class Regression {
         var subjects=new[]{cs,math,physics};
         var catalog=subjects.SelectMany(m=>m.Topics).ToDictionary(t=>t.Id);
         var books=ReadingList.Books.ToList();
-        Check(books.Count>=340&&books.Count(b=>b.Course)>=67,"Missing textbook data or sources");
+        Check(books.Count>=344&&books.Count(b=>b.Course)>=71,"Missing textbook data or sources");
         foreach(var book in books){
             Check(book.TopicIds.Length>0&&book.TopicIds.All(catalog.ContainsKey)&&book.TopicIds.Distinct().Count()==book.TopicIds.Length,"Unknown or repeated textbook target "+book.Id);
             Check(!string.IsNullOrWhiteSpace(book.Title)&&!string.IsNullOrWhiteSpace(book.Authors)&&book.Level>=1&&book.Level<=5,"Invalid citation "+book.Id);
@@ -467,11 +467,70 @@ class Regression {
         }finally{File.Delete(path);Directory.Delete(Path.GetDirectoryName(path));}
         Console.WriteLine("PASS "+books.Count+" textbooks, "+books.Count(b=>b.Course)+" course references, "+catalog.Count+" direct topic matches, reading evidence, corrections, cross-subject updates and XML.");
     }
+    static void VerifyDirections(){
+        var lib=new Library{FocusTopicId="distributed"};
+        var cs=new Model(lib);
+        var root=cs.Index["distributed"];
+        var ids=new HashSet<string>(cs.Subtopics(root).Select(t=>t.Id));
+        Check(root.Name=="分布式系统"&&ids.Count==16&&new[]{"dist","dstore","cons","ledger","d_raft","ddb","georep"}.All(ids.Contains),"Direction membership");
+        Check(Board(cs).Any(d=>d.Target==root&&!d.Ready)&&cs.Planner.Get(cs.Index["ddb"]).Affinity==.7,"Direction goal and its subtopics");
+        Check(ids.All(id=>!cs.Index[id].Needs.Contains(root.Id)),"Direction cannot gate its own children");
+        var ready=lib.Copy();
+        ready.Entries.Add(new Entry{State=2,Topics="code,binary,cpu,os,concur,net,par,transport".Split(',').ToList()});
+        var started=new Model(ready);
+        Check(Board(started).Any(d=>ids.Contains(d.Target.Id)&&d.Ready),"Row with actionable subtopic");
+        var guides=ReadingList.GuidesFor(cs,root);
+        Check(guides.Count==6&&guides.Select(b=>b.Id).Distinct().Count()==6&&guides.All(b=>b.Url!=null&&b.TopicIds.Any(ids.Contains)),"Direction sources");
+        Check(guides.SelectMany(b=>b.TopicIds).Intersect(ids).Count()==ids.Count,"All subtopics have a direction guide");
+        var plan=new Entry{Kind="专题",Title=root.Name,Topics=new List<string>{root.Id},State=1,Total=8,Page=4,Evidence=3};
+        lib.Entries.Add(plan);
+        var partial=new Model(lib);
+        Check(partial.Active(partial.Index[root.Id])&&ids.All(id=>partial.Progress(partial.Index[id])==0),"Partial work does not complete children");
+        var finished=plan.WithProgress(8);
+        lib.Entries[0]=finished;
+        var done=new Model(lib);
+        Check(ids.All(id=>done.Done(done.Index[id])&&done.Progress(done.Index[id])==1&&done.FromDirection(done.Index[id])),"Complete every subtopic");
+        Check(ids.All(id=>done.EvidenceFor(done.Index[id]).Reading==.28&&!done.PracticesFor(done.Index[id]).Any()),"Do not copy project or self-test credit");
+        Check(done.Planner.FocusId==null&&done.Planner.Scores.All(d=>!ids.Contains(d.Target.Id)),"Drop completed children from recommendations");
+        Check(new[]{"net","concur","txn","disttrain","cloud"}.All(id=>!done.Done(done.Index[id]))&&!done.Graph.Continuous.Contains("cons"),"Never fill missing prerequisites or related applications");
+        Check(finished.Topics.SequenceEqual(new[]{root.Id})&&lib.Entries.Count==1,"No synthetic entries");
+        ValidateRoute(done);Board(done);
+        lib.Entries.Add(new Entry{State=2,Evidence=2,Topics=new List<string>{"cons"}});
+        var both=new Model(lib);
+        Check(!both.FromDirection(both.Index["cons"])&&both.EvidenceFor(both.Index["cons"]).Reading==.62,"Respect direct evidence");
+        lib.Entries[0]=finished.WithProgress(5);
+        var corrected=new Model(lib);
+        Check(corrected.Done(corrected.Index["cons"])&&!corrected.Done(corrected.Index["dist"]),"Correct a completed course");
+        lib.Entries.RemoveAt(0);
+        var removed=new Model(lib);
+        Check(removed.Topics.Count(removed.Done)==1&&removed.LocalProgress(removed.Index["cons"])==1,"Retain independent evidence on delete");
+        var manual=ReadingList.Find("dist").NewEntry(cs,1);manual.Total=350;
+        lib.Entries.Clear();lib.Entries.Add(manual.WithProgress(10,new[]{"dist"}));
+        var one=new Model(lib);
+        Check(one.Topics.Count(one.Done)==1&&one.Done(one.Index["dist"]),"One chapter does not complete a direction");
+        lib.Entries[0]=lib.Entries[0].WithProgress(350);
+        var full=new Model(lib);
+        Check(ids.All(id=>full.Done(full.Index[id]))&&full.For(full.Index["dist"]).Count()==1,"Completed direction textbook, no duplicate credit");
+        lib.Entries[0]=lib.Entries[0].WithProgress(20);
+        var rewind=new Model(lib);
+        Check(rewind.Topics.Count(rewind.Done)==1&&rewind.Done(rewind.Index["dist"]),"Textbook rollback preserves checked topics");
+        manual.Topics=new[]{"dist","dstore"}.ToList();
+        lib.Entries[0]=manual.WithProgress(350);
+        var legacy=new Model(lib);
+        Check(legacy.Topics.Count(legacy.Done)==2&&!legacy.Done(legacy.Index[root.Id]),"Previously confirmed or reduced scope stays pinned");
+        var custom=new Library{Custom=true,Dimensions=new List<string>{"A","B","C"}};
+        custom.Extra.Add(new Topic{Id=root.Id,Area="A",Name=root.Name,Branch=root.Name});
+        custom.Extra.Add(new Topic{Id="dist",Area="A",Name="other",Branch=root.Name});
+        custom.Entries.Add(finished);
+        var isolated=new Model(custom);
+        Check(!isolated.Done(isolated.Index["dist"]),"No implicit matching across subjects");
+        Console.WriteLine("PASS distributed systems, 4 sections, 16 linked topics, 6 sources, partial and complete records, correction and isolation.");
+    }
     static void Run(){
-        VerifyTextbooks();
+        VerifyTextbooks();VerifyDirections();
         var data=new Library();var empty=new Model(data);
-        Check(empty.Areas.Length==8&&empty.Topics.Count==306,"Curriculum size");
-        Check(empty.Topics.Sum(t=>t.Needs.Count)==599&&empty.Topics.Sum(t=>t.Helpful.Count)==178,"Edge coverage");
+        Check(empty.Areas.Length==8&&empty.Topics.Count==313,"Curriculum size");
+        Check(empty.Topics.Sum(t=>t.Needs.Count)==611&&empty.Topics.Sum(t=>t.Helpful.Count)==188,"Edge coverage");
         Check(empty.Topics.All(t=>t.Helpful.All(id=>empty.Index.ContainsKey(id)&&id!=t.Id&&!t.Needs.Contains(id))),"Support links");
         Check(empty.Areas.All(a=>Model.Stages.All(stage=>empty.Topics.Any(t=>t.Area==a&&t.Stage==stage))),"Four stages in each dimension");
         Check(empty.Topics.Select(t=>t.Area+"|"+t.Branch).Distinct().Count()==55,"Branch coverage");

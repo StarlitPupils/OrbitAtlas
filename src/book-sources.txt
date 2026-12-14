@@ -11,6 +11,11 @@ qinfo|course|加州理工学院 Caltech · 量子信息课程书目|https://pain
 cmusys|course|卡内基梅隆大学 CMU 15-213 · 第 3 版|https://www.cs.cmu.edu/~213/textbook.html
 os2|course|华盛顿大学 University of Washington CSE 451 · 课程书目|https://courses.cs.washington.edu/courses/cse451/25wi/overview.html
 net2|course|华盛顿大学 University of Washington CSE 461 · 第 6 版|https://courses.cs.washington.edu/courses/abet/syllabi/CSE461.pdf#page=1
+dist|reference|作者官网 · 第 4 版 · 可申请个人电子版|https://www.distributed-systems.net/index.php/books/ds4/
+dsconcepts|course|卡内基梅隆大学 CMU 15-440 · 往期参考书 · 第 4 版|https://www.cs.cmu.edu/~440/applications/syllabus.html
+dsalg|course|麻省理工学院 MIT 6.852J · 主教材|https://ocw.mit.edu/courses/6-852j-distributed-algorithms-fall-2009/pages/readings/
+dscompute|course|麻省理工学院 MIT 6.852J · 参考书 · 第 2 版|https://ocw.mit.edu/courses/6-852j-distributed-algorithms-fall-2009/pages/readings/
+dsmit|course|麻省理工学院 MIT 6.5840 · 论文与实验|https://pdos.csail.mit.edu/6.824/schedule.html
 ds|course|剑桥大学 Cambridge · 并发与分布式系统参考书|https://www.cl.cam.ac.uk/teaching/2425/ConcDisSys/materials.html
 notes|course|麻省理工学院 MIT 6.001 · 课程教材|https://ocw.mit.edu/courses/6-001-structure-and-interpretation-of-computer-programs-spring-2005/
 logic|course|卡内基梅隆大学 CMU · 类型系统课程 · 第 2 版|https://www.cs.cmu.edu/~rwh/courses/typesys/

@@ -8,6 +8,7 @@ using System.Xml;
 
 namespace Orbit {
 public class Topic {
+    internal StudyGroup Scope, Parent;
     public string Id, Area, Branch, Name, Outcome, Stage;
     public string PaperId, Announced;
     public int Revision;
@@ -175,7 +176,8 @@ public partial class Model {
         }
         Index=Topics.ToDictionary(t=>t.Id);
         Areas=data.Custom ? data.Dimensions.ToArray() : Topics.Select(t=>t.Area).Distinct().ToArray();
-        links=data.Entries.SelectMany(e=>e.Topics.Distinct().Select(id=>new {id,e})).ToLookup(x=>x.id,x=>x.e);
+        BuildGroups();
+        links=data.Entries.SelectMany(e=>EffectiveTopics(e).Distinct().Select(id=>new {id,e})).ToLookup(x=>x.id,x=>x.e);
     }
     static IEnumerable<Topic> ReadTopics(string resource){
         string area="",branch="",line;
@@ -200,8 +202,8 @@ public partial class Model {
         }
     }
     public IEnumerable<Entry> For(Topic t) {return links[t.Id];}
-    public double LocalProgress(Topic t) {return For(t).Select(e=>e.TopicProgress(t.Id)).DefaultIfEmpty(0).Max();}
-    public bool LocalDone(Topic t) {return For(t).Any(e=>e.TopicDone(t.Id));}
+    public double LocalProgress(Topic t) {return For(t).Select(e=>LocalContribution(e,t)).DefaultIfEmpty(0).Max();}
+    public bool LocalDone(Topic t) {return For(t).Any(e=>e.TopicDone(t.Id)||Inherited(e,t));}
     public double Progress(Topic t) {return Math.Max(LocalProgress(t),Shared(t).Progress);}
     public bool Done(Topic t) {return LocalDone(t)||Shared(t).Completed;}
     public bool Active(Topic t) {return !Done(t)&&(Shared(t).Progress>0||For(t).Any(e=>!e.IsTextbook&&(e.State==1||(e.State==2&&e.Progress>0))));}
@@ -210,7 +212,7 @@ public partial class Model {
     public static double Compress(double value){return 100*Math.Pow(Math.Max(0,Math.Min(1,value)),1.6);}
     public static string Points(double v) {return v>0&&v<.1?"< 0.1":v>99.9&&v<100?"99.9":v.ToString("0.0");}
     public string Status(Topic t) {
-        if(Done(t))return LocalDone(t)?"已学习":"同步已学";
+        if(Done(t))return FromDirection(t)?"方向已学":LocalDone(t)?"已学习":"同步已学";
         if(Active(t))return (Shared(t).Progress>LocalProgress(t)?"同步在学 ":"在学 ")+Percent(Progress(t));
         return For(t).Any()?"已列计划":"待探索";
     }

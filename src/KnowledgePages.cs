@@ -8,7 +8,7 @@ using System.Windows.Input;
 
 namespace Orbit {
 internal partial class MainWindow {
-    const string ScoreMethod="推荐教材按本书已勾选的知识点或读完后确认的范围计入学习。阅读页数不会自动摊给各知识点。每个知识点只取最强的一条学习记录。完成比例乘以证据系数（阅读 0.28、复述 0.43、解题 0.62、项目 0.78），未完成再乘 0.65。归档部分章节与同进度在读记录同权。跨学科同步采用来源记录与自测的估计值 × 0.8。组合取均值，反向概览再减半。与本学科的阅读证据取较高值作为起点，自测、复习和同题校准仍按本学科计算。\n\n自测按知识点和本地日期汇总，取最近 5 个自测日。每个自测日按实际题数计权，最多 10 题。将答对数按闭卷复述 0.55、独立解题 0.80、迁移应用 0.95 折算后，除以当天总题数。用学习记录作为 4 题的初始权重，与各日折算正确率加权平均。最近一天正确率低于 70% 时建议次日复习，最近两个自测日各有至少 5 题且正确率均达到 85% 时建议 21 天后复习，其他情况为 7 天。\n\n100 分参照 "+Orbit.Measure.Standard+"。旧模型的校准结果仅作为历史保存。当前题集覆盖的知识点优先使用手工同题校准值，取双方成绩之比，上限为 1。其余按记录与自测估算。分支和维度均按全部知识点难度 1–5 加权，未学无证据计 0，取平均后做 1.6 次幂压缩，再乘 100。综合分为各维度等权平均。\n\n自测由本人核对。权重、题数上限和复习间隔是便于解释的经验设定，尚未用真实学习成效校准。";
+    const string ScoreMethod="推荐教材按本书已勾选的知识点或读完后确认的范围计入学习。阅读页数不会自动摊给各知识点。每个知识点只取最强的一条学习记录。整方向同步给子知识点的证据按阅读计，独立自测仍按各知识点计算。完成比例乘以证据系数（阅读 0.28、复述 0.43、解题 0.62、项目 0.78），未完成再乘 0.65。归档部分章节与同进度在读记录同权。跨学科同步采用来源记录与自测的估计值 × 0.8。组合取均值，反向概览再减半。与本学科的阅读证据取较高值作为起点，自测、复习和同题校准仍按本学科计算。\n\n自测按知识点和本地日期汇总，取最近 5 个自测日。每个自测日按实际题数计权，最多 10 题。将答对数按闭卷复述 0.55、独立解题 0.80、迁移应用 0.95 折算后，除以当天总题数。用学习记录作为 4 题的初始权重，与各日折算正确率加权平均。最近一天正确率低于 70% 时建议次日复习，最近两个自测日各有至少 5 题且正确率均达到 85% 时建议 21 天后复习，其他情况为 7 天。\n\n100 分参照 "+Orbit.Measure.Standard+"。旧模型的校准结果仅作为历史保存。当前题集覆盖的知识点优先使用手工同题校准值，取双方成绩之比，上限为 1。其余按记录与自测估算。分支和维度均按全部知识点难度 1–5 加权，未学无证据计 0，取平均后做 1.6 次幂压缩，再乘 100。综合分为各维度等权平均。\n\n自测由本人核对。权重、题数上限和复习间隔是便于解释的经验设定，尚未用真实学习成效校准。";
     void TopicDialog(Topic t){
         var d=new FormWindow(this,"知识点详情",t.Area+"  /  "+t.Branch,600,630,"关闭");
         d.Fields.Children.Add(TopicDetails(t,()=>d.DialogResult=true));d.ShowDialog();
@@ -17,6 +17,7 @@ internal partial class MainWindow {
         var p=U.Col(U.T(t.Area+"   /   "+t.Branch,11,U.Muted),U.Margin(U.T(t.Name,19,U.Ink,true),0,6,0,8),
             U.Wrap(U.Margin(U.Pill(Difficulty(t.Level),U.Gold,"#373123"),0,0,7,0),U.Margin(U.Pill(t.StageName,U.Aqua),0,0,7,0),U.Pill(M.Status(t),U.Mint)),U.Margin(U.Line(),0,14,0,12),
             U.T("验证任务",13,U.Ink,true),U.Margin(U.T(t.Outcome,13,U.Soft),0,4,0,11),U.T("先修知识",13,U.Ink,true));
+        if(t.Scope!=null||t.Parent!=null)p.Children.Insert(3,U.Margin(GroupLink(t.Scope??t.Parent,close),0,10,0,0));
         string url=Frontier.ArticleUrl(t);
         if(url!=null){
             var source=U.Flat("arXiv "+t.PaperId+(t.Revision>0?"v"+t.Revision:"")+"   ↗",()=>OpenPath(url),U.Aqua);
@@ -32,7 +33,7 @@ internal partial class MainWindow {
         AddSubjectDetails(p,t,close);
         var linked=M.For(t).OrderByDescending(e=>e.State).ToList();
         if(linked.Count>0){p.Children.Add(U.Margin(U.T("关联学习记录",13,U.Ink,true),0,13,0,3));
-            foreach(var e in linked){var capture=e;var b=U.Flat(e.Title+"  ·  "+Model.States[e.State],()=>{if(close!=null)close();EditEntry(capture.State,capture);},U.Aqua);b.HorizontalAlignment=HorizontalAlignment.Left;p.Children.Add(b);}}
+            foreach(var e in linked){var capture=e;var b=U.Flat(e.Title+"  ·  "+Model.States[e.State]+(Model.Inherited(e,t)?"  ·  整方向同步":""),()=>{if(close!=null)close();EditEntry(capture.State,capture);},U.Aqua);b.HorizontalAlignment=HorizontalAlignment.Left;p.Children.Add(b);}}
         var add=U.Button(linked.Count==0?"加入学习计划":"添加关联记录",()=>{if(close!=null)close();EditEntry(0,null,t);},true,"\uE710");add.HorizontalAlignment=HorizontalAlignment.Left;
         var actions=U.Wrap(U.Margin(add,0,0,8,0));if(close!=null)actions.Children.Add(U.Flat("定位到思维导图",()=>{close();FocusTopic(t);},U.Aqua));if(!M.Done(t))actions.Children.Add(U.Button("设为下一步",()=>{if(close!=null)close();ChooseGoal(t);}));
         actions.Children.Add(U.Flat("记录自测",()=>{if(close!=null)close();LogPractice(t);},U.Aqua));

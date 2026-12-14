@@ -7,7 +7,7 @@ try {
     $notes = Get-Item -LiteralPath "releases\$tag.md"
     $zipName = "OrbitAtlas-$tag-windows.zip"
     $zipPath = Join-Path 'dist' $zipName
-    Compress-Archive -LiteralPath @($program.FullName, 'README.md', 'README.en.md', 'cross-subject.png', 'subjects.png', 'textbooks.png', $notes.FullName) -DestinationPath $zipPath -Force
+    Compress-Archive -LiteralPath @($program.FullName, 'README.md', 'README.en.md', 'cross-subject.png', 'distributed-systems.png', 'study-plan.png', 'subjects.png', 'textbooks.png', $notes.FullName) -DestinationPath $zipPath -Force
     $setupName = "OrbitAtlas-$tag-Setup.exe"
     $setupPath = Join-Path 'dist' $setupName
     if ((Get-Item -LiteralPath 'dist\OrbitAtlas-Setup.exe').VersionInfo.ProductVersion -ne $tag) { throw 'Setup version mismatch' }

@@ -74,7 +74,7 @@ internal partial class MainWindow:Window {
     DispatcherTimer toastTimer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(7)};
     bool poolMode;
     string selectedTopic,selectedArea,librarySearch="",libraryCategory="全部分类",libraryOrder="难度从低到高",poolSearch="",poolArea="全部维度",treeSearch="";
-    int poolPage,levelFilter;
+    int poolPage,shelfPage,levelFilter;
     public MainWindow(string directory):this(directory,true){}
     internal MainWindow(string directory,bool autoRefresh){
         dataDir=directory;Directory.CreateDirectory(directory);
@@ -141,7 +141,7 @@ internal partial class MainWindow:Window {
     }
     void NavigateCore(string name){
         page=name;librarySearch="";libraryCategory="全部分类";levelFilter=0;libraryOrder=name=="已学习"?"按分类":"难度从低到高";
-        poolMode=false;poolPage=0;poolSearch="";poolArea="全部维度";treeSearch="";
+        poolMode=false;poolPage=0;shelfPage=0;poolSearch="";poolArea="全部维度";treeSearch="";
         note.Visibility=Visibility.Collapsed;Render();scroller.ScrollToTop();
     }
     void OpenSubject(Profile p,string tab="正在学习",Topic focus=null){

@@ -122,7 +122,7 @@ public sealed class StudyPlanner {
         Prerequisites(d);
         double diff=t.Level-TypicalLevel(t);
         d.LevelFit=Math.Exp(-Math.Abs(diff)*(diff>0?.66:.22));
-        DateTime last=model.For(t).Where(e=>!e.IsTextbook||e.TopicDone(t.Id)).SelectMany(e=>e.History).Where(h=>h.State!=0&&(h.Page>0||h.State==2)&&h.Utc<=now).Select(h=>h.Utc).DefaultIfEmpty(DateTime.MinValue).Max();
+        DateTime last=model.For(t).Where(e=>!e.IsTextbook||e.TopicDone(t.Id)||Model.Inherited(e,t)).SelectMany(e=>e.History).Where(h=>h.State!=0&&(h.Page>0||h.State==2)&&h.Utc<=now).Select(h=>h.Utc).DefaultIfEmpty(DateTime.MinValue).Max();
         var practice=model.PracticesFor(t).FirstOrDefault(p=>p.Utc<=now);
         if(practice!=null&&practice.Utc>last)last=practice.Utc;
         double recency=last==DateTime.MinValue?0:Math.Pow(.5,Math.Max(0,(now-last.ToUniversalTime()).TotalDays)/Rhythm.HalfLife);
@@ -152,7 +152,7 @@ public sealed class StudyPlanner {
             var focus=model.Index[FocusId];
             int steps;
             if(focusPath.TryGetValue(t.Id,out steps))d.Affinity=1.0/(1+.10*steps);
-            else if(focus.Helpful.Contains(t.Id))d.Affinity=.7;
+            else if(focus.Helpful.Contains(t.Id)||focus.Scope!=null&&focus.Scope==t.Parent)d.Affinity=.7;
             else if(t.Area==focus.Area)d.Affinity=t.Branch==focus.Branch?.45:.18;
             d.PlanFit=Gated(.76*raw+24*d.Affinity,d);
         }
@@ -168,6 +168,12 @@ public sealed class StudyPlanner {
         if(FocusId!=null){
             var focus=scores[FocusId];result.Add(focus);
             if(!focus.Ready&&focus.FirstStep!=null&&limit>1)result.Add(scores[focus.FirstStep.Id]);
+            // Include a concrete, ready starting point when the goal is a
+            // broad direction. Its eligibility still uses its own prerequisites.
+            if(focus.Target.Scope!=null&&result.Count<limit){
+                var child=pool.FirstOrDefault(d=>d.Ready&&d.Target.Parent==focus.Target.Scope&&!result.Contains(d));
+                if(child!=null)result.Add(child);
+            }
         }
         // Give an actionable bridge to another subject's goal a place on the board.
         var bridge=pool.Where(d=>d.Ready&&model.Shared(d.Target).Demand>0)

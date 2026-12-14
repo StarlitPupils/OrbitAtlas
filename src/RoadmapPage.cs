@@ -49,13 +49,15 @@ internal partial class MainWindow {
         body.Children.Add(U.Search(q,"搜索知识点并定位到导图"));body.Children.Add(results);
         Action find=()=>{
             treeSearch=q.Text;results.Children.Clear();string key=treeSearch.Trim();if(key.Length==0)return;
-            var matched=M.Topics.Where(t=>Match(t,key)).ToList();
+            var matched=M.Topics.Where(t=>Match(t,key)).OrderByDescending(t=>ExactTopic(t,key)).ToList();
             results.Children.Add(U.Margin(U.T("匹配 "+matched.Count+" 项"+(matched.Count>24?"，显示前 24 项。可继续细化关键词。":""),12,U.Soft),0,6,0,4));
             var picks=U.Wrap();foreach(var t in matched.Take(24))picks.Children.Add(U.Flat(t.Name,()=>FocusTopic(t),U.Aqua));results.Children.Add(picks);
         };q.TextChanged+=(s,e)=>find();find();
         var bread=U.Wrap(U.Flat("学科全景",()=>MapTo(null,null,null),U.Aqua));
         if(mapArea!=null)bread.Children.Add(U.Flat("›  "+mapArea,()=>MapTo(mapArea,null,null),U.Aqua));
         if(mapBranch!=null)bread.Children.Add(U.Flat("›  "+mapBranch,()=>MapTo(mapArea,mapBranch,null),U.Aqua));
+        var group=M.Groups.FirstOrDefault(g=>g.Name==mapBranch&&g.Area==mapArea);
+        if(group!=null)bread.Children.Add(U.Margin(U.Flat("查看方向",()=>GroupDialog(group),U.Mint),12,0,0,0));
         body.Children.Add(U.Margin(bread,0,8,0,6));
         var viewport=GraphViewport(218);currentMap=viewport;
         Action layout;
@@ -221,7 +223,7 @@ internal partial class MainWindow {
         var goal=M.Planner.FocusId;
         Action filter=()=>{
             string key=q.Text.Trim();
-            var rows=available.Where(t=>Match(t,key)&&(area.SelectedIndex==0||t.Area==Choice(area))).ToList();
+            var rows=available.Where(t=>Match(t,key)&&(area.SelectedIndex==0||t.Area==Choice(area))).OrderByDescending(t=>ExactTopic(t,key)).ToList();
             choices.ItemsSource=rows;
             choices.SelectedItem=rows.FirstOrDefault(t=>t.Id==goal);
         };

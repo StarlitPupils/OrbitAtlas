@@ -41,6 +41,39 @@ static class DesktopRegression {
     static List<Connection> Rows(){
         return Body<Border>().Select(b=>b.Tag).OfType<Connection>().ToList();
     }
+    static async Task CheckPlanRecommendations(){
+        Call("Navigate","未学习");await Idle();
+        var model=(Model)window.GetType().GetProperty("M",Flags).GetValue(window,null);
+        var expected=model.Planner.Board();
+        Action assertBoard=()=>{
+            var ids=Body<Grid>().Select(AutomationProperties.GetAutomationId)
+                .Where(id=>id.StartsWith("Recommendation:",StringComparison.Ordinal)).ToList();
+            Check(ids.SequenceEqual(expected.Select(d=>"Recommendation:"+d.Target.Id)),"Shelf and roadmap ranks");
+            var labels=Body<Button>().Select(AutomationProperties.GetHelpText).ToList();
+            Check(expected.All(d=>labels.Contains(d.Target.Name+" "+d.Percent(false,true))),"Goal-adjusted independent ratings");
+        };
+        assertBoard();
+        Body<TextBox>().Single().Text="分布式系统";await Idle();
+        Check(Button("查看方向").IsEnabled,"Direct discovery from an empty shelf");
+        Click("查看完整推荐  →");await Idle();
+        Check((string)Field("page")=="路线图"&&(int)Field("roadTab")==1&&Button("独立推荐度").IsEnabled,"Full board navigation");
+        Call("GoBack");await Idle();
+        Check(Body<TextBox>().Single().Text=="分布式系统","Restore shelf query");
+        Click(Body<Button>().Select(AutomationProperties.GetName).First(s=>s.StartsWith("待学知识点  ")));
+        await Idle();assertBoard();
+        Click("跳至下一步推荐  ↓");await Idle();
+        Check(((ScrollViewer)Field("scroller")).VerticalOffset>0,"Jump below paginated topics");
+        Body<TextBox>().Single().Text="Distributed Systems";await Idle();
+        Check(Button("查看方向").IsEnabled,"English lookup");
+        Click("设为下一步");
+        for(int n=0;n<500&&(bool)Field("writing");n++)await Task.Delay(10);
+        await Idle();
+        var changed=(Model)window.GetType().GetProperty("M",Flags).GetValue(window,null);
+        Check(changed.Planner.FocusId==expected.First().Target.Id,"Goal selected directly from shelf");
+        Call("GoBack");await Idle();expected=changed.Planner.Board();assertBoard();
+        Check((bool)Field("poolMode")&&Body<TextBox>().Single().Text=="Distributed Systems","Restore pool after goal selection");
+        Console.WriteLine("PASS study direction lookup, recommendations in both planning tabs, scroll, choose and return.");
+    }
     static async Task CheckPages(){
         Call("Navigate","跨学科同步");
         await Idle();
@@ -138,7 +171,7 @@ static class DesktopRegression {
             window=(Window)Activator.CreateInstance(assembly.GetType("Orbit.MainWindow"),Flags,null,new object[]{folder,false},null);
             window.Opacity=0;window.ShowActivated=false;window.ShowInTaskbar=false;
             app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(async ()=>{
-                try{await CheckPages();await CheckSaves(file);app.Shutdown(0);}
+                try{await CheckPlanRecommendations();await CheckPages();await CheckSaves(file);app.Shutdown(0);}
                 catch(Exception error){Console.Error.WriteLine(error);app.Shutdown(1);}
             }));
             return app.Run(window);

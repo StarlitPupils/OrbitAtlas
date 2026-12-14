@@ -54,7 +54,7 @@ internal partial class MainWindow {
             p.Bulletin=next;
             if(!changed)continue;
             SetFrontierModel(p);reconnect=true;
-            if(subject==p&&(page=="路线图"||page=="知识点"||page=="能力评估"||page=="未学习"&&poolMode))redraw=true;
+            if(subject==p&&(page=="路线图"||page=="知识点"||page=="能力评估"||page=="未学习"))redraw=true;
         }
         if(reconnect)RefreshSharing();
         if(redraw||reconnect&&page=="跨学科同步")Render();
@@ -72,7 +72,7 @@ internal partial class MainWindow {
         finally{p.Fetching=false;if(!closed&&subject==p&&refreshFeedLabel!=null)refreshFeedLabel();}
     }
     void CatalogPage(){
-        Heading("知识点","按专业维度、研修阶段和难度查看知识点，打开条目可核对先修和验证任务。",U.Button("添加知识点",NewTopic,true,"\uE710"));
+        Heading("知识点","按专业维度、研修阶段和难度查看知识点，打开条目可核对先修和验证任务。",U.Wrap(U.Margin(U.Button("按方向学习",BrowseGroups),0,0,8,0),U.Button("添加知识点",NewTopic,true,"\uE710")));
         var f=catalogView;
         if(!M.Data.Custom){
             var all=Switch("全部知识点",!f.PapersOnly,()=>{f.PapersOnly=false;f.Page=0;Render();});
@@ -108,7 +108,7 @@ internal partial class MainWindow {
             if(f.Order==orders[2]){var graph=M.Graph;sorted=pool.OrderBy(t=>graph.Depth[t.Id]);}
             else if(f.Order==orders[3])sorted=pool.OrderByDescending(t=>t.Announced,StringComparer.Ordinal).ThenByDescending(t=>t.PaperId,StringComparer.Ordinal);
             else sorted=pool.OrderBy(t=>f.Order==orders[1]?-t.Level:t.Level);
-            filtered=sorted.ThenBy(t=>t.Area).ThenBy(t=>t.Branch).ThenBy(t=>t.Name).ToList();
+            filtered=sorted.ThenBy(t=>t.Area).ThenBy(t=>t.Branch).ThenBy(t=>t.Name).OrderByDescending(t=>ExactTopic(t,key)).ToList();
             f.Page=Math.Min(f.Page,Math.Max(0,(filtered.Count-1)/14));
             count.Text=filtered.Count+" 个知识点    ·    已学习 "+filtered.Count(M.Done)+"    ·    正在学习 "+filtered.Count(M.Active);
             rows.Children.Clear();

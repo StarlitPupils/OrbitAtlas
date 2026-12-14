@@ -9,7 +9,7 @@ internal partial class MainWindow {
     void Remember(){
         var previous=subject;string tab=page,topic=selectedTopic,axis=selectedArea,area=mapArea,branch=mapBranch;
         string search=librarySearch,category=libraryCategory,sort=libraryOrder,poolQ=poolSearch,poolA=poolArea,mapQ=treeSearch;
-        int roadmap=roadTab, poolN=poolPage, level=levelFilter;
+        int roadmap=roadTab, poolN=poolPage, shelfN=shelfPage, level=levelFilter;
         double zoom=mapZoom,scroll=scroller.VerticalOffset;bool pool=poolMode,fitAll=mapFitAll;
         var mapReturn=mapBack;string routeA=routeArea;int layer=routeLayer;bool support=routeSupport,overview=routeOverview,all=routeAllLinks;
         var savedLinks=sharingView.Copy();var catalog=catalogView.Copy();bool normalized=normalizedRecommendations;
@@ -18,7 +18,7 @@ internal partial class MainWindow {
         backStack.Push(()=>{
             subject=previous;page=tab;selectedTopic=topic;selectedArea=axis;mapArea=area;mapBranch=branch;
             librarySearch=search;libraryCategory=category;libraryOrder=sort;poolSearch=poolQ;poolArea=poolA;treeSearch=mapQ;
-            roadTab=roadmap;poolPage=poolN;levelFilter=level;mapZoom=zoom;mapFitAll=fitAll;poolMode=pool;
+            roadTab=roadmap;poolPage=poolN;shelfPage=shelfN;levelFilter=level;mapZoom=zoom;mapFitAll=fitAll;poolMode=pool;
             mapBack=mapReturn;routeArea=routeA;routeLayer=layer;routeSupport=support;routeOverview=overview;routeAllLinks=all;sharingView=savedLinks.Copy();catalogView=catalog.Copy();normalizedRecommendations=normalized;
             Render();var viewport=currentMap??currentRoute;
             Dispatcher.BeginInvoke(DispatcherPriority.Loaded,new Action(()=>{

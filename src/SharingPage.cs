@@ -127,7 +127,7 @@ internal partial class MainWindow {
         }
     }
     static void SourceRecords(Panel content,IEnumerable<Connection> incoming,int limit){
-        var records=incoming.SelectMany(c=>c.Inputs.SelectMany(t=>c.Source.For(t).Where(e=>e.TopicProgress(t.Id)>0)))
+        var records=incoming.SelectMany(c=>c.Inputs.SelectMany(t=>c.Source.For(t).Where(e=>Model.LocalContribution(e,t)>0)))
             .Distinct().OrderByDescending(e=>e.Progress).ToList();
         foreach(var entry in records.Take(limit)){
             var last=entry.History.LastOrDefault();

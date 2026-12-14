@@ -1,0 +1,121 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+
+namespace Orbit {
+internal partial class MainWindow {
+    static string DirectionNotice(StudyGroup group){
+        return "学完整个方向后同步 "+group.Members.Length+" 个子知识点。只学部分内容时，请取消勾选「"+group.Name+"」，单独选择知识点。";
+    }
+    void BrowseGroups(){
+        var d=new FormWindow(this,"按方向学习",M.Data.Name+"    /    选择一个方向，核对范围后加入计划或记录已学。",725,750,"关闭");
+        var q=U.Input();var areas=U.Select(new[]{"全部维度"}.Concat(M.Areas));
+        d.Fields.Children.Add(U.Parts(U.Search(q,"搜索方向或子知识点"),areas,2,1));
+        var rows=U.Col();d.Fields.Children.Add(rows);
+        int pageNo=0;const int size=7;
+        Action show=null;
+        show=()=>{
+            string key=q.Text.Trim();rows.Children.Clear();
+            var matches=M.Groups.Where(g=>(areas.SelectedIndex==0||g.Area==Choice(areas))&&
+                (g.Matches(key)||g.Sections.Any(section=>section.Matches(key))||g.Members.Any(t=>Match(t,key)))).OrderByDescending(g=>g.Exact(key))
+                .ThenByDescending(g=>g.Matches(key)).ToList();
+            rows.Children.Add(U.Margin(U.T(matches.Count==0?"当前没有匹配的方向，试试其他关键词。":matches.Count+" 个方向    ·    按已学知识点显示进度",12,U.Soft),0,10,0,3));
+            foreach(var group in matches.Skip(pageNo*size).Take(size)){
+                var g=group;
+                var button=U.Button("查看方向",()=>{d.DialogResult=true;GroupDialog(g);});
+                var title=U.Col(U.T(g.Name,15,U.Ink,true),U.Margin(U.T(g.Area+(g.Root!=null?"   ·   "+g.Sections.Length+" 组   ·   "+g.Guides.Length+" 份读物":""),12,U.Soft),0,3,0,0));
+                int done=g.Members.Count(M.Done);
+                var bar=U.Col(U.Number(done+" / "+g.Members.Length,14,U.Mint),U.Margin(U.Bar((double)done/g.Members.Length),0,5,0,0));bar.Width=93;
+                rows.Children.Add(U.Margin(U.Card(U.End(title,U.Row(U.Margin(bar,8,0,19,0),button)),12),0,7,0,0));
+            }
+            if(matches.Count>size)rows.Children.Add(Pager(matches.Count,pageNo,size,n=>{pageNo=n;show();q.BringIntoView();}));
+        };
+        q.TextChanged+=(s,e)=>{pageNo=0;show();};areas.SelectionChanged+=(s,e)=>{pageNo=0;show();};show();
+        d.ShowDialog();
+    }
+    void GroupDialog(StudyGroup group){
+        var members=group.Members;var root=group.Root;
+        var d=new FormWindow(this,group.Name,M.Data.Name+"   /   "+group.Area+"   /   学习方向",820,815,"关闭");
+        int done=members.Count(M.Done);
+        var status=U.Col(U.T("已学知识点",12,U.Soft),U.Margin(U.Number(done+" / "+members.Length,26,U.Mint),0,2,0,4),
+            U.Bar((double)done/members.Length,U.Mint,5));status.Width=135;
+        var note=root==null?"保存前可调整范围。完成专题后，选中的知识点会一起更新。":
+                "完成整方向后会同步下方全部 "+members.Length+" 项。只学了部分内容，可以进入对应分组单独记录。";
+        var title=U.Col(U.T(root==null?"本组学习范围":"整方向学习",16,U.Ink,true),U.Margin(U.T(note,12,U.Soft),0,5,0,0));
+        if(root!=null)title.Children.Add(U.Margin(U.T("必要先修    "+U.Join(root.Needs.Select(id=>M.Index[id].Name+(M.Graph.Continuous.Contains(id)?" ✓":M.Done(M.Index[id])?"（前序有缺口）":""))),12,U.Aqua),0,7,0,0));
+        var ids=new HashSet<string>(root==null?members.Select(t=>t.Id):new[]{root.Id});
+        var record=M.Data.Entries.FirstOrDefault(e=>!e.IsTextbook&&e.Kind=="专题"&&ids.SetEquals(e.Topics));
+        Action<int> edit=state=>{d.DialogResult=true;EditEntry(state,record,group:group);};
+        var actions=U.Wrap();
+        if(record!=null)actions.Children.Add(U.Margin(U.Button("编辑方向记录",()=>edit(record.State)),0,0,8,0));
+        else if(done<members.Length)actions.Children.Add(U.Margin(U.Button("加入学习计划",()=>edit(0),true,"\uE710"),0,0,8,0));
+        if(root!=null&&!M.Done(root))actions.Children.Add(U.Margin(U.Button("设为下一步",()=>{d.DialogResult=true;ChooseGoal(root);}),0,0,8,0));
+        if(root!=null?!M.LocalDone(root):done<members.Length)
+            actions.Children.Add(U.Button(root!=null?"记录整方向已学":"记录本组已学",()=>edit(2)));
+        if(root!=null)actions.Children.Add(U.Margin(U.Flat("定位到思维导图",()=>{d.DialogResult=true;FocusTopic(root);},U.Aqua),9,0,0,0));
+        var lead=U.Col(U.End(title,U.Margin(status,24,0,0,0)),U.Margin(actions,0,13,0,0));
+        d.Fields.Children.Add(U.Card(lead,16,"#102D40","#286075"));
+        var readings=U.Col();
+        if(group.Sections.Length>0){
+            var grid=new UniformGrid{Columns=2,Margin=new Thickness(-5,0,-5,0)};
+            var jump=U.Flat("推荐教材与课程  ↓",()=>readings.BringIntoView(),U.Aqua);
+            d.Fields.Children.Add(U.Margin(U.End(U.T("子方向",16,U.Ink,true),jump),0,12,0,3));
+            foreach(var section in group.Sections){
+                var part=section;
+                int n=part.Members.Count(M.Done);
+                var link=U.Flat("查看分组  →",()=>{d.DialogResult=true;GroupDialog(part);},U.Aqua);
+                link.Padding=new Thickness(4,1,4,1);
+                var header=U.End(U.Row(U.T(part.Name,14,U.Ink,true),U.Margin(U.Number(n+" / "+part.Members.Length,13,U.Mint),10,0,0,0)),link);
+                var lines=U.Col(header,U.Margin(U.Bar((double)n/part.Members.Length,U.Mint,4),0,8,0,6));
+                foreach(var item in part.Members){
+                    var topic=item;
+                    bool learned=M.Done(topic);
+                    string color=learned?U.Mint:U.Soft;
+                    var mark=U.Icon(learned?"\uE73E":"\uEA3A",11,learned?U.Mint:U.Muted);
+                    var row=U.FlatContent(topic.Name,()=>{d.DialogResult=true;TopicDialog(topic);},
+                        U.Row(mark,U.Margin(U.T(topic.Name,12,color),8,0,0,0)));
+                    row.ToolTip=M.Status(topic)+" · 查看知识点";
+                    row.HorizontalContentAlignment=HorizontalAlignment.Left;
+                    row.Padding=new Thickness(1,2,1,2);
+                    lines.Children.Add(row);
+                }
+                grid.Children.Add(U.Margin(U.Card(lines,12),5,5,5,5));
+            }
+            grid.SizeChanged+=(s,e)=>grid.Columns=e.NewSize.Width<610?1:2;
+            d.Fields.Children.Add(grid);
+        }else{
+            d.Fields.Children.Add(U.Margin(U.T("知识点与教材",16,U.Ink,true),0,16,0,5));
+            foreach(var member in members){
+                var t=member;
+                var open=U.Flat("查看知识点",()=>{d.DialogResult=true;TopicDialog(t);},U.Aqua);
+                var line=U.Col(U.T(t.Name,14,U.Ink,true),U.Margin(U.T(t.StageName+"    ·    "+Difficulty(t.Level)+"    ·    "+M.Status(t),12,U.Soft),0,4,0,0));
+                d.Fields.Children.Add(U.Margin(U.Card(U.End(line,open),12),0,5,0,0));
+            }
+        }
+        if(root!=null){
+            d.Fields.Children.Add(readings);
+            readings.Children.Add(U.Margin(U.T("推荐教材与课程",16,U.Ink,true),0,14,0,2));
+            foreach(var item in ReadingList.GuidesFor(M,root)){
+                var book=item;
+                var info=U.Col(U.T(book.Title,14,U.Ink,true),U.Margin(U.T(book.Authors+"    ·    "+book.Source,12,U.Soft),0,4,0,0));
+                var view=U.Button("教材详情",()=>{d.DialogResult=true;TextbookDetails(book,root);});
+                var row=U.End(info,U.Margin(view,10,0,0,0));
+                var badge=U.Pill(book.Focus,U.Aqua,"#153746");
+                var panel=new DockPanel();panel.Children.Add(U.Margin(badge,0,0,12,0));panel.Children.Add(row);
+                readings.Children.Add(U.Margin(U.Card(panel,12),0,6,0,0));
+            }
+        }
+        d.ShowDialog();
+    }
+    FrameworkElement GroupLink(StudyGroup group,Action close=null){
+        var count=group.Members.Count(M.Done);
+        var info=U.Col(U.T(group.Name+"   ·   学习方向",14,U.Ink,true),
+            U.Margin(U.T("已学 "+count+" / "+group.Members.Length+" 项"+(group.Root==null?"":"    ·    "+group.Sections.Length+" 个子方向    ·    "+group.Guides.Length+" 份读物"),12,U.Soft),0,4,0,0));
+        var view=U.Button("查看方向",()=>{if(close!=null)close();GroupDialog(group);},true);
+        return U.Margin(U.Card(U.End(info,view),13,"#103043","#286075"),0,0,0,9);
+    }
+}
+}

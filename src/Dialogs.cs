@@ -70,22 +70,32 @@ internal partial class MainWindow {
         d.Fields.Children.Add(U.Parts(U.Search(q,"搜索知识点、分支或验证任务"),area,2,1));d.Fields.Children.Add(selectedOnly);d.Fields.Children.Add(U.Margin(count,0,8,0,6));d.Fields.Children.Add(U.Card(viewport,7,U.Field));
         Action update=()=>{
             options.Children.Clear();string keyword=q.Text.Trim();
-            var matches=M.Topics.Where(t=>(selectedOnly.IsChecked!=true||selected.Contains(t.Id))&&(area.SelectedIndex==0||t.Area==Choice(area))&&Match(t,keyword)).ToList();
+            var matches=M.Topics.Where(t=>(selectedOnly.IsChecked!=true||selected.Contains(t.Id))&&(area.SelectedIndex==0||t.Area==Choice(area))&&Match(t,keyword))
+                .OrderByDescending(t=>ExactTopic(t,keyword)).ToList();
             Action status=()=>count.Text="已选 "+selected.Count+" 项    /    当前匹配 "+matches.Count+" 项";status();
             foreach(var t in matches){var item=t;
-                var cb=new CheckBox{IsChecked=selected.Contains(t.Id),Content=U.Col(U.T(t.Name,13),U.T(t.Area+"  /  "+t.Branch+"    ·    "+Difficulty(t.Level),11,U.Muted)),ToolTip=string.IsNullOrWhiteSpace(t.Outcome)?null:t.Outcome,Margin=new Thickness(6,5,6,5)};
+                var cb=new CheckBox{IsChecked=selected.Contains(t.Id),Content=U.Col(U.T(t.Name+(t.Scope==null?"":"  ·  整方向（完成后同步 "+t.Scope.Members.Length+" 项）"),13),U.T(t.Area+"  /  "+t.Branch+"    ·    "+Difficulty(t.Level),11,U.Muted)),ToolTip=string.IsNullOrWhiteSpace(t.Outcome)?null:t.Outcome,Margin=new Thickness(6,5,6,5)};
                 cb.Checked+=(s,e)=>{selected.Add(item.Id);status();};cb.Unchecked+=(s,e)=>{selected.Remove(item.Id);status();};options.Children.Add(cb);}
             if(matches.Count==0)options.Children.Add(U.Margin(U.T("没有匹配的知识点。",13,U.Muted),8,12,0,12));};
         q.TextChanged+=(s,e)=>update();area.SelectionChanged+=(s,e)=>update();selectedOnly.Checked+=(s,e)=>update();selectedOnly.Unchecked+=(s,e)=>update();update();
         d.Submit=()=>{current.Clear();current.UnionWith(selected);return true;};return d.ShowDialog()==true;
     }
+    static bool ExactTopic(Topic t,string key){
+        return string.Equals(t.Name,key,StringComparison.OrdinalIgnoreCase)||t.Scope!=null&&t.Scope.Exact(key);
+    }
     static bool Match(Topic t,string key){
         if(string.IsNullOrWhiteSpace(key))return true;
-        return (t.Name+" "+t.Branch+" "+t.Area+" "+t.Outcome+" "+t.Id).IndexOf(key,StringComparison.OrdinalIgnoreCase)>=0;
+        return (t.Scope!=null&&t.Scope.Matches(key))||(t.Parent!=null&&t.Parent.Matches(key))||(t.Name+" "+t.Branch+" "+t.Area+" "+t.Outcome+" "+t.Id).IndexOf(key,StringComparison.OrdinalIgnoreCase)>=0;
     }
-    void EditEntry(int state,Entry existing=null,Topic preset=null,Textbook textbook=null){
+    void EditEntry(int state,Entry existing=null,Topic preset=null,Textbook textbook=null,StudyGroup group=null){
         if(textbook!=null)existing=textbook.Record(M);
         var original=existing??(textbook!=null?textbook.NewEntry(M,state):new Entry{State=state,Kind=preset==null?"书籍":"专题",Title=preset==null?"":preset.Name,Plan=preset==null?"":preset.Outcome,Total=preset==null?0:1});
+        // Other branches use a saved list of selected IDs. A later curriculum
+        // change cannot silently extend that record to a new paper or topic.
+        if(group!=null&&existing==null){
+            original=new Entry{State=state,Kind="专题",Title=group.Name,Total=1,
+                Topics=group.Root==null?group.Members.Select(t=>t.Id).ToList():new List<string>{group.Root.Id}};
+        }
         var learned=new HashSet<string>(original.ReadTopics);
         var selected=new HashSet<string>(original.Topics);if(preset!=null)selected.Add(preset.Id);
         var d=new FormWindow(this,existing==null?"添加学习记录":"编辑学习记录","学科  /  "+M.Data.Name,740,740);
@@ -105,7 +115,7 @@ internal partial class MainWindow {
             int n,at;
             string fraction=int.TryParse(total.Text,out n)&&n>0&&int.TryParse(current.Text,out at)&&at>=0&&at<=n ? "当前 "+Model.Percent((double)at/n)+"。":"";
             pageHint.Text=stateBox.SelectedIndex==1?fraction+"达到总量后自动归档，保存时记录日期和时间。":stateBox.SelectedIndex==2?fraction+"可以归档已学章节，填写实际页数。当前页留空表示读完。":"未学习记录的当前进度为零。";};
-        if(state==2&&(existing==null||original.IsTextbook&&original.Total==0))current.Clear();
+        if(state==2&&(existing==null||group!=null||original.IsTextbook&&original.Total==0))current.Clear();
         kind.SelectionChanged+=(s,e)=>updateUnits();stateBox.SelectionChanged+=(s,e)=>{updateUnits();};
         if(original.IsTextbook)stateBox.SelectionChanged+=(s,e)=>{
             if(stateBox.SelectedIndex==2&&current.Text=="0")current.Clear();
@@ -117,22 +127,52 @@ internal partial class MainWindow {
             var source=ReadingList.Find(original.TextbookId);
             if(source!=null)d.Fields.Children.Insert(1,U.Margin(U.T(source.Authors+"    ·    "+(source.Source??source.Subject),12,U.Aqua),0,-5,0,12));
         }
-        var topicLine=U.T("",12,U.Soft);var levelHint=U.T("",12,U.Muted);
+        var topicLine=U.T("",12,U.Soft);var levelHint=U.T("",12,U.Muted);var scopeHint=U.T("",12,U.Gold);
         var suggestions=BookAdvisor.Suggest(M,name.Text);Button recommend=null;
         Func<List<Topic>> gradingTopics=()=>selected.Count>0?M.Topics.Where(t=>selected.Contains(t.Id)).ToList():suggestions;
+        var sourceBook=ReadingList.Find(original.TextbookId);
+        var linkedDirection=sourceBook==null?null:M.Groups.FirstOrDefault(g=>g.Root!=null&&sourceBook.TopicIds.Contains(g.Root.Id));
+        Button scopeSwitch=null;
         Action refreshTopics=()=>{};
         Action tags=()=>{
             refreshTopics();
             topicLine.Text=selected.Count==0?"尚未关联知识点":U.Short(U.Join(M.Topics.Where(t=>selected.Contains(t.Id)).Select(t=>t.Name)),135);
+            var track=M.Groups.FirstOrDefault(g=>g.Root!=null&&selected.Contains(g.Root.Id));
+            scopeHint.Text=track!=null?DirectionNotice(track):"";
+            if(scopeSwitch!=null){
+                bool whole=selected.Contains(linkedDirection.Root.Id);
+                string caption=whole?"仅记录单项":"包含整方向";
+                scopeSwitch.Content=U.T(caption,12,U.Aqua,true);
+                System.Windows.Automation.AutomationProperties.SetName(scopeSwitch,caption);
+                if(!whole)scopeHint.Text="仅同步已选的具体知识点。读完整本也不会完成整方向。";
+            }
+            scopeHint.Visibility=track!=null||scopeSwitch!=null?Visibility.Visible:Visibility.Collapsed;
             var grading=gradingTopics();int suggested=grading.Select(t=>t.Level).DefaultIfEmpty(0).Max();
             levelHint.Text=suggested==0?"关联知识点或手动选择难度即可分类。":
                 (selected.Count>0?"按关联知识点":"按名称初评")+"  ·  "+BookAdvisor.Category(grading)+"  /  "+Difficulty(suggested)+(selected.Count==0?"。核对并关联后计入能力图。":"。难度取所含知识点的最高等级。");
             if(recommend!=null)recommend.Visibility=!original.IsTextbook&&suggestions.Count>0?Visibility.Visible:Visibility.Collapsed;};
-        var choose=U.Button("选择知识点",()=>{if(PickTopics(d,"关联知识点",selected))tags();},false,"\uE71D");
+        var choose=U.Button("选择知识点",()=>{
+            var previous=selected.ToList();
+            if(!PickTopics(d,"关联知识点",selected))return;
+            foreach(var track in M.Groups.Where(g=>g.Root!=null&&selected.Contains(g.Root.Id))){
+                if(previous.Contains(track.Root.Id)&&track.Members.Any(t=>previous.Contains(t.Id)&&!selected.Contains(t.Id))){
+                    selected.Remove(track.Root.Id);
+                }
+            }
+            tags();
+        },false,"\uE71D");
         recommend=U.Flat("核对名称建议",()=>{var proposed=new HashSet<string>(selected.Concat(suggestions.Select(t=>t.Id)));
             if(PickTopics(d,"核对内容实际覆盖的知识点",proposed,true)){selected.Clear();selected.UnionWith(proposed);tags();}},U.Aqua);
         name.TextChanged+=(s,e)=>{suggestions=BookAdvisor.Suggest(M,name.Text);tags();};
         d.Fields.Children.Add(U.FieldBox("关联知识点",U.Card(U.End(topicLine,U.Margin(U.Wrap(recommend,choose),10,0,0,0)),11,U.Field)));
+        if(linkedDirection!=null){
+            scopeSwitch=U.FlatContent("方向同步范围",()=>{
+                string root=linkedDirection.Root.Id;
+                if(!selected.Remove(root))selected.Add(root);
+                tags();
+            },null);
+            d.Fields.Children.Add(U.Margin(U.End(scopeHint,U.Margin(scopeSwitch,8,0,0,0)),0,-3,0,12));
+        }else d.Fields.Children.Add(U.Margin(scopeHint,0,-3,0,12));
         if(original.IsTextbook){
             refreshTopics=AddChecklist(d.Fields,selected,learned,()=>stateBox.SelectedIndex,()=>{
                 int n=0,at;

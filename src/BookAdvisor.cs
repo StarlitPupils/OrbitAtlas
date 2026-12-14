@@ -19,7 +19,10 @@ internal static class BookAdvisor {
         "深入理解计算机系统,computersystemsaprogrammersperspective|cpu,mem,vm,os",
         "操作系统,operatingsystems|os,concur,vm,file",
         "计算机网络,computernetworking,computernetworks|net,transport,rout",
-        "分布式系统,数据密集型应用,designingdataintensiveapplications|dist,dstore,cons",
+        "数据密集型应用,designingdataintensiveapplications,ddia|dstore,cons,ddb,crdt,transactions",
+        "分布式系统概念与设计,distributedsystemsconceptsanddesign|dist,d_rpc,d_models,d_leader,cons,dstore,p2p,events,ddb",
+        "分布式算法,distributedalgorithms|d_leader,cons,d_limits,events",
+        "分布式计算基础,distributedcomputingfundamentals|dist,d_leader,d_models,cons,d_limits",
         "编译原理,编译器,compilers|comp,compopt",
         "程序设计基础,编程入门,python编程从入门到实践|code,abstract,debug",
         "软件工程,softwareengineering|req,arch,testing",
@@ -126,7 +129,9 @@ internal static class BookAdvisor {
     static string Normalize(string value){return new string((value??"").Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());}
     public static List<Topic> Suggest(Model model,string title){
         string text=Normalize(title);var ids=new List<string>();if(text.Length<2)return new List<Topic>();
-        foreach(var t in model.Topics){string key=Normalize(t.Name);if(key.Length>=2&&text.Contains(key))ids.Add(t.Id);}
+        foreach(var group in model.Groups.Where(g=>g.Root!=null))
+            if(text==Normalize(group.Name)||text==Normalize(group.Aliases))return new List<Topic>{group.Root};
+        foreach(var t in model.Topics){if(t.Scope!=null)continue;string key=Normalize(t.Name);if(key.Length>=2&&text.Contains(key))ids.Add(t.Id);}
         if(!model.Data.Custom){
             string prefix=model.Data.IsPhysics?"p_":model.Data.IsMath?"m_":"";
             foreach(var rule in model.Data.IsPhysics?PhysicsRules:model.Data.IsMath?MathematicsRules:Rules){var halves=rule.Split('|');
@@ -136,7 +141,7 @@ internal static class BookAdvisor {
         if(ids.Count==0){
             var separators=new[]{"、","与","及","和","，"};
             foreach(var t in model.Topics){
-                if(t.Name.Split(separators,StringSplitOptions.RemoveEmptyEntries).Select(Normalize).Any(s=>s.Length>=3&&text.Contains(s)))ids.Add(t.Id);
+                if(t.Scope==null&&t.Name.Split(separators,StringSplitOptions.RemoveEmptyEntries).Select(Normalize).Any(s=>s.Length>=3&&text.Contains(s)))ids.Add(t.Id);
             }
         }
         return ids.Distinct().Where(model.Index.ContainsKey).Take(10).Select(id=>model.Index[id]).ToList();
