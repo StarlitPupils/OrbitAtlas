@@ -103,11 +103,11 @@ class Regression {
     }
     static void VerifyMath(Model computing){
         var data=Library.Mathematics();var math=new Model(data);
-        Check(data.Copy().IsMath&&!data.Custom&&math.Areas.Length==8&&math.Topics.Count==342,"Built-in mathematics");
-        Check(math.Topics.GroupBy(t=>new{t.Area,t.Branch}).Count()==57,"Math branches");
+        Check(data.Copy().IsMath&&!data.Custom&&math.Areas.Length==8&&math.Topics.Count==343,"Built-in mathematics");
+        Check(math.Topics.GroupBy(t=>new{t.Area,t.Branch}).Count()==58,"Math branches");
         Check(math.Topics.All(t=>!computing.Index.ContainsKey(t.Id)&&!string.IsNullOrWhiteSpace(t.Outcome)&&t.Level>=1&&t.Level<=5),"Independent math evidence tasks");
         Check(math.Areas.All(a=>Model.Stages.All(stage=>math.Topics.Any(t=>t.Area==a&&t.Stage==stage))),"Math stages by area");
-        Check(math.Topics.Sum(t=>t.Needs.Count)==803&&math.Topics.Sum(t=>t.Helpful.Count)==335,"Math edges");
+        Check(math.Topics.Sum(t=>t.Needs.Count)==805&&math.Topics.Sum(t=>t.Helpful.Count)==339,"Math edges");
         foreach(var t in math.Topics){
             var links=t.Needs.Concat(t.Helpful).ToList();
             Check(links.Distinct().Count()==links.Count&&links.All(id=>id!=t.Id&&math.Index.ContainsKey(id)),"Invalid math edge "+t.Id);
@@ -128,7 +128,7 @@ class Regression {
         var papers=Frontier.Topics(mathFeed,math).ToList();
         Check(csFeed.Items.Count==1&&papers.Count==8&&papers.Select(t=>t.Area).Distinct().Count()==8,"Separate RSS categories");
         Check(papers.All(p=>p.Needs.Contains("m_research")&&p.Needs.All(math.Index.ContainsKey)),"Math paper prerequisites");
-        Check(!Frontier.Topics(mathFeed,computing).Any()&&!Frontier.Topics(csFeed,math).Any()&&new Model(data,Frontier.Topics(csFeed,computing)).Topics.Count==342,"No mixed paper topics");
+        Check(!Frontier.Topics(mathFeed,computing).Any()&&!Frontier.Topics(csFeed,math).Any()&&new Model(data,Frontier.Topics(csFeed,computing)).Topics.Count==343,"No mixed paper topics");
         var live=new Model(data,papers);ValidateRoute(live);Board(live);
         data.FocusTopicId=papers[0].Id;live.KeepReferencedPapers(data);
         var dir=Path.Combine(Path.GetTempPath(),"scipower-math-"+Guid.NewGuid().ToString("N"));
@@ -137,7 +137,7 @@ class Regression {
             Repository.Save(computing.Data,csPath);var before=File.ReadAllBytes(csPath);
             Repository.Save(data.Copy(),path);var loaded=new Model(Repository.Load(path));
             Check(loaded.Data.IsMath&&loaded.Data.Entries.Single().History.Count==2&&loaded.Data.Measures.Single().Own==3,"Math persistence");
-            Check(loaded.Index[loaded.Data.FocusTopicId].PaperId==papers[0].PaperId&&loaded.Topics.Count==343,"Offline math reading");
+            Check(loaded.Index[loaded.Data.FocusTopicId].PaperId==papers[0].PaperId&&loaded.Topics.Count==math.Topics.Count+1,"Offline math reading");
             Check(before.SequenceEqual(File.ReadAllBytes(csPath))&&!Repository.Load(csPath).IsMath,"Computing file remains separate");
             var custom=new Model(new Library{Custom=true,Name="数学"});Check(!custom.Data.IsMath&&custom.Topics.Count==0,"Same-name custom course");
         }finally{File.Delete(path);File.Delete(csPath);Directory.Delete(dir);}
@@ -401,7 +401,7 @@ class Regression {
         var subjects=new[]{cs,math,physics};
         var catalog=subjects.SelectMany(m=>m.Topics).ToDictionary(t=>t.Id);
         var books=ReadingList.Books.ToList();
-        Check(books.Count>=344&&books.Count(b=>b.Course)>=71,"Missing textbook data or sources");
+        Check(books.Count>=348&&books.Count(b=>b.Course)>=75,"Missing textbook data or sources");
         foreach(var book in books){
             Check(book.TopicIds.Length>0&&book.TopicIds.All(catalog.ContainsKey)&&book.TopicIds.Distinct().Count()==book.TopicIds.Length,"Unknown or repeated textbook target "+book.Id);
             Check(!string.IsNullOrWhiteSpace(book.Title)&&!string.IsNullOrWhiteSpace(book.Authors)&&book.Level>=1&&book.Level<=5,"Invalid citation "+book.Id);
@@ -418,7 +418,8 @@ class Regression {
             foreach(var d in Board(m))Check(ReadingList.For(m,d.Target).Any(),"Missing recommended textbook");
             foreach(var b in local){
                 var e=b.NewEntry(m,2);
-                Check(e.IsTextbook&&e.State==2&&e.Topics.Count==b.Coverage(m).Count&&e.Topics.All(e.TopicDone),"Book scope or default archive "+b.Id);
+                var expected=b.Coverage(m).Where(t=>t.Id!="m_probstat").Select(t=>t.Id);
+                Check(e.IsTextbook&&e.State==2&&e.Topics.SequenceEqual(expected)&&e.Topics.All(e.TopicDone),"Book scope or default archive "+b.Id);
                 Check(e.Topics.All(m.Index.ContainsKey),"Book leaks across subjects "+b.Id);
             }
         }
@@ -526,6 +527,69 @@ class Regression {
         Check(!isolated.Done(isolated.Index["dist"]),"No implicit matching across subjects");
         Console.WriteLine("PASS distributed systems, 4 sections, 16 linked topics, 6 sources, partial and complete records, correction and isolation.");
     }
+    static void VerifyProbability(){
+        const string id="m_probstat";
+        var data=Library.Mathematics();data.FocusTopicId=id;
+        var math=new Model(data);
+        var root=math.Index[id];
+        var members=math.Subtopics(root).ToList();
+        var ids=new HashSet<string>(members.Select(t=>t.Id));
+        var branches=members.GroupBy(t=>t.Branch).ToList();
+        Check(root.Name=="概率与统计"&&root.Area==root.Name&&ids.Count==42&&members.Count==42&&
+            branches.Count==7&&branches.All(b=>b.Count()==6)&&
+            ids.SetEquals(math.Topics.Where(t=>t.Area==root.Area&&t!=root).Select(t=>t.Id)),"Probability direction scope");
+        Check(Board(math).Any(d=>d.Target==root)&&Board(math).Any(d=>d.Ready&&ids.Contains(d.Target.Id))&&
+            members.All(t=>!t.Needs.Contains(id)&&math.Planner.Get(t).Affinity==.7),"Actionable probability goal");
+        var guides=ReadingList.GuidesFor(math,root);
+        Check(guides.Count==24&&guides.Distinct().Count()==24&&guides.All(b=>b.Url!=null&&b.Focus!=""&&
+            b.TopicIds.Any(ids.Contains)&&!b.SearchText.Contains("分布式系统"))&&ids.IsSubsetOf(guides.SelectMany(b=>b.TopicIds)),"All probability sections have sourced guides");
+        Check(ReadingList.For(math,root).First().Id=="zjuprob"&&new[]{"zjuprob","stat110","degroot","allstats","prob2","statinf"}.All(key=>guides.Contains(ReadingList.Find(key))),"Introductory reading");
+        data.Extra.Add(new Topic{Id="u-stat",Area=root.Area,Branch=members[0].Branch,Name="个人笔记",Level=2});
+        data.Measures.Add(new Measure{Area=root.Area,Own=1,Reference=2});
+        var course=new Entry{Kind="专题",Title=root.Name,Topics=new List<string>{id},State=1,Total=7,Page=5,Evidence=3};
+        data.Entries.Add(course);
+        math=new Model(data);
+        Check(math.Active(math.Index[id])&&ids.All(k=>!math.Done(math.Index[k]))&&!data.Measures[0].Topics.Contains(id),"Partial progress or legacy measure leaked");
+        data.Entries[0]=course.WithProgress(7);
+        math=new Model(data);
+        var cs=new Model(new Library());var physics=new Model(Library.Physics());
+        var network=new Dictionary<string,Model>{{"mathematics.xml",math},{"library.xml",cs},{"physics.xml",physics}};
+        new SubjectSharing(network,new SharingSettings());
+        Check(math.LocalDone(math.Index[id])&&ids.All(k=>math.FromDirection(math.Index[k])&&math.Progress(math.Index[k])==1&&
+            math.EvidenceFor(math.Index[k]).Reading==.28&&math.Planner.Get(math.Index[k])==null),"Probability completion, reading evidence and recommendations");
+        Check(math.AbilityAxes(root.Area).Where(a=>a.Name!=root.Branch).Sum(a=>a.Completed)==42&&
+            math.Data.Entries.Count==1&&math.Data.Entries[0].Topics.Count==1,"Branch counts without duplicate entries");
+        Check(cs.Done(cs.Index["prob"])&&cs.Done(cs.Index["stat"])&&physics.Done(physics.Index["p_prob"])&&
+            !cs.Done(cs.Index["ml"])&&!cs.Done(cs.Index["stoch"]),"Transfer within enabled direct links only");
+        Check(new[]{"m_set","m_functions","m_integral","m_randomgraph","m_queue","u-stat"}.All(k=>!math.Done(math.Index[k]))&&
+            !math.Graph.Continuous.Contains("m_variable"),"Probability must not fill prerequisites or applications");
+        data.Entries.Add(new Entry{State=2,Topics=new List<string>{"m_sample"},Evidence=2});
+        data.Entries[0]=course;network["mathematics.xml"]=math=new Model(data);
+        new SubjectSharing(network,new SharingSettings());
+        Check(!cs.Done(cs.Index["prob"])&&!physics.Done(physics.Index["p_prob"])&&
+            math.LocalDone(math.Index["m_sample"])&&!math.LocalDone(math.Index["m_rough"]),"Independent records survive correction");
+        var lib=Library.Mathematics();
+        var survey=guides.First().NewEntry(math,2);
+        survey.Total=survey.Page=400;lib.Entries.Add(survey);
+        var solo=new Model(lib);
+        Check(!solo.Done(solo.Index[id])&&solo.Done(solo.Index["m_events"])&&!solo.Done(solo.Index["m_spde"]),"Individual books credit only covered material");
+        var follow=ReadingList.Find("statinf").NewEntry(math,1);follow.Total=300;follow.Page=30;follow.Schedule=new PageSchedule();
+        lib.Entries.Add(follow);
+        lib.Entries.Add(new Entry{Title=root.Name,Topics=new List<string>{id},BookIds=new List<string>{survey.Id,follow.Id},SyncDirection=true});
+        var partial=new Model(lib);
+        Check(!partial.Done(partial.Index[id]),"Partially read list");
+        follow.Page=follow.Total;follow.State=2;
+        follow.Schedule.Unread.Add("m_asymstat");
+        var blocked=new Model(lib);
+        Check(!blocked.Done(blocked.Index[id]),"Respect manually unread items");
+        follow.Schedule.Unread.Clear();
+        var complete=new Model(lib);
+        Check(ids.All(k=>complete.LocalDone(complete.Index[k]))&&complete.For(complete.Index["m_events"]).Count()==2,"Whole-plan sync");
+        lib.Entries.Last().SyncDirection=false;
+        var individual=new Model(lib);
+        Check(!individual.Done(individual.Index["m_spde"])&&individual.Done(individual.Index["m_asymstat"]),"Per-book opt-out");
+        Console.WriteLine("PASS probability and statistics, 7 branches, 42 children, 24 guides, single books, multi-book sync, three-subject transfer and rollback.");
+    }
     static void VerifyReadingPlans(){
         var first=new Entry{Schedule=new PageSchedule(),Title="Custom",Total=400,Topics=new List<string>{"dist","d_rpc","p2p","events"}};
         var second=new Entry{Schedule=new PageSchedule(),Title="Algorithms",TextbookId="dsalg",Total=200,
@@ -584,7 +648,7 @@ class Regression {
         Console.WriteLine("PASS multi-book plans, edition endpoints, manual overrides, reading credit, rollback and local XML.");
     }
     static void Run(){
-        VerifyTextbooks();VerifyDirections();VerifyReadingPlans();
+        VerifyTextbooks();VerifyDirections();VerifyProbability();VerifyReadingPlans();
         var data=new Library();var empty=new Model(data);
         Check(empty.Areas.Length==8&&empty.Topics.Count==313,"Curriculum size");
         Check(empty.Topics.Sum(t=>t.Needs.Count)==611&&empty.Topics.Sum(t=>t.Helpful.Count)==188,"Edge coverage");

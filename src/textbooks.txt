@@ -1,12 +1,13 @@
-dis|2|计算机数学|Mathematics for Computer Science|Eric Lehman, F. T. Leighton, Albert R. Meyer|logic,proof,graph,prob,m_logic,m_proof,m_set,m_relation,m_division,m_congruence,m_count,m_recurrence,m_graph,m_tree,m_conditional
+# ID | difficulty | subject | title | authors | topic IDs | optional label in the probability and statistics reading list
+dis|2|计算机数学|Mathematics for Computer Science|Eric Lehman, F. T. Leighton, Albert R. Meyer|logic,proof,graph,prob,m_logic,m_proof,m_set,m_relation,m_division,m_congruence,m_count,m_recurrence,m_graph,m_tree,m_conditional|离散概率
 mitmath|2|线性代数导论|Introduction to Linear Algebra|Gilbert Strang|linear,m_matrix,m_linear,m_det,m_eigen,m_inner,m_spectral,m_lu,p_matrix
 cal2|1|微积分与解析几何|Calculus with Analytic Geometry|George F. Simmons|calc,m_functions,m_limits,m_continuous,m_derivative,m_integral,m_series,m_multi,m_multiple,m_coordinate
 numerical|3|数值线性代数|Numerical Linear Algebra|Lloyd N. Trefethen, David Bau III|numeric,linear,m_conditioning,m_lu,m_qr,m_iteration,m_krylov,p_iteration
 convex|3|凸优化|Convex Optimization|Stephen Boyd, Lieven Vandenberghe|opt,m_convex,m_unconstrained,m_dualopt,m_lpopt,p_optimization
 sig|2|信号与系统|Signals and Systems|Alan V. Oppenheim, Alan S. Willsky, S. Hamid Nawab|signal,audio,m_transform,m_samplingtheory,p_sampling,p_filter,p_fourier
-prob2|2|概率导论|Introduction to Probability|Dimitri P. Bertsekas, John N. Tsitsiklis|prob,stoch,m_events,m_conditional,m_variable,m_joint,m_moment,m_markov,m_poisson,p_prob
+prob2|2|概率导论|Introduction to Probability|Dimitri P. Bertsekas, John N. Tsitsiklis|prob,stoch,m_events,m_conditional,m_variable,m_joint,m_moment,m_markov,m_poisson,p_prob|应用概率
 info|3|信息论基础|Elements of Information Theory|Thomas M. Cover, Joy A. Thomas|info,ecc,m_entropy,m_capacity,m_coding
-caus|3|因果推断|Causal Inference: What If|Miguel A. Hernán, James M. Robins|causal,causalml,m_causal,m_causalrep
+caus|3|因果推断|Causal Inference: What If|Miguel A. Hernán, James M. Robins|causal,causalml,m_causal,m_causalrep|因果推断
 mitcs|2|算法导论|Introduction to Algorithms|Thomas H. Cormen, Charles E. Leiserson, Ronald L. Rivest, Clifford Stein|ds,complex,alg,dp,galg,stralg,rand,advds,m_recurrence,m_graph,m_flow,m_dp,m_approx
 alg|2|算法|Algorithms|Robert Sedgewick, Kevin Wayne|ds,complex,alg,galg,stralg,m_graph,m_tree
 sketch|5|流式计算与草图|Data Streams: Algorithms and Applications|S. Muthukrishnan|streamalg,sketchlb,sketchrep
@@ -62,7 +63,7 @@ is|2|管理信息系统|Management Information Systems: Managing the Digital Fir
 db|2|数据库系统概念|Database System Concepts|Abraham Silberschatz, Henry F. Korth, S. Sudarshan|sql,schema,index,txn,nosql,ddb,joinopt,columnstore
 etl|3|数据工程|Fundamentals of Data Engineering|Joe Reis, Matt Housley|etl,warehouse,stream,lineage,metadata
 data|3|大规模数据挖掘|Mining of Massive Datasets|Jure Leskovec, Anand Rajaraman, Jeffrey D. Ullman|mine,reco,networkdata,streamalg
-spatial|3|空间数据分析|Statistics for Spatial Data|Noel Cressie|spatial,m_spatial
+spatial|3|空间数据分析|Statistics for Spatial Data|Noel Cressie|spatial,m_spatial|空间统计
 retrieval|3|信息检索导论|Introduction to Information Retrieval|Christopher D. Manning, Prabhakar Raghavan, Hinrich Schütze|retrieval,vector
 kg|3|语义网|Semantic Web for the Working Ontologist|Dean Allemang, James Hendler|kg,semantic
 library|2|信息组织|The Organization of Information|Arlene G. Taylor, Daniel N. Joudrey|library,metadata
@@ -200,21 +201,25 @@ knot|3|扭结理论|The Knot Book|Colin C. Adams|m_knots,m_knotpoly
 three|4|三维拓扑|Three-Dimensional Geometry and Topology|William P. Thurston|m_threemanifold,m_surfacetop
 morse|4|莫尔斯理论|Morse Theory|John Milnor|m_morse
 floer|5|弗洛尔同调|Morse Theory and Floer Homology|Michèle Audin, Mihai Damian|m_floer,m_morse
-durrett|4|概率论|Probability: Theory and Examples|Rick Durrett|stoch,m_probmeasure,m_signature,m_convergence,m_clt,m_markov,m_martingale,m_brownian
-large|5|大偏差|Large Deviations Techniques and Applications|Amir Dembo, Ofer Zeitouni|m_deviation,p_largedev
-sde|4|随机微分方程|Stochastic Differential Equations|Bernt Øksendal|m_brownian,m_ito,m_sde
-spde|5|随机偏微分方程|Stochastic Equations in Infinite Dimensions|Giuseppe Da Prato, Jerzy Zabczyk|m_spde
-rough|5|粗糙路径|A Course on Rough Paths|Peter K. Friz, Martin Hairer|m_rough
-statinf|3|统计推断|Statistical Inference|George Casella, Roger L. Berger|stat,m_sample,m_sampling,m_estimation,m_testing,m_asymstat
-design|3|试验设计|Design and Analysis of Experiments|Douglas C. Montgomery|datasample,m_design,p_design
-statistics|2|统计学习导论|An Introduction to Statistical Learning|Gareth James, Daniela Witten, Trevor Hastie, Robert Tibshirani|eda,stat,ml,eval,unsup,m_regress,m_glm,m_bootstrap,p_fit
-high|4|高维统计|High-Dimensional Statistics: A Non-Asymptotic Viewpoint|Martin J. Wainwright|m_highdim,m_sparse
-multiStat|3|多元统计|Applied Multivariate Statistical Analysis|Richard A. Johnson, Dean W. Wichern|m_multistat
-bayes|3|贝叶斯数据分析|Bayesian Data Analysis|Andrew Gelman et al.|bayes,m_bayes,m_mcmc,m_hierarchy,m_bayescheck,p_bayes,p_mcmc,p_modelselect
-nonpar|4|非参数统计|All of Nonparametric Statistics|Larry Wasserman|m_nonparam,m_empirical
-times|3|时间序列|Time Series Analysis and Its Applications|Robert H. Shumway, David S. Stoffer|times,m_times,m_arma,m_kalman
-extreme|4|极值统计|An Introduction to Statistical Modeling of Extreme Values|Stuart Coles|m_extreme
-uq|4|不确定性量化|Introduction to Uncertainty Quantification|T. J. Sullivan|uq,uqtransfer,simvalidate,m_uncertainty,p_uq
+zjuprob|2|概率论与数理统计|概率论与数理统计（第五版）|浙江大学 盛骤、谢式千、潘承毅|m_probstat,m_events,m_conditional,m_variable,m_joint,m_moment,m_clt,m_sample,m_estimation,m_testing,m_design,m_regress,m_markov,m_times|中文入门
+degroot|3|概率与统计|Probability and Statistics|Morris H. DeGroot, Mark J. Schervish|m_probstat,m_events,m_conditional,m_variable,m_joint,m_moment,m_clt,m_sample,m_estimation,m_bayes,m_testing,m_regress|概率与推断
+stat110|2|概率导论|Introduction to Probability (2nd ed.)|Joseph K. Blitzstein, Jessica Hwang|m_events,m_conditional,m_variable,m_moment,m_joint,m_clt,m_markov|概率直觉
+allstats|3|统计学全书|All of Statistics: A Concise Course in Statistical Inference|Larry Wasserman|m_probstat,m_events,m_conditional,m_variable,m_joint,m_moment,m_convergence,m_clt,m_sample,m_estimation,m_testing,m_bayes,m_regress,m_glm,m_causal,m_nonparam,m_markov,m_mcmc|统计全景
+durrett|4|概率论|Probability: Theory and Examples|Rick Durrett|stoch,m_probmeasure,m_signature,m_convergence,m_clt,m_markov,m_martingale,m_brownian|概率论进阶
+large|5|大偏差|Large Deviations Techniques and Applications|Amir Dembo, Ofer Zeitouni|m_deviation,p_largedev|大偏差
+sde|4|随机微分方程|Stochastic Differential Equations|Bernt Øksendal|m_brownian,m_ito,m_sde|随机分析
+spde|5|随机偏微分方程|Stochastic Equations in Infinite Dimensions|Giuseppe Da Prato, Jerzy Zabczyk|m_spde|随机偏微分
+rough|5|粗糙路径|A Course on Rough Paths|Peter K. Friz, Martin Hairer|m_rough|粗糙路径
+statinf|3|统计推断|Statistical Inference|George Casella, Roger L. Berger|stat,m_sample,m_sampling,m_estimation,m_testing,m_asymstat|数理统计
+design|3|试验设计|Design and Analysis of Experiments|Douglas C. Montgomery|datasample,m_design,p_design|实验设计
+statistics|2|统计学习导论|An Introduction to Statistical Learning|Gareth James, Daniela Witten, Trevor Hastie, Robert Tibshirani|eda,stat,ml,eval,unsup,m_regress,m_glm,m_bootstrap,p_fit|回归与建模
+high|4|高维统计|High-Dimensional Statistics: A Non-Asymptotic Viewpoint|Martin J. Wainwright|m_highdim,m_sparse|高维统计
+multiStat|3|多元统计|Applied Multivariate Statistical Analysis|Richard A. Johnson, Dean W. Wichern|m_multistat|多元分析
+bayes|3|贝叶斯数据分析|Bayesian Data Analysis|Andrew Gelman et al.|bayes,m_bayes,m_mcmc,m_hierarchy,m_bayescheck,p_bayes,p_mcmc,p_modelselect|贝叶斯建模
+nonpar|4|非参数统计|All of Nonparametric Statistics|Larry Wasserman|m_nonparam,m_empirical|非参数统计
+times|3|时间序列|Time Series Analysis and Its Applications|Robert H. Shumway, David S. Stoffer|times,m_times,m_arma,m_kalman|时间序列
+extreme|4|极值统计|An Introduction to Statistical Modeling of Extreme Values|Stuart Coles|m_extreme|极值理论
+uq|4|不确定性量化|Introduction to Uncertainty Quantification|T. J. Sullivan|uq,uqtransfer,simvalidate,m_uncertainty,p_uq|不确定性
 comb|2|组合数学|Introductory Combinatorics|Richard A. Brualdi|m_count,m_inclusion,m_recurrence,m_generating,m_polya
 ac|4|解析组合|Analytic Combinatorics|Philippe Flajolet, Robert Sedgewick|m_generating,m_analyticcomb
 graph|3|图论|Graph Theory|Reinhard Diestel|graph,m_graph,m_tree,m_planar,m_matching,m_flow,m_ramsey,m_extremal,m_randomgraph
@@ -237,7 +242,7 @@ scale|3|量纲与相似|Scaling|Grigory I. Barenblatt|m_scale,m_model,p_scale
 control|3|反馈系统|Feedback Systems: An Introduction for Scientists and Engineers|Karl J. Åström, Richard M. Murray|control,m_systems,m_feedback,m_control,m_robust
 wavelet|4|小波|A Wavelet Tour of Signal Processing|Stéphane Mallat|m_wavelet,m_sparse,image
 inverse|4|反问题|Inverse Problem Theory and Methods for Model Parameter Estimation|Albert Tarantola|inverse,m_inverse,m_regularize,p_inverse
-mc|3|蒙特卡洛|Monte Carlo Statistical Methods|Christian P. Robert, George Casella|sim,m_mc,m_mcmc,p_mc,p_mcmc
+mc|3|蒙特卡洛|Monte Carlo Statistical Methods|Christian P. Robert, George Casella|sim,m_mc,m_mcmc,p_mc,p_mcmc|蒙特卡洛
 qmc|4|拟蒙特卡洛|Random Number Generation and Quasi-Monte Carlo Methods|Harald Niederreiter|m_qmc
 finance|3|金融数学|Options, Futures, and Other Derivatives|John C. Hull|fin,m_binomial,m_pricing,m_riskmodel
 physmech|1|基础物理：力学、相对论与热学|Fundamentals of Physics: Mechanics, Relativity, and Thermodynamics|R. Shankar|p_motion,p_newton,p_work,p_mom,p_rotate,p_gravity,p_osc,p_wave,p_temp,p_gas,p_firstlaw,p_secondlaw,p_entropy,p_sr

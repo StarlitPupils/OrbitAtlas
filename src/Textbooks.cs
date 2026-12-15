@@ -11,6 +11,7 @@ public sealed class Textbook {
     public int Level;
     public string[] TopicIds;
     public string Citation {get{return Title+"  ·  "+Authors;}}
+    internal string MathFocus="";
     public string Focus {
         get{
             switch(Id){
@@ -20,20 +21,28 @@ public sealed class Textbook {
                 case "dsmit":return "论文与实验";
                 case "dsalg":return "算法与证明";
                 case "dscompute":return "进阶理论";
-                default:return "";
+                default:return MathFocus;
             }
         }
     }
     public string SearchText {get{return Subject+" "+Citation+" "+Source+" "+Focus+
-        (Focus!=""?" 分布式系统 Distributed Systems":"")+(Id=="ds"?" DDIA 设计数据密集型应用":Id=="dsmit"?" MIT 6.824":Id=="dsconcepts"?" 分布式系统：概念与设计":"")+(Id=="mitcs"?" CLRS":Id=="cmusys"?" CSAPP CS:APP":Id=="notes"?" SICP":"");}}
+        (MathFocus==""&&Focus!=""?" 分布式系统 Distributed Systems":"")+(Id=="ds"?" DDIA 设计数据密集型应用":Id=="dsmit"?" MIT 6.824":Id=="dsconcepts"?" 分布式系统：概念与设计":"")+(Id=="mitcs"?" CLRS":Id=="cmusys"?" CSAPP CS:APP":Id=="notes"?" SICP":"");}}
+    internal string GuideLabel(Model model){
+        return MathFocus!=""&&!model.Data.IsMath?"":Focus;
+    }
     public string Origin {get{return Course?"高校课程书目":Url!=null?"专业参考资料":"专业书目";}}
     public string Link {get{return Url??"https://search.worldcat.org/search?q="+Uri.EscapeDataString(Title+" "+Authors.Split(',')[0]);}}
     public Entry Record(Model model){return model.Data.Entries.FirstOrDefault(e=>e.TextbookId==Id);}
     public List<Topic> Coverage(Model model){
         return TopicIds.Where(model.Index.ContainsKey).Select(id=>model.Index[id]).ToList();
     }
+    // A survey may be recommended for a whole field without completing every
+    // research branch. Users can explicitly include the direction in the editor.
+    internal List<Topic> DefaultCoverage(Model model){
+        return Coverage(model).Where(t=>t.Scope==null||!t.Scope.ConfirmBookScope).ToList();
+    }
     public Entry NewEntry(Model model,int state){
-        var scope=Coverage(model);
+        var scope=DefaultCoverage(model);
         return new Entry{Title=Title,TextbookId=Id,Kind=Id=="dsmit"?"课程":"书籍",State=state,Topics=scope.Select(t=>t.Id).ToList(),
             Level=Level,ManualLevel=true,Category=BookAdvisor.Category(scope)};
     }
@@ -53,7 +62,7 @@ public static class ReadingList {
     }
     static ReadingList(){
         foreach(var v in Rows("textbooks")){
-            var b=new Textbook{Id=v[0],Level=int.Parse(v[1]),Subject=v[2],Title=v[3],Authors=v[4],TopicIds=v[5].Split(',')};
+            var b=new Textbook{Id=v[0],Level=int.Parse(v[1]),Subject=v[2],Title=v[3],Authors=v[4],TopicIds=v[5].Split(','),MathFocus=v.Length>6?v[6]:""};
             byId.Add(b.Id,b);
         }
         foreach(var v in Rows("book-sources")){
@@ -80,6 +89,7 @@ public static class ReadingList {
         return owned.Concat(candidates).Distinct()
             .OrderByDescending(b=>m.For(t).Any(e=>e.TextbookId==b.Id&&e.State==1))
             .ThenByDescending(b=>m.For(t).Any(e=>e.TextbookId==b.Id))
+            .ThenBy(b=>t.Scope==null?0:t.Scope.GuideRank(b.Id))
             .ThenByDescending(b=>b.Course).ThenBy(b=>Math.Abs(b.Level-t.Level))
             .ThenBy(b=>b.Level).ThenBy(b=>b.Id,StringComparer.Ordinal).ToList();
     }

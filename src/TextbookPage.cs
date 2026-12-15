@@ -34,24 +34,28 @@ internal partial class MainWindow {
         d.Fields.Children.Add(U.Margin(U.Parts(origin,area),0,9,0,8));
         var count=U.T("",12,U.Soft);var list=U.Col();var pages=U.Col();
         d.Fields.Children.Add(count);d.Fields.Children.Add(list);d.Fields.Children.Add(pages);
-        var items=ReadingList.Books.Select(b=>new{Book=b,Topics=b.Coverage(M)})
+        var items=ReadingList.Books.Select(b=>new{Book=b,Topics=b.DefaultCoverage(M)})
             .Where(r=>r.Topics.Count!=0||M.Data.Custom||r.Book.Record(M)!=null)
             .OrderByDescending(r=>r.Book.Course).ThenBy(r=>r.Book.Level).ThenBy(r=>r.Book.Title).ToList();
         int pageNo=0;const int size=6;
         Action draw=null;
         draw=()=>{
             string term=search.Text.Trim();
+            var direction=M.Groups.FirstOrDefault(g=>g.Root!=null&&g.Exact(term));
             var filtered=items.Where(r=>(origin.SelectedIndex==0||r.Book.Course==(origin.SelectedIndex==1))&&
                 (area.SelectedIndex==0||r.Topics.Any(t=>t.Area==Choice(area)))&&
                 (r.Book.SearchText.IndexOf(term,StringComparison.OrdinalIgnoreCase)>=0||
                 r.Topics.Any(t=>Match(t,term))))
-                .OrderByDescending(r=>term.Length>0&&(r.Book.Title.Equals(term,StringComparison.OrdinalIgnoreCase)||r.Book.Subject==term))
+                .OrderByDescending(r=>term.Length>0&&r.Book.Title.Equals(term,StringComparison.OrdinalIgnoreCase))
+                .ThenBy(r=>direction==null?0:direction.GuideRank(r.Book.Id))
+                .ThenByDescending(r=>term.Length>0&&r.Book.Subject==term)
                 .ThenByDescending(r=>term.Length>0&&r.Book.SearchText.IndexOf(term,StringComparison.OrdinalIgnoreCase)>=0).ToList();
             list.Children.Clear();pages.Children.Clear();
             count.Text=filtered.Count+" 本    ·    高校书目附课程出处，其他书目可查出版信息。";
             foreach(var r in filtered.Skip(pageNo*size).Take(size)){
                 var b=r.Book;var existing=b.Record(M);
-                var info=U.Col(U.T((b.Focus!=""?b.Focus+"   /   ":"")+b.Subject+"    ·    "+Difficulty(b.Level)+"    ·    "+(b.Source??b.Origin),12,U.Aqua),
+                var focus=b.GuideLabel(M);
+                var info=U.Col(U.T((focus!=""?focus+"   /   ":"")+b.Subject+"    ·    "+Difficulty(b.Level)+"    ·    "+(b.Source??b.Origin),12,U.Aqua),
                     U.Margin(U.T(b.Title,15,U.Ink,true),0,4,0,3),U.T(b.Authors,12,U.Soft));
                 var view=U.Button("教材详情",()=>{d.DialogResult=true;TextbookDetails(b,null,state);});
                 var tag=existing==null?r.Topics.Count+" 个知识点":Model.States[existing.State];
@@ -72,9 +76,15 @@ internal partial class MainWindow {
         var src=U.Flat((book.Source??"在 WorldCat 检索书目")+"   ↗",()=>OpenPath(book.Link),U.Aqua);
         src.HorizontalAlignment=HorizontalAlignment.Left;header.Children.Add(U.Margin(src,-7,6,0,0));
         d.Fields.Children.Add(U.Card(header,16,"#0E293A","#24536B"));
-        var topics=book.Coverage(M);
+        var topics=book.DefaultCoverage(M);
         var scope=entry==null?topics:entry.Topics.Where(M.Index.ContainsKey).Select(id=>M.Index[id]).ToList();
-        if(focus!=null&&!scope.Contains(focus))
+        var direction=M.Groups.FirstOrDefault(g=>g.Root!=null&&g.ConfirmBookScope&&g.Guides.Contains(book.Id));
+        if(direction!=null&&!scope.Contains(direction.Root)){
+            int count=direction.Members.Count(scope.Contains);
+            var text=U.T("本书覆盖「"+direction.Name+"」中的 "+count+" / "+direction.Members.Length+" 项。单独读完只同步本书所选范围。",12,U.Soft);
+            d.Fields.Children.Add(U.Margin(U.End(text,U.Flat("查看方向",()=>{d.DialogResult=true;GroupDialog(direction);},U.Aqua)),0,10,0,0));
+        }
+        if(focus!=null&&!scope.Contains(focus)&&(direction==null||focus.Scope!=direction))
             d.Fields.Children.Add(U.Margin(U.T("这是背景读物，当前范围不含「"+focus.Name+"」。读完不会自动完成此项。",12,U.Gold),0,10,0,0));
         var actions=U.Wrap();
         if(entry==null){
@@ -118,7 +128,7 @@ internal partial class MainWindow {
         show(entry==null?"本学科覆盖知识点":"本书已确认的覆盖范围",scope);
         if(entry!=null&&!new HashSet<Topic>(topics).SetEquals(scope))show("书目建议范围",topics);
         foreach(var other in profiles.Where(s=>s!=subject&&!s.M.Data.Custom)){
-            var related=book.Coverage(other.M);
+            var related=book.DefaultCoverage(other.M);
             if(related.Count==0)continue;
             d.Fields.Children.Add(U.Margin(U.T(other.DisplayName+"    /    关联 "+related.Count+" 项",14,U.Ink,true),0,15,0,4));
             d.Fields.Children.Add(U.T(U.Join(related.Select(t=>t.Name+"（"+other.M.Status(t)+"）")),12,U.Soft));

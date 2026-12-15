@@ -20,7 +20,8 @@ internal partial class MainWindow {
     }
     void NewPlan(){
         var d=new FormWindow(this,"选择学习目标","先选方向或知识点，再选择推荐书籍或添加自己的书。",690,640,"关闭");
-        var q=U.Input();d.Fields.Children.Add(U.Search(q,"搜索方向或知识点，例如分布式系统"));
+        var example=M.Groups.FirstOrDefault(g=>g.Root!=null);
+        var q=U.Input();d.Fields.Children.Add(U.Search(q,"搜索方向或知识点"+(example==null?"":"，例如"+example.Name)));
         var options=new TopicList(Math.Max(170,Math.Min(420,SystemParameters.WorkArea.Height-310)),t=>{
             var name=U.Col(U.T(t.Name,14,U.Ink,true),U.T(t.Area+"  /  "+t.Branch+"   ·   "+M.Status(t),12,U.Muted));
             var btn=U.FlatContent("选书 "+t.Name,()=>{d.DialogResult=true;PickReadingPlan(t);},
@@ -81,14 +82,26 @@ internal partial class MainWindow {
         },false,"\uE710");
         d.Fields.Children.Add(U.End(count,U.Row(now,U.Margin(custom,15,0,0,0))));
         d.Fields.Children.Add(U.Margin(selection,0,9,0,5));
-        if(direction)d.Fields.Children.Add(U.Margin(sync,0,4,0,8));
+        var summary=U.T("",12,U.Gold);
+        Action showScope=()=>{
+            if(!direction)return;
+            int covered=members.Count(t=>drafts.Any(b=>b.Topics.Contains(t.Id)));
+            bool all=sync.IsChecked==true;
+            summary.Text="逐本覆盖 "+covered+" / "+members.Length+" 项。"+(all?
+                "确认学完整个方向才勾选。只学书中内容时请取消勾选。":"当前仅同步逐本已学内容。");
+            summary.Foreground=U.B(all&&covered<members.Length?U.Gold:U.Muted);
+        };
+        if(direction){
+            d.Fields.Children.Add(U.Margin(U.Col(sync,U.Margin(summary,0,4,0,0)),0,4,0,8));
+            sync.Checked+=(s,e)=>showScope();sync.Unchecked+=(s,e)=>showScope();
+        }
         var note=U.Memo(plan.Plan,48);
         d.Fields.Children.Add(U.Margin(U.End(note,U.Margin(U.T("学习计划（可选）",12,U.Muted),8,0,0,0)),0,3,0,12));
         AutomationProperties.SetName(note,"学习计划");
         d.Fields.Children.Add(U.End(U.Search(query,"搜索书名、作者或教材主题"),U.Margin(source,10,0,0,0)));
         d.Fields.Children.Add(U.Margin(choices,0,8,0,3));
         refresh=()=>{
-            selection.Children.Clear();count.Text="我的书单    /    "+drafts.Count+" 本";
+            showScope();selection.Children.Clear();count.Text="我的书单    /    "+drafts.Count+" 本";
             if(drafts.Count==0)selection.Children.Add(U.Card(U.T("从下方选书，或添加自定义书籍。每本书可单独调整覆盖范围和阅读进度。",13,U.Soft),13,U.Field));
             foreach(var book in drafts){
                 bool saved=originals.ContainsKey(book.Id);
@@ -143,18 +156,27 @@ internal partial class MainWindow {
                         selected.Contains(book.Id),()=>add(book.CopyForEdit()));
                 }
             }else{
+                var matched=key.Length==0?null:M.Groups.FirstOrDefault(g=>g.Root!=null&&g.Matches(key));
                 var list=(source.SelectedIndex==0?options:ReadingList.Books.Where(b=>b.Id!="dsmit"&&b.Coverage(M).Count>0))
-                    .Where(b=>b.SearchText.IndexOf(key,StringComparison.OrdinalIgnoreCase)>=0).ToList();
+                    .Where(b=>b.SearchText.IndexOf(key,StringComparison.OrdinalIgnoreCase)>=0||
+                        matched!=null&&matched.Guides.Contains(b.Id))
+                    .OrderBy(b=>matched==null?0:matched.GuideRank(b.Id)).ToList();
                 total=list.Count;
                 foreach(var b in list.Skip(offset*8).Take(8)){
                     var saved=b.Record(M);
-                    string info=b.Subject+"   ·   "+b.Authors+(saved==null?"":"   ·   已有记录 "+Model.Percent(saved.Progress));
+                    string info=(direction&&b.Focus!=""?b.Focus+"   ·   ":b.Subject+"   ·   ")+b.Authors+
+                        (saved==null?"":"   ·   已有记录 "+Model.Percent(saved.Progress));
+                    if(direction&&group.Guides.Contains(b.Id))
+                        info+="\n"+b.Source+"   ·   覆盖 "+members.Count(t=>b.TopicIds.Contains(t.Id))+" 项";
                     show(b.Title,info,drafts.Any(x=>x.TextbookId==b.Id),()=>add(prepare(b)));
                 }
             }
             foreach(var row in results)choices.Children.Add(row);
             if(total==0)choices.Children.Add(U.Margin(U.T("未找到匹配书籍。可切换到全部教材，或添加自定义书籍。",13,U.Muted),0,12,0,0));
-            if(total>8)choices.Children.Add(Pager(total,offset,8,n=>{offset=n;draw();query.BringIntoView();}));
+            if(total>8){
+                choices.Children.Insert(0,U.Margin(U.End(U.T("共 "+total+" 本",12,U.Muted),
+                    Pager(total,offset,8,n=>{offset=n;draw();query.BringIntoView();})),0,-5,0,0));
+            }
         };
         query.TextChanged+=(s,e)=>{offset=0;draw();};
         source.SelectionChanged+=(s,e)=>{offset=0;draw();};refresh();draw();

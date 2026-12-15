@@ -56,7 +56,8 @@ internal partial class MainWindow {
         var bread=U.Wrap(U.Flat("学科全景",()=>MapTo(null,null,null),U.Aqua));
         if(mapArea!=null)bread.Children.Add(U.Flat("›  "+mapArea,()=>MapTo(mapArea,null,null),U.Aqua));
         if(mapBranch!=null)bread.Children.Add(U.Flat("›  "+mapBranch,()=>MapTo(mapArea,mapBranch,null),U.Aqua));
-        var group=M.Groups.FirstOrDefault(g=>g.Name==mapBranch&&g.Area==mapArea);
+        var group=M.Groups.FirstOrDefault(g=>g.Area==mapArea&&(g.Name==mapBranch||
+            g.Root!=null&&(g.Root.Branch==mapBranch||mapBranch==null&&g.Name==mapArea)));
         if(group!=null)bread.Children.Add(U.Margin(U.Flat("查看方向",()=>GroupDialog(group),U.Mint),12,0,0,0));
         body.Children.Add(U.Margin(bread,0,8,0,6));
         var viewport=GraphViewport(218);currentMap=viewport;

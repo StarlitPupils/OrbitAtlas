@@ -80,6 +80,23 @@ join|reference|数据库理论专著|https://sigmod.org/publications/dblp/db/boo
 uq|reference|Springer|https://link.springer.com/book/10.1007/978-3-319-23395-6
 sipser|course|卡内基梅隆大学 CMU 15-453 · 第 3 版|https://www.cs.cmu.edu/~lblum/flac/Handouts_pdf/0_15-453_14%20Syllabus.pdf#page=1
 cc|course|苏黎世联邦理工学院 ETH Zürich · 计算理论书目|https://textbooks.inf.ethz.ch/lectures/3rd-semester/9/
+zjuprob|reference|高等教育出版社 · 浙大版第 5 版 · ISBN 9787040516609|https://xuanshu.hep.com.cn/front/book/findBookDetails?bookId=5c9a64e9f18f967ee7f3805c
+degroot|course|麻省理工学院 MIT 14.30 · 往期推荐教材 · 第 3 版|https://ocw.mit.edu/courses/14-30-introduction-to-statistical-method-in-economics-spring-2006/pages/readings/
+stat110|course|哈佛大学 Harvard Stat 110 · 第 2 版 · 提供在线阅读入口|https://stat110.hsites.harvard.edu/
+allstats|course|卡内基梅隆大学 CMU 36-705 · 往期主教材|https://stat.cmu.edu/~larry/%3Dstat705/syllabus.pdf#page=1
+statinf|course|卡内基梅隆大学 CMU 36-700 · 往期课程书目 · 第 2 版|https://www.stat.cmu.edu/~vventura/class/f19-700/syllabus.pdf#page=1
+mc|reference|Springer · 蒙特卡洛统计方法|https://link.springer.com/book/10.1007/978-1-4757-4145-2
+large|reference|Springer · 大偏差理论|https://link.springer.com/book/10.1007/978-3-642-03311-7
+sde|reference|Springer · 随机微分方程|https://link.springer.com/book/10.1007/978-3-662-03620-4
+spde|reference|Cambridge University Press · 无穷维随机方程|https://www.cambridge.org/core/books/stochastic-equations-in-infinite-dimensions/6218FF6506BE364F82E3CF534FAC2FC5
+rough|reference|Springer · 粗糙路径理论|https://link.springer.com/book/10.1007/978-3-030-41556-3
+design|reference|Wiley · 第 10 版|https://www.wiley.com/en-us/shop/general-introductory-industrial-engineering/design-and-analysis-of-experiments-10th-edition-p-9781119492443R150
+multiStat|reference|Pearson · 第 6 版|https://www.pearson.com/en-gb/subject-catalog/p/Johnson-Applied-Multivariate-Statistical-Analysis-Pearson-New-International-Edition-6th-Edition/P200000004556?view=educator
+high|reference|Cambridge University Press · 出版社目录|https://assets.cambridge.org/97811084/98029/toc/9781108498029_toc.pdf#page=1
+nonpar|reference|Springer · 非参数统计|https://link.springer.com/book/10.1007/0-387-30623-4
+times|reference|Springer · 时间序列分析|https://link.springer.com/book/10.1007/978-3-031-70584-7
+spatial|reference|Wiley · 空间统计|https://onlinelibrary.wiley.com/doi/book/10.1002/9781119115151
+extreme|reference|Springer · 极值统计建模|https://link.springer.com/book/10.1007/978-1-4471-3675-0
 durrett|course|牛津大学 Oxford Part B · 第 2 版|https://www.maths.ox.ac.uk/system/files/attachments/Part%20B%20Mathematics%20and%20Philosophy%20Synopses%202024-25_0.pdf#page=28
 bayes|course|牛津大学 Oxford · 贝叶斯方法预读 · 第 3 版|https://www.demography.ox.ac.uk/bayesian-methods-demography-and-beyond-primer
 func|course|牛津大学 Oxford Part C · 阅读书目|https://www.maths.ox.ac.uk/system/files/attachments/Part%20C%202024-25%20Synopses.pdf#page=45

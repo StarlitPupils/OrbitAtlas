@@ -165,7 +165,7 @@ public partial class Model {
         if(!data.Custom)Topics.AddRange(ReadTopics(data.IsPhysics?"physics":data.IsMath?"mathematics":"curriculum"));
         // Unscoped measurements in older files covered only the catalog available then.
         foreach(var measurement in data.Measures.Where(v=>v.Topics.Count==0))
-            measurement.Topics=Topics.Concat(data.Extra).Where(t=>t.Area==measurement.Area).Select(t=>t.Id).Distinct().ToList();
+            measurement.Topics=Topics.Concat(data.Extra).Where(t=>t.Area==measurement.Area&&(!data.IsMath||t.Id!=ProbabilityDirectionId)).Select(t=>t.Id).Distinct().ToList();
         if(!data.Custom&&data.Curriculum==CurriculumKind.Computing)Topics.AddRange(ReadTopics("research"));
         Topics.AddRange(data.Extra);
         if(!data.Custom){

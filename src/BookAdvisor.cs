@@ -130,7 +130,7 @@ internal static class BookAdvisor {
     public static List<Topic> Suggest(Model model,string title){
         string text=Normalize(title);var ids=new List<string>();if(text.Length<2)return new List<Topic>();
         foreach(var group in model.Groups.Where(g=>g.Root!=null))
-            if(text==Normalize(group.Name)||text==Normalize(group.Aliases))return new List<Topic>{group.Root};
+            if(text==Normalize(group.Name)||group.Aliases.Any(a=>text==Normalize(a)))return new List<Topic>{group.Root};
         foreach(var t in model.Topics){if(t.Scope!=null)continue;string key=Normalize(t.Name);if(key.Length>=2&&text.Contains(key))ids.Add(t.Id);}
         if(!model.Data.Custom){
             string prefix=model.Data.IsPhysics?"p_":model.Data.IsMath?"m_":"";

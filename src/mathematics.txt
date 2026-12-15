@@ -250,6 +250,8 @@ m_knotpoly|纽结多项式与辫群|4|m_knots,m_poly|用绞链关系计算两个
 m_threemanifold|三维流形与几何分解|5|m_cover,m_surfacetop,m_hyperbolic|对一个粘合构造写出基本群表示并辨认边界环面。|m_geomgroup|博士
 m_morse|莫尔斯理论与柄分解|5|m_manifold,m_simplicial,m_phase|分析环面高度函数的临界点，用指标检验莫尔斯不等式。|m_geodesic|博士
 m_floer|弗洛尔理论中的链级比较|5|m_morse,m_symplectic,m_research|在已知可计算模型中复核生成元与微分，检查取向约定改变对结果的影响。||博士后研究
+# 概率与统计|概率与统计总览
+m_probstat|概率与统计|2|m_set,m_functions|从一次抽样出发定义事件、随机变量与总体参数。用模拟比较估计量的偏差和区间覆盖率，解释抽样方式对推断的影响。|m_count,m_integral,m_events,m_sample|本科
 # 概率与统计|概率论基础
 m_events|随机试验、样本空间与事件|1||列举两次投掷的样本空间，比较互斥与独立事件。|m_count|本科
 m_conditional|条件概率与贝叶斯公式|2|m_events,m_functions|用全概率公式求后验概率，并评估先验变化的影响。|m_set|本科

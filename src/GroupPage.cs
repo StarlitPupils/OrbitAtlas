@@ -38,13 +38,16 @@ internal partial class MainWindow {
     }
     void GroupDialog(StudyGroup group){
         var members=group.Members;var root=group.Root;
-        var d=new FormWindow(this,group.Name,M.Data.Name+"   /   "+group.Area+"   /   学习方向",820,815,"关闭");
+        var caption=M.Data.Name+"   /   "+(group.Name==group.Area?"":group.Area+"   /   ")+"学习方向";
+        var d=new FormWindow(this,group.Name,caption,820,group.Sections.Length>4?827:815,"关闭");
         int done=members.Count(M.Done);
         var status=U.Col(U.T("已学知识点",12,U.Soft),U.Margin(U.Number(done+" / "+members.Length,26,U.Mint),0,2,0,4),
             U.Bar((double)done/members.Length,U.Mint,5));status.Width=135;
         var note=root==null?"保存前可调整范围。完成专题后，选中的知识点会一起更新。":
                 "完成整方向后会同步下方全部 "+members.Length+" 项。只学了部分内容，可以进入对应分组单独记录。";
-        var title=U.Col(U.T(root==null?"本组学习范围":"整方向学习",16,U.Ink,true),U.Margin(U.T(note,12,U.Soft),0,5,0,0));
+        bool completed=root!=null&&M.LocalDone(root);
+        if(completed)note="下方 "+members.Length+" 项均已学习。方向同步按阅读计入评估，个人自测记录独立保留。";
+        var title=U.Col(U.T(root==null?"本组学习范围":completed?"整方向已学":"整方向学习",16,U.Ink,true),U.Margin(U.T(note,12,U.Soft),0,5,0,0));
         if(root!=null)title.Children.Add(U.Margin(U.T("必要先修    "+U.Join(root.Needs.Select(id=>M.Index[id].Name+(M.Graph.Continuous.Contains(id)?" ✓":M.Done(M.Index[id])?"（前序有缺口）":""))),12,U.Aqua),0,7,0,0));
         var ids=new HashSet<string>(root==null?members.Select(t=>t.Id):new[]{root.Id});
         var record=M.Data.Entries.FirstOrDefault(e=>!e.IsTextbook&&e.Kind=="专题"&&ids.SetEquals(e.Topics));
@@ -59,6 +62,14 @@ internal partial class MainWindow {
         if(root!=null)actions.Children.Add(U.Margin(U.Flat("定位到思维导图",()=>{d.DialogResult=true;FocusTopic(root);},U.Aqua),9,0,0,0));
         var lead=U.Col(U.End(title,U.Margin(status,24,0,0,0)),U.Margin(actions,0,13,0,0));
         d.Fields.Children.Add(U.Card(lead,16,"#102D40","#286075"));
+        if(group.Sections.Length>4){
+            DirectionDirectory(d,group);
+            d.ShowDialog();
+            return;
+        }
+        var parent=members[0].Parent;
+        if(root==null&&parent!=null&&members.All(t=>t.Parent==parent))
+            d.Extra.Children.Add(U.Flat("← 返回"+parent.Name,()=>{d.DialogResult=true;GroupDialog(parent);},U.Aqua));
         var readings=U.Col();
         if(group.Sections.Length>0){
             var grid=new UniformGrid{Columns=2,Margin=new Thickness(-5,0,-5,0)};
@@ -110,6 +121,58 @@ internal partial class MainWindow {
             }
         }
         d.ShowDialog();
+    }
+    // A large field needs a visible reading list without scrolling past every topic.
+    void DirectionDirectory(FormWindow d,StudyGroup group){
+        var guides=ReadingList.GuidesFor(M,group.Root);
+        var filter=U.Select(new[]{"全部子方向"}.Concat(group.Sections.Select(p=>p.Name)));
+        var count=U.T("",15,U.Ink,true);
+        var list=U.Col();
+        Action display=()=>{
+            list.Children.Clear();
+            var section=filter.SelectedIndex>0?group.Sections[filter.SelectedIndex-1]:group;
+            var ids=new HashSet<string>(section.Members.Select(t=>t.Id));
+            foreach(var item in guides){
+                int overlap=item.TopicIds.Count(ids.Contains);
+                if(overlap==0)continue;
+                var book=item;
+                var name=U.Col(U.T(book.Title,14,U.Ink,true),U.Margin(U.T(book.Authors,12,U.Soft),0,3,0,3),
+                    U.T(book.Source,11,U.Muted));
+                var view=U.Button("教材详情",()=>{d.DialogResult=true;TextbookDetails(book,group.Root);});
+                var detail=U.Col(U.T((section==group?"覆盖 ":"本组 ")+overlap+" 项",12,U.Aqua),U.Margin(view,0,4,0,0));
+                var label=U.Col(U.Pill(book.Focus),U.Margin(U.T(Difficulty(book.Level),11,U.Muted),1,5,0,0));
+                var row=new DockPanel();
+                row.Children.Add(U.Margin(label,0,2,14,0));
+                row.Children.Add(U.End(name,U.Margin(detail,9,0,0,0)));
+                list.Children.Add(U.Margin(U.Card(row,12),0,7,0,0));
+            }
+            count.Text="推荐书籍   "+list.Children.Count+" 本";
+        };
+        filter.SelectionChanged+=(s,e)=>display();display();
+        var grid=new UniformGrid{Columns=2,Margin=new Thickness(-4,0,-4,0)};
+        grid.SizeChanged+=(s,e)=>grid.Columns=e.NewSize.Width<590?1:2;
+        foreach(var section in group.Sections){
+            var part=section;int total=part.Members.Length,done=part.Members.Count(M.Done);
+            var label=U.End(U.T(part.Name,13,U.Ink,true),
+                U.Row(U.Number(done+" / "+total,13,done==total?U.Mint:U.Soft),U.Margin(U.Icon("\uE76C",11,U.Muted),10,0,0,0)));
+            var content=U.Col(label,U.Margin(U.Bar((double)done/total,U.Mint,4),0,8,0,0));
+            var item=U.FlatContent(part.Name,()=>{d.DialogResult=true;GroupDialog(part);},content);
+            item.HorizontalContentAlignment=HorizontalAlignment.Stretch;
+            grid.Children.Add(U.Margin(U.Card(item,4),4,4,4,4));
+        }
+        if(group.Sections.Length%2==1){
+            var jump=U.Button("查看全部 "+guides.Count+" 本教材  ↓",()=>{
+                filter.SelectedIndex=0;
+                d.ScrollTo(filter);
+            });
+            jump.Content=U.T("查看全部 "+guides.Count+" 本教材  ↓",13,U.Aqua,true);
+            grid.Children.Add(U.Margin(jump,4,4,4,4));
+        }
+        d.Fields.Children.Add(U.Margin(U.End(U.T("子方向   "+group.Sections.Length+" 组",15,U.Ink,true),
+            U.T("点击分组查看知识点",12,U.Muted)),0,14,0,4));
+        d.Fields.Children.Add(grid);
+        d.Fields.Children.Add(U.Margin(U.End(count,filter),0,12,0,0));
+        d.Fields.Children.Add(list);
     }
     FrameworkElement GroupLink(StudyGroup group,Action close=null){
         var count=group.Members.Count(M.Done);

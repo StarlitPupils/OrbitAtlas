@@ -99,6 +99,43 @@ static class DesktopRegression {
         Call("GoBack");await Idle();
         Console.WriteLine("PASS subject art, enlarged views, rendered frames, motion preference and scene lifetime.");
     }
+    static async Task CheckProbabilityDirectory(){
+        Click("打开数学模块");Call("Navigate","未学习");await Idle();
+        var model=(Model)window.GetType().GetProperty("M",Flags).GetValue(window,null);
+        var root=model.Index["m_probstat"];
+        var guides=ReadingList.GuidesFor(model,root);
+        var advisor=typeof(Model).Assembly.GetType("Orbit.BookAdvisor").GetMethod("Suggest",Flags);
+        foreach(string key in new[]{"概率与统计","概率统计","概率论与数理统计","PROBABILITY AND STATISTICS","Probability & Statistics"}){
+            Body<TextBox>().Single().Text=key;await Idle();
+            var topics=(IEnumerable<Topic>)advisor.Invoke(null,new object[]{model,key});
+            Check(topics.Single()==root&&Button("查看方向").IsEnabled,"Find probability by "+key);
+        }
+        InDialog("概率与统计  ↗",(d,press)=>{
+            Func<int> count=()=>Find<Button>(d).Count(b=>AutomationProperties.GetName(b)=="教材详情");
+            Check(count()==guides.Count,"Every probability guide is visible");
+            var sections=Find<ComboBox>(d).Single();
+            Check(sections.Items.Count==8,"Seven section filters and all");
+            for(int i=1;i<sections.Items.Count;i++){
+                sections.SelectedIndex=i;d.UpdateLayout();
+                var branch=model.Subtopics(root).Where(t=>t.Branch==(string)sections.SelectedItem).ToList();
+                Check(branch.Count==6&&count()==guides.Count(b=>branch.Any(t=>b.TopicIds.Contains(t.Id))),"Book filter for "+sections.SelectedItem);
+            }
+            press("查看全部 24 本教材  ↓");
+            Check(count()==guides.Count,"Restore full reading list");
+            press("关闭");
+        });
+        InDialog("教材库",(d,press)=>{
+            var input=Find<TextBox>(d).First();
+            foreach(string term in new[]{"概率与统计","Probability & Statistics","概率论与数理统计"}){
+                input.Text=term;d.UpdateLayout();
+                Check(Find<TextBlock>(d).Any(t=>t.Text.StartsWith("24 本")),"Catalog count for "+term);
+                Check(Find<TextBlock>(d).Any(t=>t.Text==guides.First().Title),"Show the primer on the first page");
+            }
+            press("关闭");
+        });
+        Call("GoBack");await Idle();Call("GoBack");await Idle();
+        Console.WriteLine("PASS Chinese and English probability lookup, section filters and catalog agreement.");
+    }
     static async Task CheckPlanRecommendations(){
         Call("Navigate","未学习");await Idle();
         var model=(Model)window.GetType().GetProperty("M",Flags).GetValue(window,null);
@@ -356,7 +393,7 @@ static class DesktopRegression {
             window=(Window)Activator.CreateInstance(assembly.GetType("Orbit.MainWindow"),Flags,null,new object[]{folder,false},null);
             window.Opacity=0;window.ShowActivated=false;window.ShowInTaskbar=false;
             app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(async ()=>{
-                try{await CheckSubjectScenes();await CheckPlanRecommendations();await CheckPages();await CheckSaves(file);await CheckReadingPlan(file);await CheckDesktopSession();app.Shutdown(0);}
+                try{await CheckSubjectScenes();await CheckProbabilityDirectory();await CheckPlanRecommendations();await CheckPages();await CheckSaves(file);await CheckReadingPlan(file);await CheckDesktopSession();app.Shutdown(0);}
                 catch(Exception error){Console.Error.WriteLine(error);app.Shutdown(1);}
             }));
             return app.Run(window);

@@ -34,7 +34,8 @@ internal partial class MainWindow {
         var book=ReadingList.Find(e.TextbookId);
         var text=e.Title+" "+e.Category+" "+e.Plan+" "+e.Note+" "+(book==null?"":book.SearchText);
         return text.IndexOf(key,StringComparison.OrdinalIgnoreCase)>=0||
-            e.Topics.Any(id=>M.Index[id].Name.IndexOf(key,StringComparison.OrdinalIgnoreCase)>=0)||
+            e.Topics.Any(id=>M.Index[id].Name.IndexOf(key,StringComparison.OrdinalIgnoreCase)>=0||
+                M.Index[id].Scope!=null&&M.Index[id].Scope.Matches(key)||M.Index[id].Parent!=null&&M.Index[id].Parent.Matches(key))||
             e.IsReadingPlan&&M.BooksFor(e).Any(b=>MatchesRecord(b,key));
     }
     void LibraryPage(int state){
@@ -45,7 +46,8 @@ internal partial class MainWindow {
         if(state==0){
             var jump=U.Flat("跳至下一步推荐  ↓",()=>recommendations.BringIntoView(),U.Aqua);
             body.Children.Add(U.Margin(U.End(U.Wrap(Switch("我的计划  "+list.Count,!poolMode,()=>{poolMode=false;Render();}),
-                Switch("待学知识点  "+M.Topics.Count(t=>!M.Done(t)&&!M.Active(t)),poolMode,()=>{poolMode=true;Render();}),U.Flat("按方向学习",BrowseGroups,U.Aqua)),jump),0,0,0,15));
+                Switch("待学知识点  "+M.Topics.Count(t=>!M.Done(t)&&!M.Active(t)),poolMode,()=>{poolMode=true;Render();}),U.Flat("按方向学习",BrowseGroups,U.Aqua),
+                M.Data.IsMath?U.Flat("概率与统计  ↗",()=>GroupDialog(M.Index[Model.ProbabilityDirectionId].Scope),U.Mint):null),jump),0,0,0,15));
             if(poolMode){TopicPool();AddPlanRecommendations(recommendations);return;}
             int ready=list.Count(e=>e.Topics.Count>0&&e.Topics.All(id=>M.Index[id].Needs.All(M.Graph.Continuous.Contains)));
             body.Children.Add(Stats(new[]{"待学记录",list.Count.ToString(),U.Gold},new[]{"先修已就绪",ready.ToString(),U.Mint},
@@ -75,6 +77,8 @@ internal partial class MainWindow {
                 case "进度从高到低":visible=matches.OrderByDescending(b=>b.Progress).ThenBy(b=>b.Title).ToList();break;
                 default:visible=matches.OrderBy(b=>b.Level==0).ThenBy(b=>libraryOrder=="难度从高到低"?-b.Level:b.Level).ThenBy(b=>b.Title).ToList();break;
             }
+            if(key.Length>0)visible=visible.OrderByDescending(b=>b.Topics.Any(id=>
+                M.Index[id].Scope!=null&&M.Index[id].Scope.Exact(key))).ToList();
             shelfPage=Math.Min(shelfPage,Math.Max(0,(visible.Count-1)/16));
             counter.Text="共 "+visible.Count+" 条记录";rows.Children.Clear();
             if(state==0&&key.Length>0){

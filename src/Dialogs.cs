@@ -33,6 +33,10 @@ internal sealed class TopicList:ListBox {
 }
 internal class FormWindow:Window {
     public readonly StackPanel Fields=new StackPanel();
+    readonly ScrollViewer scroll;
+    public void ScrollTo(FrameworkElement field){
+        scroll.ScrollToVerticalOffset(field.TranslatePoint(new Point(),Fields).Y-10);
+    }
     public readonly StackPanel Extra=new StackPanel{Orientation=Orientation.Horizontal};
     public readonly TextBlock Error=U.T("",12,U.Gold);
     public readonly Button Accept;
@@ -53,7 +57,7 @@ internal class FormWindow:Window {
         var actions=U.Row(U.Margin(cancel,0,0,8,0),Accept);
         var foot=U.Col(U.Line(),U.Margin(Error,20,4,20,0),U.Margin(U.End(Extra,actions),20,6,20,12));
         DockPanel.SetDock(foot,Dock.Bottom);layout.Children.Add(foot);
-        var scroll=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=U.Margin(Fields,23,1,23,8)};
+        scroll=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=U.Margin(Fields,23,1,23,8)};
         layout.Children.Add(scroll);Content=layout;
     }
     public bool Fail(string text){Error.Text=text;return false;}
