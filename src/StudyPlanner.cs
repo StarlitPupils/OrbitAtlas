@@ -152,7 +152,7 @@ public sealed class StudyPlanner {
             var focus=model.Index[FocusId];
             int steps;
             if(focusPath.TryGetValue(t.Id,out steps))d.Affinity=1.0/(1+.10*steps);
-            else if(focus.Helpful.Contains(t.Id)||focus.Scope!=null&&focus.Scope==t.Parent)d.Affinity=.7;
+            else if(focus.Helpful.Contains(t.Id)||focus.Scope!=null&&t.Parents.Contains(focus.Scope))d.Affinity=.7;
             else if(t.Area==focus.Area)d.Affinity=t.Branch==focus.Branch?.45:.18;
             d.PlanFit=Gated(.76*raw+24*d.Affinity,d);
         }
@@ -171,7 +171,7 @@ public sealed class StudyPlanner {
             // Include a concrete, ready starting point when the goal is a
             // broad direction. Its eligibility still uses its own prerequisites.
             if(focus.Target.Scope!=null&&result.Count<limit){
-                var child=pool.FirstOrDefault(d=>d.Ready&&d.Target.Parent==focus.Target.Scope&&!result.Contains(d));
+                var child=pool.FirstOrDefault(d=>d.Ready&&d.Target.Parents.Contains(focus.Target.Scope)&&!result.Contains(d));
                 if(child!=null)result.Add(child);
             }
         }

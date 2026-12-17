@@ -44,8 +44,8 @@ internal partial class MainWindow {
             var direction=M.Groups.FirstOrDefault(g=>g.Root!=null&&g.Exact(term));
             var filtered=items.Where(r=>(origin.SelectedIndex==0||r.Book.Course==(origin.SelectedIndex==1))&&
                 (area.SelectedIndex==0||r.Topics.Any(t=>t.Area==Choice(area)))&&
-                (r.Book.SearchText.IndexOf(term,StringComparison.OrdinalIgnoreCase)>=0||
-                r.Topics.Any(t=>Match(t,term))))
+                (direction!=null?direction.Guides.Contains(r.Book.Id):
+                r.Book.SearchText.IndexOf(term,StringComparison.OrdinalIgnoreCase)>=0||r.Topics.Any(t=>Match(t,term))))
                 .OrderByDescending(r=>term.Length>0&&r.Book.Title.Equals(term,StringComparison.OrdinalIgnoreCase))
                 .ThenBy(r=>direction==null?0:direction.GuideRank(r.Book.Id))
                 .ThenByDescending(r=>term.Length>0&&r.Book.Subject==term)
@@ -76,6 +76,9 @@ internal partial class MainWindow {
         var src=U.Flat((book.Source??"在 WorldCat 检索书目")+"   ↗",()=>OpenPath(book.Link),U.Aqua);
         src.HorizontalAlignment=HorizontalAlignment.Left;header.Children.Add(U.Margin(src,-7,6,0,0));
         d.Fields.Children.Add(U.Card(header,16,"#0E293A","#24536B"));
+        if(book.Id=="androidmaster")
+            d.Fields.Children.Add(U.Margin(U.Flat("配套阅读  ·  Android 官方离线同步指南  ↗",
+                ()=>OpenPath(AndroidOfflineGuide),U.Aqua),0,6,0,0));
         var topics=book.DefaultCoverage(M);
         var scope=entry==null?topics:entry.Topics.Where(M.Index.ContainsKey).Select(id=>M.Index[id]).ToList();
         var direction=M.Groups.FirstOrDefault(g=>g.Root!=null&&g.ConfirmBookScope&&g.Guides.Contains(book.Id));

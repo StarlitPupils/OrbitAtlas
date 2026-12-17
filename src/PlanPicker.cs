@@ -20,8 +20,8 @@ internal partial class MainWindow {
     }
     void NewPlan(){
         var d=new FormWindow(this,"选择学习目标","先选方向或知识点，再选择推荐书籍或添加自己的书。",690,640,"关闭");
-        var example=M.Groups.FirstOrDefault(g=>g.Root!=null);
-        var q=U.Input();d.Fields.Children.Add(U.Search(q,"搜索方向或知识点"+(example==null?"":"，例如"+example.Name)));
+        var examples=M.Groups.Where(g=>g.Root!=null).Select(g=>g.Name).ToList();
+        var q=U.Input();d.Fields.Children.Add(U.Search(q,"搜索方向或知识点"+(examples.Count==0?"":"，例如"+U.Join(examples))));
         var options=new TopicList(Math.Max(170,Math.Min(420,SystemParameters.WorkArea.Height-310)),t=>{
             var name=U.Col(U.T(t.Name,14,U.Ink,true),U.T(t.Area+"  /  "+t.Branch+"   ·   "+M.Status(t),12,U.Muted));
             var btn=U.FlatContent("选书 "+t.Name,()=>{d.DialogResult=true;PickReadingPlan(t);},
@@ -57,6 +57,13 @@ internal partial class MainWindow {
         var originals=available.ToDictionary(b=>b.Id);
         var options=(target!=null?ReadingList.GuidesFor(M,target):members.SelectMany(t=>ReadingList.For(M,t)).Distinct().ToList())
             .Where(b=>b.Id!="dsmit").ToList();
+        // A shared topic can have other textbooks in its other discipline.
+        // Keep a section's defaults in the context of the selected direction.
+        if(!direction&&group!=null){
+            var parent=StudyGroup.CommonDirection(members);
+            if(parent!=null&&members.Any(t=>t.Parents.Count>1))
+                options=options.Where(b=>parent.Guides.Contains(b.Id)).OrderBy(b=>parent.GuideRank(b.Id)).ToList();
+        }
         Func<Textbook,Entry> prepare=b=>{
             var saved=b.Record(M);
             if(saved!=null)return saved.CopyForEdit();

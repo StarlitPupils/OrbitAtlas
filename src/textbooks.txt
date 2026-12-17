@@ -58,7 +58,18 @@ empse|4|软件工程实证研究|Experimentation in Software Engineering|Claes W
 modelcheck|4|模型检验原理|Principles of Model Checking|Christel Baier, Joost-Pieter Katoen|formal,modelcheck,temporal,probcheck
 analysis|4|程序分析|Principles of Program Analysis|Flemming Nielson, Hanne R. Nielson, Chris Hankin|analysis,formal
 web|2|Web 开发|Learning Web Design|Jennifer Niederst Robbins|web
-mobile|2|移动开发|Android Programming: The Big Nerd Ranch Guide|Bryan Sills et al.|mobile
+androidcn|2|Android · Kotlin 与 Compose|Android应用程序开发（第5版）|王向辉、吴艳霞、史长亭、冯光升|app_start,app_kotlin,app_compose,app_state,app_android,app_lifecycle,app_local,appdev|中文入门
+mobile|2|移动开发 · Android|Android Programming: The Big Nerd Ranch Guide|Bryan Sills, Brian Gardner, Kristin Marsicano, Chris Stewart|app_start,app_lifecycle,mobile,app_test,app_android,app_views,app_room,app_nav,app_camera,app_adapt,app_http,app_cache,app_work,appdev|项目实践
+androidhead|2|Android · Kotlin 入门|Head First Android Development (3rd ed.)|Dawn Griffiths, David Griffiths|app_start,app_android,app_lifecycle,app_views,app_nav,app_arch,app_room,app_compose,appdev|图解入门
+kotlinlang|3|Android · Kotlin|Kotlin in Action (2nd ed.)|Sebastian Aigner, Roman Elizarov, Svetlana Isakova, Dmitry Jemerov|app_kotlin,app_coroutines|语言与并发
+composeui|3|Android · 声明式界面|Android UI Development with Jetpack Compose (2nd ed.)|Thomas Künneth|app_compose,app_state,app_arch,app_adapt,app_uitest|界面开发
+androidkt|3|Android · Kotlin 与 Jetpack|How to Build Android Applications with Kotlin (3rd ed.)|Alex Forrester, Eran Boudjnah, Alexandru Dumbravan, Jomar Tigcal|app_start,app_android,app_lifecycle,app_nav,app_compose,app_perm,app_location,app_http,app_coroutines,app_arch,app_repo,app_room,app_test,app_uitest,app_gradle,app_release,appdev|工程实践
+androidmaster|3|Android · 应用架构|Mastering Kotlin for Android 14|Harun Wangereka|app_kotlin,app_compose,app_arch,app_repo,app_coroutines,app_http,app_local,app_room,app_work,app_offline,app_perm,app_test,app_uitest,app_release|数据与架构
+androidjava|2|Android · Java|Android移动应用开发（微课视频版）|李波 主编|app_start,app_android,app_lifecycle,app_views,app_local|Java 路线
+proandroid|3|Android · 设备与平台|Pro Android with Kotlin (2nd ed.)|Peter Späth|app_android,app_lifecycle,app_views,app_local,app_perm,app_private,app_location,app_camera|设备与权限
+apipatterns|3|联网应用 · 接口设计|API Design Patterns|JJ Geewax|d_rpc|重试与幂等
+apptesting|3|移动应用测试|Hands-On Mobile App Testing|Daniel Knott|app_uitest,app_adapt|测试策略
+appperf|4|Android 性能优化|High Performance Android Apps|Doug Sillars|app_perf,app_cache|性能与能耗
 is|2|管理信息系统|Management Information Systems: Managing the Digital Firm|Kenneth C. Laudon, Jane P. Laudon|is,enterprise,decision,itgov,ecommerce
 db|2|数据库系统概念|Database System Concepts|Abraham Silberschatz, Henry F. Korth, S. Sudarshan|sql,schema,index,txn,nosql,ddb,joinopt,columnstore
 etl|3|数据工程|Fundamentals of Data Engineering|Joe Reis, Matt Housley|etl,warehouse,stream,lineage,metadata

@@ -1,20 +1,20 @@
 # OrbitAtlas
 
-[中文版](README.md) · [Windows installer](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.7/OrbitAtlas-v1.3.7-Setup.exe) · [Portable edition and checksums](https://github.com/StarlitPupils/OrbitAtlas/releases/latest) · [v1.3.7 release notes](releases/v1.3.7.md)
+[中文版](README.md) · [Windows installer](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.8/OrbitAtlas-v1.3.8-Setup.exe) · [Portable edition and checksums](https://github.com/StarlitPupils/OrbitAtlas/releases/latest) · [v1.3.8 release notes](releases/v1.3.8.md)
 
 OrbitAtlas is a Windows study planner with a Chinese interface. Track reading and practice, find missing prerequisites, and use skill charts to decide what to study next. **Cross-subject progress works offline. Your study records stay on your computer.**
 
-The three built-in subjects cover 1,040 offline topics in 177 branches. Each has completed, planned and active shelves, a roadmap, an assessment view and a topic catalog. You can also create subjects of your own.
+The three built-in subjects cover 1,068 offline topics in 185 branches. Each has completed, planned and active shelves, a roadmap, an assessment view and a topic catalog. You can also create subjects of your own.
 
 | Subject | Dimensions | Branches | Offline topics | Undergraduate | Master's | Doctoral | Postdoctoral |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Computer Science and Artificial Intelligence | 8 | 55 | 313 | 129 | 128 | 40 | 16 |
+| Computer Science and Artificial Intelligence | 8 | 63 | 341 | 155 | 130 | 40 | 16 |
 | Mathematics | 8 | 58 | 343 | 119 | 146 | 50 | 28 |
 | Physics | 8 | 64 | 384 | 132 | 131 | 93 | 28 |
 
 ![The three built-in subjects with sample records](subjects.png)
 
-**New in v1.3.7**　Open 数学 → 未学习 → 概率与统计 ↗ for 7 branches, 42 topics and 24 books. [See the starter books and sync rules](#start-with-probability-and-statistics). To update from v1.3.6, open 设置 → 检查新版本.
+**New in v1.3.8**　Open 计算机科学与人工智能 → 未学习 → 移动应用开发 ↗ for 7 Android sections, 28 topics and 12 books. [See the learning sequence and sync rules](#start-with-android-development). To update from v1.3.7, open 设置 → 检查新版本.
 
 **Subject illustrations**　Click a scene in the template library or a subject header to enlarge it. Press Esc or select 返回 to return to your work.
 
@@ -26,7 +26,7 @@ The three built-in subjects cover 1,040 offline topics in 177 branches. Each has
 
 OrbitAtlas requires Windows 10 or 11 with .NET Framework 4.8 or later. The interface is in Simplified Chinese.
 
-1. Run [OrbitAtlas-v1.3.7-Setup.exe](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.7/OrbitAtlas-v1.3.7-Setup.exe) and select 一键安装并启动. Use the default per-user folder `%LOCALAPPDATA%\Programs\OrbitAtlas`, type another writable path or select 浏览… to browse. The installer works offline.
+1. Run [OrbitAtlas-v1.3.8-Setup.exe](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.8/OrbitAtlas-v1.3.8-Setup.exe) and select 一键安装并启动. Use the default per-user folder `%LOCALAPPDATA%\Programs\OrbitAtlas`, type another writable path or select 浏览… to browse. The installer works offline.
 2. The desktop shortcut is optional. To create it later, open 设置 → 创建桌面快捷方式. The installer also creates a Start menu entry.
 3. Use 设置 → 检查新版本 for the latest stable GitHub release. Select 下载更新并重启 to download and restart. OrbitAtlas checks the source, size, SHA-256 digest and version before closing. The updated program starts from the same location. You may cancel the download.
 4. Select 一键卸载 in the installed app’s settings and confirm. Alternatively, close the application and use the same button in Setup, the 卸载 OrbitAtlas shortcut in the installation folder or Windows Installed apps. Study data and unrelated files remain on the computer.
@@ -35,9 +35,9 @@ OrbitAtlas requires Windows 10 or 11 with .NET Framework 4.8 or later. The inter
 
 **Returning to the app**　Normal minimize keeps the taskbar button. Right-click the OrbitAtlas notification icon to hide the app in the tray (最小化到托盘) or quit (完全退出). Double-clicking the tray icon, shortcut or executable restores the existing window and any open editor.
 
-**Portable edition**　Extract the [Windows ZIP](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.7/OrbitAtlas-v1.3.7-windows.zip) and run `OrbitAtlas.exe`. It can update in place in a writable folder. Its desktop shortcut points to that copy. To remove it, close the app and remove the portable files and their shortcut. Portable copies have no uninstall registration.
+**Portable edition**　Extract the [Windows ZIP](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.8/OrbitAtlas-v1.3.8-windows.zip) and run `OrbitAtlas.exe`. It can update in place in a writable folder. Its desktop shortcut points to that copy. To remove it, close the app and remove the portable files and their shortcut. Portable copies have no uninstall registration.
 
-The Windows binaries are unsigned. Compare the PowerShell output of `Get-FileHash .\OrbitAtlas-v1.3.7-Setup.exe -Algorithm SHA256` with [SHA256SUMS.txt](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.7/SHA256SUMS.txt).
+The Windows binaries are unsigned. Compare the PowerShell output of `Get-FileHash .\OrbitAtlas-v1.3.8-Setup.exe -Algorithm SHA256` with [SHA256SUMS.txt](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.8/SHA256SUMS.txt).
 
 ## Plan a subject with several books
 
@@ -52,9 +52,32 @@ The Windows binaries are unsigned. Compare the PowerShell output of `Get-FileHas
 
 - **按页推算** estimates an endpoint for the k-th topic with `ceil(total pages × k / topic count)`. It divides the edition evenly in coverage order. Enter the real end page for any topic when you know it. Reaching that page completes the topic. The current interval receives partial progress.
 - **手动勾选** lets you review all checks for nonsequential reading. In automatic mode, checking or clearing a box pins that result even on the final page. 恢复自动 clears those overrides and keeps the entered endpoints.
-- **Credit** uses the highest valid progress across overlapping books. Page estimates supply reading evidence only. Optional whole-direction sync credits all 42 Probability and Statistics topics or all 16 Distributed Systems topics after every book and its coverage are complete. Disable it to track only the individual topics.
+- **Credit** uses the highest valid progress across overlapping books. Page estimates supply reading evidence only. Optional whole-direction sync credits all 28 Android topics, 42 Probability and Statistics topics or 16 Distributed Systems topics after every book and its coverage are complete. Disable it to track only the individual topics.
 
 ![Per-edition page boundaries and manual overrides](topic-progress.png)
+
+## Start with Android development
+
+Open 计算机科学与人工智能 → 未学习 → 移动应用开发 ↗. You can also search for `Android`, `安卓开发`, `移动应用开发` or `Android App Development` in the direction browser, plan picker, book library, topic catalog or mind map. Select 设为下一步 to use Android as your recommendation goal and choose books, or save just the goal.
+
+![Android sections with sample progress](android-development.png)
+
+**Build a small offline app.** Start in Android Studio, build an editable list with Kotlin and Jetpack Compose, then persist the entries with Room. Connect the app to a service. Test retries, denied permissions and rotation. Use a signed test build to check data retention after an upgrade. The direction links to [Android Basics with Compose](https://developer.android.com/courses/android-basics-compose/course) and the [Android offline-first guide](https://developer.android.com/topic/architecture/data-layer/offline-first).
+
+The direction, library and full-track picker share the same [12 recommended books](android-books.png). Filter by section in the direction view. Here are six starting points.
+
+| Learning goal | Reading | Source |
+| --- | --- | --- |
+| Learn in Chinese | Wang et al., *Android应用程序开发*, 5th ed. | [Tsinghua University Press](https://www.tup.tsinghua.edu.cn/booksCenter/book_11342501.html) |
+| Practice with projects | Sills et al., *Android Programming: The Big Nerd Ranch Guide*, 5th ed. | [Publisher catalog](https://www.informit.com/store/android-programming-the-big-nerd-ranch-guide-9780137645633) |
+| Learn with diagrams and exercises | Griffiths and Griffiths, *Head First Android Development*, 3rd ed. | [Boston University MET CS 683 past reading list](https://www.bu.edu/csmet/files/2022/08/MET_CS683-OL_Spring-2022_Mobile-Application-Developement.pdf#page=3) |
+| Learn coroutines and Flow | Aigner et al., *Kotlin in Action*, 2nd ed. | [Manning](https://www.manning.com/books/kotlin-in-action-second-edition) |
+| Build and test declarative screens | Künneth, *Android UI Development with Jetpack Compose*, 2nd ed. | [O’Reilly catalog](https://www.oreilly.com/library/view/android-ui-development/9781837634255/) |
+| Handle duplicate requests and retries | Geewax, *API Design Patterns*, chapters 26 and 29 | [Manning](https://www.manning.com/books/api-design-patterns) |
+
+- **Individual books**　Add one title from 教材详情 to track only its specific topics by default. Enter the page count for your edition and correct page estimates manually. Coverage is mapped by theme. Check the documentation for your tools and API versions.
+- **Full Android track**　Save 记录整方向已学 or finish every book in a full-track plan with all covered topics confirmed. Whole-track sync is checked by default on these plans. Clear it for partial study. The 28 topics span seven sections of four each, covering projects and Kotlin, components and lifecycle, UI and Compose, architecture and storage, networking and offline sync, device access and privacy, and testing, performance and release.
+- **Shared credit and corrections**　RPC, retries and idempotency use a single topic shared with Distributed Systems. Completing either direction credits only that topic in the other. It counts once. Missing prerequisites and self-tests keep their own status. Undoing completion preserves independent records and credit from the other direction. The earlier general mobile, desktop and cross-platform topic and saved book scopes remain independent.
 
 ## Start with Probability and Statistics
 
@@ -110,7 +133,7 @@ Both tabs of 未学习 show up to six recommendations with the same independent 
 
 ## Choose a textbook for your next topic
 
-All **1,040 built-in topics** have reading recommendations. The [offline catalog](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.7/src/textbooks.txt) contains 348 textbooks, monographs and specialist readings with 1,540 topic links. Computing has 160 titles, mathematics 152 and physics 133. The counts overlap because one book may serve several subjects.
+All **1,068 built-in topics** have reading recommendations. The [offline catalog](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.8/src/textbooks.txt) contains 359 textbooks, monographs and specialist readings with 1,626 topic links. Computing has 171 titles, mathematics 152 and physics 133. The counts overlap because one book may serve several subjects.
 
 1. Open 知识点 (topics) or 路线图 → 下一步推荐 (next steps). Independent scores, normalized shares and personal goals show suggested reading. The recommendation explanation includes a book for the first missing prerequisite. SVG exports include the title and authors.
 2. Open 教材库 from any shelf. Search by title, author, university, course code or topic. Try `MIT 6.006`, `CMU` or `CLRS`. 教材详情 lists the authors, difficulty, source, covered topics and related topics in other subjects.
@@ -121,7 +144,7 @@ For example, *Introduction to Algorithms* covers eight computing topics. In manu
 
 ![Books and course references on a sample next-step board](textbooks.png)
 
-**Sources**　The selection draws from 20 universities in the [QS 2027 global top 100](https://www.topuniversities.com/student-info/choosing-university/worlds-top-100-universities). The [source index](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.7/src/book-sources.txt) links 75 entries to course materials, including [MIT 6.006](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/pages/readings/), [CMU 15-213](https://www.cs.cmu.edu/~213/textbook.html), [MIT 18.06](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/pages/syllabus/) and [MIT 8.04](https://ocw.mit.edu/courses/8-04-quantum-physics-i-spring-2016/pages/syllabus/). These include past syllabi and optional readings. A listing does not imply current adoption or endorsement. Other references link to author or publisher pages or a WorldCat search. OrbitAtlas maps themes to topics. Research-level recommendations provide background for independent verification.
+**Sources**　The selection draws from 20 universities in the [QS 2027 global top 100](https://www.topuniversities.com/student-info/choosing-university/worlds-top-100-universities) and a Boston University Android course. The [source index](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.8/src/book-sources.txt) links 76 entries to course materials, including [MIT 6.006](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/pages/readings/), [CMU 15-213](https://www.cs.cmu.edu/~213/textbook.html), [MIT 18.06](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/pages/syllabus/) and [MIT 8.04](https://ocw.mit.edu/courses/8-04-quantum-physics-i-spring-2016/pages/syllabus/). These include past syllabi and optional readings. A listing does not imply current adoption or endorsement. Other references link to author or publisher pages or a WorldCat search. OrbitAtlas maps themes to topics. Research-level recommendations provide background for independent verification.
 
 The app includes bibliographic metadata. It does not distribute textbook files. New preprints and custom topics receive background suggestions from prerequisites, related branches or a research methods book. Reading a background text does not complete a preprint. Opening a source is optional. WorldCat searches use only public book titles and authors.
 
@@ -129,7 +152,7 @@ The app includes bibliographic metadata. It does not distribute textbook files. 
 
 Open 物理学 → 正在学习, add *Quantum Mechanics* and review the suggested topics. Keep only what you actually studied. Set 量子纠错与稳定子 as a goal to see which quantum channels and entanglement concepts you still need. Mathematics can then recommend relevant coding theory.
 
-The [384 physics tasks](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.7/src/physics.txt) cover mechanics and continua, electromagnetism and optics, thermodynamics and statistical physics, quantum and atomic physics, condensed matter and materials, field theory and particle and nuclear physics, gravity and astrophysics, and experimental and computational physics. Each dimension contains eight branches and 48 topics. Open 来源与评分口径 → 查看物理学分支索引 to jump to a branch.
+The [384 physics tasks](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.8/src/physics.txt) cover mechanics and continua, electromagnetism and optics, thermodynamics and statistical physics, quantum and atomic physics, condensed matter and materials, field theory and particle and nuclear physics, gravity and astrophysics, and experimental and computational physics. Each dimension contains eight branches and 48 topics. Open 来源与评分口径 → 查看物理学分支索引 to jump to a branch.
 
 ## Cross-subject progress
 
@@ -144,7 +167,7 @@ In a legacy record that shares overall book progress, suppose you have read 192 
 5. Open 添加关联 to connect two subjects, including your own. By default the left topic supports the right one. Only choose 同一知识 for comparable learning tasks. The picker excludes research feed entries.
 6. Set 监督学习与泛化 as your computing goal. Mathematics can now suggest a foundation for that goal or an earlier prerequisite that you can start today. Open 目标依据 for source details. Assessments and exported skill charts count the topics whose scores actually use shared evidence.
 
-There are **790 linked pairs**. [Computing and mathematics](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.7/src/bridges.txt) share 316 pairs. The [physics table](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.7/src/physics-links.txt) covers 194 physics topics, with 342 links to mathematics and 132 to computing. The interface groups them by recipient and direction. Only original records from a direct source can contribute. A third subject cannot relay the same credit back.
+There are **790 linked pairs**. [Computing and mathematics](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.8/src/bridges.txt) share 316 pairs. The [physics table](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.8/src/physics-links.txt) covers 194 physics topics, with 342 links to mathematics and 132 to computing. The interface groups them by recipient and direction. Only original records from a direct source can contribute. A third subject cannot relay the same credit back.
 
 | Relationship | How it affects learning |
 | --- | --- |
@@ -225,13 +248,13 @@ Open 路线图 → 下一步推荐 → 学科权重. Enter seven integer percent
 
 Each subject uses up to 13 distinct local days with progress or self-tests. After five days of activity, the baseline half-life is multiplied by `√(median gap / 3 days)`, bounded to 0.75–1.5 times the baseline and rounded to whole days. Existing records contribute 10% of continuity. Recent activity contributes 30%, 15%, 25% or 20% in table order, and current progress supplies the rest. These are heuristic settings without empirical calibration against learning outcomes.
 
-The three curricula contain 611, 805 and 690 required links and 188, 339 and 413 helpful links respectively. The weakest direct requirement contributes 25%, 45%, 35% or 30% to readiness in table order. The full chain supplies the rest. Difficulty fit considers nearby and same-area learning. With relevant experience, the suggested level rises by 0.60, 0.30, 0.45 or 0.50. Related learning combines neighbors (70%) and same-branch familiarity (30%). Compactness uses graph distance and the number of outstanding prerequisites.
+The three curricula contain 662, 805 and 690 required links and 239, 339 and 413 helpful links respectively. The weakest direct requirement contributes 25%, 45%, 35% or 30% to readiness in table order. The full chain supplies the rest. Difficulty fit considers nearby and same-area learning. With relevant experience, the suggested level rises by 0.60, 0.30, 0.45 or 0.50. Related learning combines neighbors (70%) and same-branch familiarity (30%). Compactness uses graph distance and the number of outstanding prerequisites.
 
 Shared ancestors count once, weighted by inverse shortest prerequisite distance. Completed paths get a completion factor of 1, while gaps use 0.6 times progress. Readiness credit is the completion factor times `0.55 + 0.45 × evidence`. Topics without requirements start fully ready. Familiarity combines 45% progress and 55% assessed evidence. Each unfinished direct successor contributes `1 / (1 + other missing requirements)`. For total u, downstream value is `u / (u + 3)`.
 
 For each linked foundation, familiarity combines 45% original progress and 55% uncalibrated evidence. The mean familiarity fills that fraction of half the remaining helpful-background score. A topic supporting another subject’s goal earns `35% / (1 + prerequisite distance)` of the remaining unlock score. The strongest goal applies. When space permits, the board keeps one actionable step toward a linked goal. The seven factor weights stay fixed.
 
-With a chosen goal, the baseline factors contribute 76% and graph affinity to the goal contributes 24%. A missing requirement multiplies the fit score by `0.48 + 0.27 × readiness` and caps it at 56. The panel identifies the missing prerequisites and a feasible starting topic. For a Distributed Systems or Probability and Statistics goal, member topics receive the same 0.7 affinity as helpful topics. The board reserves a place for an actionable child when one is available.
+With a chosen goal, the baseline factors contribute 76% and graph affinity to the goal contributes 24%. A missing requirement multiplies the fit score by `0.48 + 0.27 × readiness` and caps it at 56. The panel identifies the missing prerequisites and a feasible starting topic. For an Android, Distributed Systems or Probability and Statistics goal, member topics receive the same 0.7 affinity as helpful topics. The board reserves a place for an actionable child when one is available.
 
 The board prioritizes actionable directions across fields and keeps the selected goal and its first reachable step. Open 目标依据 to browse missing prerequisites by layer and jump to the starting topic. Each card also shows its individual factor contributions on request.
 

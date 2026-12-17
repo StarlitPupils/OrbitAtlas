@@ -35,7 +35,7 @@ internal partial class MainWindow {
         var text=e.Title+" "+e.Category+" "+e.Plan+" "+e.Note+" "+(book==null?"":book.SearchText);
         return text.IndexOf(key,StringComparison.OrdinalIgnoreCase)>=0||
             e.Topics.Any(id=>M.Index[id].Name.IndexOf(key,StringComparison.OrdinalIgnoreCase)>=0||
-                M.Index[id].Scope!=null&&M.Index[id].Scope.Matches(key)||M.Index[id].Parent!=null&&M.Index[id].Parent.Matches(key))||
+                M.Index[id].Scope!=null&&M.Index[id].Scope.Matches(key)||M.Index[id].Parents.Any(g=>g.Matches(key)))||
             e.IsReadingPlan&&M.BooksFor(e).Any(b=>MatchesRecord(b,key));
     }
     void LibraryPage(int state){
@@ -45,9 +45,13 @@ internal partial class MainWindow {
         var recommendations=state==0?U.Col():null;
         if(state==0){
             var jump=U.Flat("跳至下一步推荐  ↓",()=>recommendations.BringIntoView(),U.Aqua);
-            body.Children.Add(U.Margin(U.End(U.Wrap(Switch("我的计划  "+list.Count,!poolMode,()=>{poolMode=false;Render();}),
-                Switch("待学知识点  "+M.Topics.Count(t=>!M.Done(t)&&!M.Active(t)),poolMode,()=>{poolMode=true;Render();}),U.Flat("按方向学习",BrowseGroups,U.Aqua),
-                M.Data.IsMath?U.Flat("概率与统计  ↗",()=>GroupDialog(M.Index[Model.ProbabilityDirectionId].Scope),U.Mint):null),jump),0,0,0,15));
+            var tabs=U.Wrap(Switch("我的计划  "+list.Count,!poolMode,()=>{poolMode=false;Render();}),
+                Switch("待学知识点  "+M.Topics.Count(t=>!M.Done(t)&&!M.Active(t)),poolMode,()=>{poolMode=true;Render();}),U.Flat("按方向学习",BrowseGroups,U.Aqua));
+            foreach(var group in M.Groups.Where(g=>g.Root!=null)){
+                var direction=group;
+                tabs.Children.Add(U.Flat(direction.Name+"  ↗",()=>GroupDialog(direction),U.Mint));
+            }
+            body.Children.Add(U.Margin(U.End(tabs,jump),0,0,0,15));
             if(poolMode){TopicPool();AddPlanRecommendations(recommendations);return;}
             int ready=list.Count(e=>e.Topics.Count>0&&e.Topics.All(id=>M.Index[id].Needs.All(M.Graph.Continuous.Contains)));
             body.Children.Add(Stats(new[]{"待学记录",list.Count.ToString(),U.Gold},new[]{"先修已就绪",ready.ToString(),U.Mint},

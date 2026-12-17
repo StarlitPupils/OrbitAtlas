@@ -87,9 +87,11 @@ internal partial class MainWindow {
     static bool ExactTopic(Topic t,string key){
         return string.Equals(t.Name,key,StringComparison.OrdinalIgnoreCase)||t.Scope!=null&&t.Scope.Exact(key);
     }
+    static bool MatchContent(Topic t,string key){
+        return string.IsNullOrWhiteSpace(key)||(t.Name+" "+t.Branch+" "+t.Area+" "+t.Outcome+" "+t.Id).IndexOf(key,StringComparison.OrdinalIgnoreCase)>=0;
+    }
     static bool Match(Topic t,string key){
-        if(string.IsNullOrWhiteSpace(key))return true;
-        return (t.Scope!=null&&t.Scope.Matches(key))||(t.Parent!=null&&t.Parent.Matches(key))||(t.Name+" "+t.Branch+" "+t.Area+" "+t.Outcome+" "+t.Id).IndexOf(key,StringComparison.OrdinalIgnoreCase)>=0;
+        return MatchContent(t,key)||t.Scope!=null&&t.Scope.Matches(key)||t.Parents.Any(g=>g.Matches(key));
     }
     void EditEntry(int state,Entry existing=null,Topic preset=null,Textbook textbook=null,StudyGroup group=null){
         if(textbook!=null)existing=textbook.Record(M);

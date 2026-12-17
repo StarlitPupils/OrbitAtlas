@@ -136,6 +136,52 @@ static class DesktopRegression {
         Call("GoBack");await Idle();Call("GoBack");await Idle();
         Console.WriteLine("PASS Chinese and English probability lookup, section filters and catalog agreement.");
     }
+    static async Task CheckAndroidDirectory(){
+        Click("打开学习模块");Call("Navigate","未学习");await Idle();
+        var model=(Model)window.GetType().GetProperty("M",Flags).GetValue(window,null);
+        var root=model.Index["appdev"];
+        var guides=ReadingList.GuidesFor(model,root);
+        var advisor=typeof(Model).Assembly.GetType("Orbit.BookAdvisor").GetMethod("Suggest",Flags);
+        foreach(string key in new[]{"移动应用开发","安卓开发","Android","ANDROID APP DEVELOPMENT","Mobile Application Development"}){
+            Body<TextBox>().Single().Text=key;await Idle();
+            var topics=(IEnumerable<Topic>)advisor.Invoke(null,new object[]{model,key});
+            Check(topics.Single()==root&&Button("查看方向").IsEnabled,"Find Android by "+key);
+        }
+        InDialog("按方向学习",(d,press)=>{
+            var input=Find<TextBox>(d).First();
+            input.Text="Android";d.UpdateLayout();
+            Check(Find<TextBlock>(d).Any(t=>t.Text=="移动应用开发")&&!Find<TextBlock>(d).Any(t=>t.Text=="分布式系统"),"No unrelated parent on Android search");
+            input.Text="RPC";d.UpdateLayout();
+            Check(Find<TextBlock>(d).Any(t=>t.Text=="移动应用开发")&&Find<TextBlock>(d).Any(t=>t.Text=="分布式系统"),"RPC appears in both directions");
+            press("关闭");
+        });
+        InDialog("移动应用开发  ↗",(d,press)=>{
+            Func<int> count=()=>Find<Button>(d).Count(b=>AutomationProperties.GetName(b)=="教材详情");
+            Check(count()==guides.Count,"Every Android guide is visible");
+            var sections=Find<ComboBox>(d).Single();
+            Check(sections.Items.Count==8,"Seven section filters and all");
+            for(int i=1;i<sections.Items.Count;i++){
+                sections.SelectedIndex=i;d.UpdateLayout();
+                var branch=model.Subtopics(root).Where(t=>t.Branch==(string)sections.SelectedItem||t.Id=="d_rpc"&&(string)sections.SelectedItem=="联网与离线同步").ToList();
+                Check(branch.Count==4&&count()==guides.Count(b=>branch.Any(t=>b.TopicIds.Contains(t.Id))),"Book filter for "+sections.SelectedItem);
+            }
+            Check(Find<TextBlock>(d).Any(b=>b.Text.Contains("共享进度")),"Explain the shared knowledge point");
+            press("查看全部 12 本教材  ↓");
+            Check(count()==guides.Count,"Restore full reading list");
+            press("关闭");
+        });
+        InDialog("教材库",(d,press)=>{
+            var input=Find<TextBox>(d).First();
+            foreach(string term in new[]{"移动应用开发","Mobile Application Development","Android"}){
+                input.Text=term;d.UpdateLayout();
+                Check(Find<TextBlock>(d).Any(t=>t.Text.StartsWith("12 本")),"Catalog count for "+term);
+                Check(Find<TextBlock>(d).Any(t=>t.Text==guides.First().Title),"Show the primer on the first page");
+            }
+            press("关闭");
+        });
+        Call("GoBack");await Idle();Call("GoBack");await Idle();
+        Console.WriteLine("PASS Chinese and English Android lookup, section filters and catalog agreement.");
+    }
     static async Task CheckPlanRecommendations(){
         Call("Navigate","未学习");await Idle();
         var model=(Model)window.GetType().GetProperty("M",Flags).GetValue(window,null);
@@ -393,7 +439,7 @@ static class DesktopRegression {
             window=(Window)Activator.CreateInstance(assembly.GetType("Orbit.MainWindow"),Flags,null,new object[]{folder,false},null);
             window.Opacity=0;window.ShowActivated=false;window.ShowInTaskbar=false;
             app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(async ()=>{
-                try{await CheckSubjectScenes();await CheckProbabilityDirectory();await CheckPlanRecommendations();await CheckPages();await CheckSaves(file);await CheckReadingPlan(file);await CheckDesktopSession();app.Shutdown(0);}
+                try{await CheckSubjectScenes();await CheckProbabilityDirectory();await CheckAndroidDirectory();await CheckPlanRecommendations();await CheckPages();await CheckSaves(file);await CheckReadingPlan(file);await CheckDesktopSession();app.Shutdown(0);}
                 catch(Exception error){Console.Error.WriteLine(error);app.Shutdown(1);}
             }));
             return app.Run(window);

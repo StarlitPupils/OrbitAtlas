@@ -17,6 +17,9 @@ internal sealed class StudyGroup {
         int rank=Array.IndexOf(Guides,id);
         return rank<0?int.MaxValue:rank;
     }
+    public static StudyGroup CommonDirection(Topic[] topics){
+        return topics.Length==0?null:topics[0].Parents.FirstOrDefault(g=>topics.All(t=>t.Parents.Contains(g)));
+    }
     public bool Matches(string key){
         return Name.IndexOf(key,StringComparison.OrdinalIgnoreCase)>=0||
             Aliases.Any(a=>a.IndexOf(key,StringComparison.OrdinalIgnoreCase)>=0);
@@ -27,6 +30,7 @@ internal sealed class StudyGroup {
     }
 }
 public partial class Model {
+    internal const string AndroidDirectionId="appdev";
     internal const string ProbabilityDirectionId="m_probstat";
     internal List<StudyGroup> Groups {get;private set;}
     // Pin the IDs. Papers, custom topics and related applications in other
@@ -39,7 +43,7 @@ public partial class Model {
         var group=new StudyGroup{Root=root,Name=root.Name,Area=root.Area,Aliases=aliases,
             Members=parts.SelectMany(p=>p.Members).ToArray(),Sections=parts,Guides=guides,ConfirmBookScope=confirmBookScope};
         root.Scope=group;
-        foreach(var member in group.Members)member.Parent=group;
+        foreach(var member in group.Members)member.Parents.Add(group);
         Groups.Add(group);
     }
     void BuildGroups(){
@@ -51,6 +55,22 @@ public partial class Model {
                 Section("存储、事务与计算","dstore,ddb,d_batch,transactions"),
                 Section("协调、容错与验证","d_leader,d_limits,ledger,georep")
             },new[]{"dist","dsconcepts","ds","dsmit","dsalg","dscompute"},new[]{"Distributed Systems"});
+            AddDirection(Index[AndroidDirectionId],new[]{
+                Section(null,"app_start,app_kotlin,app_coroutines,app_gradle"),
+                Section(null,"app_android,app_lifecycle,app_nav,app_work"),
+                Section(null,"app_views,app_compose,app_state,app_adapt"),
+                Section(null,"app_arch,app_local,app_room,app_repo"),
+                Section(null,"app_http,app_cache,d_rpc,app_offline"),
+                Section(null,"app_perm,app_camera,app_location,app_private"),
+                Section(null,"app_test,app_uitest,app_perf,app_release")
+            },new[]{
+                "androidcn","mobile","androidhead","kotlinlang","composeui","androidkt",
+                "androidmaster","androidjava","proandroid","apipatterns","apptesting","appperf"
+            },new[]{"移动开发","移动应用","移动端开发","移动APP开发","移动应用程序开发","手机应用开发","手机开发",
+                "安卓","安卓开发","安卓应用开发","Android","Android开发","Android 开发","Android应用开发","Android 应用开发",
+                "Android Development","Android App Development","Android Application Development","Mobile App Development",
+                "Mobile Application Development","移动应用开发（Android）","App开发","App 开发"},
+                confirmBookScope:true);
         }
         if(Data.IsMath){
             AddDirection(Index[ProbabilityDirectionId],new[]{
@@ -71,7 +91,12 @@ public partial class Model {
         }
         foreach(var group in Topics.Where(t=>t.PaperId==null).GroupBy(t=>new{t.Area,t.Branch})){
             if(group.Any(t=>t.Scope!=null))continue;
-            Groups.Add(new StudyGroup{Name=group.Key.Branch??"未分支",Area=group.Key.Area,Members=group.ToArray()});
+            // The catalog branch can also include a topic from another area.
+            var members=group.ToArray();
+            var direction=StudyGroup.CommonDirection(members);
+            var section=direction==null?null:direction.Sections.FirstOrDefault(s=>
+                s.Name==group.Key.Branch&&members.All(s.Members.Contains));
+            Groups.Add(section??new StudyGroup{Name=group.Key.Branch??"未分支",Area=group.Key.Area,Members=members});
         }
     }
     public IEnumerable<Topic> Subtopics(Topic root){
@@ -88,10 +113,12 @@ public partial class Model {
         }
     }
     public static bool Inherited(Entry entry,Topic topic){
-        return topic.Parent!=null&&entry.TopicDone(topic.Parent.Root.Id)&&!entry.TopicDone(topic.Id);
+        if(topic.Parents.Count==0||entry.TopicDone(topic.Id))return false;
+        foreach(var parent in topic.Parents)if(entry.TopicDone(parent.Root.Id))return true;
+        return false;
     }
     public bool FromDirection(Topic t){
-        return t.Parent!=null&&!For(t).Any(e=>e.TopicDone(t.Id))&&For(t).Any(e=>Inherited(e,t));
+        return t.Parents.Count!=0&&!For(t).Any(e=>e.TopicDone(t.Id))&&For(t).Any(e=>Inherited(e,t));
     }
     internal static double LocalContribution(Entry entry,Topic topic){
         return Inherited(entry,topic)?1:entry.TopicProgress(topic.Id);

@@ -8,7 +8,9 @@ using System.Xml;
 
 namespace Orbit {
 public class Topic {
-    internal StudyGroup Scope, Parent;
+    internal StudyGroup Scope;
+    // A shared topic keeps one ID, one body of evidence and multiple direction links.
+    internal readonly List<StudyGroup> Parents=new List<StudyGroup>();
     public string Id, Area, Branch, Name, Outcome, Stage;
     public string PaperId, Announced;
     public int Revision;

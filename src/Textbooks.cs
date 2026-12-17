@@ -11,7 +11,7 @@ public sealed class Textbook {
     public int Level;
     public string[] TopicIds;
     public string Citation {get{return Title+"  ·  "+Authors;}}
-    internal string MathFocus="";
+    internal string CatalogFocus="";
     public string Focus {
         get{
             switch(Id){
@@ -21,14 +21,14 @@ public sealed class Textbook {
                 case "dsmit":return "论文与实验";
                 case "dsalg":return "算法与证明";
                 case "dscompute":return "进阶理论";
-                default:return MathFocus;
+                default:return CatalogFocus;
             }
         }
     }
     public string SearchText {get{return Subject+" "+Citation+" "+Source+" "+Focus+
-        (MathFocus==""&&Focus!=""?" 分布式系统 Distributed Systems":"")+(Id=="ds"?" DDIA 设计数据密集型应用":Id=="dsmit"?" MIT 6.824":Id=="dsconcepts"?" 分布式系统：概念与设计":"")+(Id=="mitcs"?" CLRS":Id=="cmusys"?" CSAPP CS:APP":Id=="notes"?" SICP":"");}}
+        (CatalogFocus==""&&Focus!=""?" 分布式系统 Distributed Systems":"")+(Id=="ds"?" DDIA 设计数据密集型应用":Id=="dsmit"?" MIT 6.824":Id=="dsconcepts"?" 分布式系统：概念与设计":"")+(Id=="mitcs"?" CLRS":Id=="cmusys"?" CSAPP CS:APP":Id=="notes"?" SICP":"");}}
     internal string GuideLabel(Model model){
-        return MathFocus!=""&&!model.Data.IsMath?"":Focus;
+        return model.Groups.Any(g=>g.Root!=null&&g.Guides.Contains(Id))?Focus:"";
     }
     public string Origin {get{return Course?"高校课程书目":Url!=null?"专业参考资料":"专业书目";}}
     public string Link {get{return Url??"https://search.worldcat.org/search?q="+Uri.EscapeDataString(Title+" "+Authors.Split(',')[0]);}}
@@ -39,7 +39,10 @@ public sealed class Textbook {
     // A survey may be recommended for a whole field without completing every
     // research branch. Users can explicitly include the direction in the editor.
     internal List<Topic> DefaultCoverage(Model model){
-        return Coverage(model).Where(t=>t.Scope==null||!t.Scope.ConfirmBookScope).ToList();
+        // The pre-1.3.8 Android book also pointed to the broader desktop and
+        // cross-platform survey. Keep that link for discovery and saved editions.
+        return Coverage(model).Where(t=>(t.Scope==null||!t.Scope.ConfirmBookScope)&&
+            !(Id=="mobile"&&t.Id=="mobile")).ToList();
     }
     public Entry NewEntry(Model model,int state){
         var scope=DefaultCoverage(model);
@@ -62,7 +65,7 @@ public static class ReadingList {
     }
     static ReadingList(){
         foreach(var v in Rows("textbooks")){
-            var b=new Textbook{Id=v[0],Level=int.Parse(v[1]),Subject=v[2],Title=v[3],Authors=v[4],TopicIds=v[5].Split(','),MathFocus=v.Length>6?v[6]:""};
+            var b=new Textbook{Id=v[0],Level=int.Parse(v[1]),Subject=v[2],Title=v[3],Authors=v[4],TopicIds=v[5].Split(','),CatalogFocus=v.Length>6?v[6]:""};
             byId.Add(b.Id,b);
         }
         foreach(var v in Rows("book-sources")){
@@ -86,10 +89,13 @@ public static class ReadingList {
             if(candidates.Count==0)candidates.Add(byId["method"]);
         }
         var owned=m.For(t).Where(e=>e.IsTextbook&&e.Topics.Contains(t.Id)).Select(e=>Find(e.TextbookId)).Where(b=>b!=null);
+        var direction=t.Scope;
+        if(direction==null&&t.Parents.Count>1)
+            direction=t.Parents.FirstOrDefault(g=>g.Root.Id==m.Planner.FocusId);
         return owned.Concat(candidates).Distinct()
             .OrderByDescending(b=>m.For(t).Any(e=>e.TextbookId==b.Id&&e.State==1))
             .ThenByDescending(b=>m.For(t).Any(e=>e.TextbookId==b.Id))
-            .ThenBy(b=>t.Scope==null?0:t.Scope.GuideRank(b.Id))
+            .ThenBy(b=>direction==null?0:direction.GuideRank(b.Id))
             .ThenByDescending(b=>b.Course).ThenBy(b=>Math.Abs(b.Level-t.Level))
             .ThenBy(b=>b.Level).ThenBy(b=>b.Id,StringComparer.Ordinal).ToList();
     }
@@ -101,7 +107,7 @@ public static class ReadingList {
     }
     public static string Label(Textbook b,Topic t){
         if(t.Scope!=null&&b.Focus!="")return b.Focus;
-        return !b.TopicIds.Contains(t.Id)?"背景读物":t.Level==5?"研究基础":"推荐教材";
+        return !b.TopicIds.Contains(t.Id)||b.Id=="mobile"&&t.Id=="mobile"?"背景读物":t.Level==5?"研究基础":"推荐教材";
     }
 }
 }

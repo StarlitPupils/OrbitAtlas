@@ -123,3 +123,15 @@ certified|reference|作者在线教材|https://adam.chlipala.net/cpdt/html/Intro
 taylor|reference|MIT Press · 出版信息|https://mitpress.mit.edu/9781891389221/classical-mechanics/
 aieng|reference|Google Books · 书目信息|https://books.google.com/books/about/AI_Engineering.html?id=S7M1EQAAQBAJ
 edu|reference|SoLAR · 第 2 版|https://www.solaresearch.org/publications/hla-22/
+androidcn|reference|清华大学出版社 · 第 5 版 · ISBN 9787302705888|https://www.tup.tsinghua.edu.cn/booksCenter/book_11342501.html
+mobile|reference|Big Nerd Ranch · 第 5 版 · Kotlin|https://www.informit.com/store/android-programming-the-big-nerd-ranch-guide-9780137645633
+androidhead|course|波士顿大学 MET CS 683 · 2022 春季推荐教材 · 第 3 版|https://www.bu.edu/csmet/files/2022/08/MET_CS683-OL_Spring-2022_Mobile-Application-Developement.pdf#page=3
+kotlinlang|reference|Manning · 第 2 版 · 协程与 Flow|https://www.manning.com/books/kotlin-in-action-second-edition
+composeui|reference|Packt · 第 2 版 · 含 Compose 界面测试|https://www.oreilly.com/library/view/android-ui-development/9781837634255/
+androidkt|reference|Packt · 第 3 版 · 含应用签名与发布|https://www.oreilly.com/library/view/how-to-build/9781835882764/
+androidmaster|reference|Packt · 第 8 章讲解 Room 与 WorkManager|https://www.oreilly.com/library/view/mastering-kotlin-for/9781837631711/
+androidjava|reference|清华大学出版社 · ISBN 9787302719144|https://www.tup.tsinghua.edu.cn/booksCenter/book_10873301.html
+proandroid|reference|Apress · 第 2 版 · 设备接口与权限|https://link.springer.com/book/10.1007/978-1-4842-8745-3
+apipatterns|reference|Manning · 选读第 26、29 章 · 请求去重与重试|https://www.manning.com/books/api-design-patterns
+apptesting|reference|Addison-Wesley · 测试计划与设备矩阵|https://www.oreilly.com/library/view/hands-on-mobile-app/9780134191829/
+appperf|reference|O’Reilly · 性能测量与优化方法|https://www.oreilly.com/library/view/high-performance-android/9781491913994/

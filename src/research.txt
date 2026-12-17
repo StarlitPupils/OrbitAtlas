@@ -46,6 +46,42 @@ artifact|环境描述与可复现构建|2|build,git|在两个干净环境比较�
 softwaretrial|软件工程中的准实验|4|empse,causal|给定一次工具迁移，设计对照组并检查平行趋势。||硕士
 repstudy|跨项目效应异质性|5|softwaretrial,bayes|用分层模型估计不同项目的效应，报告选择偏差。||博士
 artifactlab|多团队软件复现实验|5|artifact,repstudy,research|预先登记多团队重复实验，综合效应并公布失败的重复结果。||博士后研究
+# 软件与信息系统|移动应用开发 · Android
+appdev|移动应用开发|2|code,ui|用 Android 实现能离线保存、联网刷新并发布的应用，演示中断恢复、隐私保护和测试流程。|abstract,debug,git|本科
+# 软件与信息系统|Android 工程与 Kotlin
+app_start|Android Studio、模拟器与真机调试|2|code|创建 Android 工程，在模拟器和真机上运行，用 Logcat 和断点定位一次启动异常。|debug,git|本科
+app_kotlin|Kotlin 类型、空安全与集合|2|code|将可空的接口返回值转成列表模型，区分缺省、空集合和解析失败。|abstract|本科
+app_coroutines|Kotlin 协程、取消与 Flow|3|app_kotlin,abstract|分别用挂起函数和 Flow 处理一次查询与持续更新，检查取消后任务是否结束。|concur|本科
+app_gradle|Gradle 依赖与构建变体|3|app_start|为调试和发布构建配置不同的应用标识，检查依赖树和打包结果。|git,build|本科
+# 软件与信息系统|组件与生命周期
+app_android|Android 组件与 Intent|2|app_start|在两个 Activity 间传参，用系统选择器打开内容，处理找不到接收方的情况。|app_kotlin|本科
+app_lifecycle|Activity 生命周期与状态恢复|2|app_android|记录旋转屏幕、切到后台和进程重建的回调，区分界面临时状态与持久化数据。|mobile,os|本科
+app_nav|Fragment、导航与返回栈|3|app_lifecycle,ui|实现列表到详情的跳转，验证深链接、返回手势和重复点击后的页面栈。|app_views|本科
+app_work|WorkManager、后台任务与通知|3|app_lifecycle,app_coroutines|为断网任务设置执行条件与重试策略，测试取消任务和关闭通知的表现。|os,app_perm|本科
+# 软件与信息系统|界面与 Jetpack Compose
+app_views|XML 布局与 RecyclerView|2|app_start,ui|用视图复用实现可滚动列表，测试滑动与更新时选中状态是否正确。|app_android|本科
+app_compose|Jetpack Compose 组件与布局|2|app_kotlin,ui,app_start|用可组合函数、Modifier 和惰性列表实现商品页，预览不同尺寸与字体。|app_views|本科
+app_state|Compose 状态提升、重组与导航|3|app_compose|让筛选框和列表共用状态，观察重组范围并验证从详情页返回后的筛选条件。|app_lifecycle,app_nav|本科
+app_adapt|多屏适配、国际化与无障碍|3|app_start,ui|用横竖屏、大字号和读屏核对主要任务，验证切换语言后内容不会被截断。|access,app_compose|本科
+# 软件与信息系统|应用架构与本地存储
+app_arch|MVVM、ViewModel 与界面状态|3|app_lifecycle,app_kotlin|分离界面和业务逻辑，验证旋转时不会重复请求，并能展示空数据和失败状态。|app_state,arch|本科
+app_local|应用文件、偏好与 DataStore|2|app_start,app_kotlin|为用户设置和缓存文件选择存储方式，重启后检查数据，验证清理缓存不影响设置。|file,app_coroutines|本科
+app_room|Room、DAO 与数据库迁移|3|app_kotlin,sql|定义实体和 DAO，为已有数据增加一个字段，用升级测试验证旧数据仍可读。|app_coroutines,schema|本科
+app_repo|Repository 数据层与依赖注入|3|app_arch,abstract|在数据仓库接口后替换真实与测试数据源，验证界面无需感知底层存储。|app_room,testing|本科
+# 软件与信息系统|联网与离线同步
+app_http|Retrofit、HTTP 与 JSON 解析|3|app_start,app_kotlin,net|请求分页数据，区分空结果、超时和格式错误，验证页面销毁后能取消请求。|api,appnet,app_coroutines|本科
+app_cache|图片加载与移动端缓存|3|app_http|测量首次和再次加载列表的流量、内存和延迟，验证缓存过期后的刷新行为。|app_local,perf|本科
+app_offline|离线优先、待传队列与冲突处理|4|app_room,app_http,app_work|离线编辑后恢复连接，模拟重复提交及两个终端同时修改，验证本地状态和服务端数据能按约定收敛。|d_rpc,d_models,crdt,app_repo|硕士
+# 软件与信息系统|设备能力与隐私
+app_perm|运行时权限与最小授权|2|app_android|仅在用户主动使用功能时申请必要权限，测试拒绝、撤回及不再询问时的降级流程。|sec|本科
+app_camera|相机、照片选择与内容 URI|3|app_android,app_perm|用系统相机或照片选择器获取图像，处理取消及内容访问权限失效。|app_local|本科
+app_location|定位、地图与传感器|3|app_perm,app_lifecycle|在仅有模糊定位时更新地图，退出前台后停止不需要的位置和传感器订阅。|app_coroutines|本科
+app_private|应用私有存储与敏感数据保护|3|app_local,app_perm|检查个人数据的存储、日志和共享边界，验证退出账号后本地私有信息按约定移除。|sec,privacy|本科
+# 软件与信息系统|测试、性能与发布
+app_test|Android 单元测试与测试替身|3|app_start,debug|隔离数据源，分别测试加载、异常与重试路径，确保测试可离线重复运行。|app_repo,testing|本科
+app_uitest|界面自动化与设备兼容测试|3|app_test,ui|在不同屏幕和系统版本下自动验证输入、导航与恢复，记录失败截图和复现条件。|app_adapt,app_state|本科
+app_perf|启动时间、渲染性能与能耗|4|app_start,debug|固定设备与操作序列，对比优化前后的冷启动耗时、慢帧比例和电量变化。|perf,measureNet|硕士
+app_release|应用签名、版本与发布验证|3|app_gradle,git|生成签名测试包，核对版本和升级后的数据保留，列出分阶段发布的停止条件。|build,app_uitest|本科
 # 数据与知识工程|分析数据库与查询研究
 columnstore|列式存储与向量化执行|3|sql,mem|比较行存与列存在扫描聚合任务中的访存量。||本科
 joinopt|连接枚举与基数估计|4|columnstore,index|测量相关谓词导致的基数误差及其对连接顺序的影响。||硕士

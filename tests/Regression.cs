@@ -401,7 +401,7 @@ class Regression {
         var subjects=new[]{cs,math,physics};
         var catalog=subjects.SelectMany(m=>m.Topics).ToDictionary(t=>t.Id);
         var books=ReadingList.Books.ToList();
-        Check(books.Count>=348&&books.Count(b=>b.Course)>=75,"Missing textbook data or sources");
+        Check(books.Count>=359&&books.Count(b=>b.Course)>=76,"Missing textbook data or sources");
         foreach(var book in books){
             Check(book.TopicIds.Length>0&&book.TopicIds.All(catalog.ContainsKey)&&book.TopicIds.Distinct().Count()==book.TopicIds.Length,"Unknown or repeated textbook target "+book.Id);
             Check(!string.IsNullOrWhiteSpace(book.Title)&&!string.IsNullOrWhiteSpace(book.Authors)&&book.Level>=1&&book.Level<=5,"Invalid citation "+book.Id);
@@ -418,7 +418,7 @@ class Regression {
             foreach(var d in Board(m))Check(ReadingList.For(m,d.Target).Any(),"Missing recommended textbook");
             foreach(var b in local){
                 var e=b.NewEntry(m,2);
-                var expected=b.Coverage(m).Where(t=>t.Id!="m_probstat").Select(t=>t.Id);
+                var expected=b.Coverage(m).Where(t=>t.Id!="m_probstat"&&t.Id!="appdev"&&!(b.Id=="mobile"&&t.Id=="mobile")).Select(t=>t.Id);
                 Check(e.IsTextbook&&e.State==2&&e.Topics.SequenceEqual(expected)&&e.Topics.All(e.TopicDone),"Book scope or default archive "+b.Id);
                 Check(e.Topics.All(m.Index.ContainsKey),"Book leaks across subjects "+b.Id);
             }
@@ -526,6 +526,74 @@ class Regression {
         var isolated=new Model(custom);
         Check(!isolated.Done(isolated.Index["dist"]),"No implicit matching across subjects");
         Console.WriteLine("PASS distributed systems, 4 sections, 16 linked topics, 6 sources, partial and complete records, correction and isolation.");
+    }
+    static void VerifyAndroid(){
+        const string id="appdev",rpc="d_rpc";
+        var lib=new Library{FocusTopicId=id};
+        var m=new Model(lib);
+        var root=m.Index[id];
+        var children=m.Subtopics(root).ToList();
+        var ids=new HashSet<string>(children.Select(t=>t.Id));
+        var distributed=new HashSet<string>(m.Subtopics(m.Index["distributed"]).Select(t=>t.Id));
+        Check(root.Name=="移动应用开发"&&root.Branch.Contains("Android")&&ids.Count==28&&children.Count==28&&
+            ids.SetEquals(m.Topics.Where(t=>t.Id.StartsWith("app_")||t.Id==rpc).Select(t=>t.Id))&&
+            ids.Intersect(distributed).SequenceEqual(new[]{rpc}),"Only RPC is shared");
+        var books=ReadingList.GuidesFor(m,root);
+        Check(books.Count==12&&books.Distinct().Count()==12&&books.All(b=>b.Url!=null&&b.Focus.Length>0&&
+            b.TopicIds.Any(ids.Contains)&&!b.SearchText.Contains("分布式系统")&&
+            b.NewEntry(m,2).Topics.All(ids.Contains))&&ids.IsSubsetOf(books.SelectMany(b=>b.TopicIds)),"Android-only reading list and coverage");
+        Check(ReadingList.For(m,root).First().Id=="androidcn"&&ReadingList.For(m,m.Index[rpc]).First().Id=="apipatterns","Goal-aware Android reading");
+        Check(Board(m).Any(d=>d.Target==root)&&children.All(t=>!t.Needs.Contains(id)&&m.Planner.Get(t).Affinity==.7),"Android recommendations");
+        var prereqs=lib.Copy();
+        prereqs.Entries.Add(new Entry{State=2,Topics=new List<string>{"code","ui"}});
+        var ready=new Model(prereqs);
+        Check(Board(ready).Any(d=>ids.Contains(d.Target.Id)&&d.Ready),"Ready Android subtopic");
+        lib.Measures.Add(new Measure{Area=root.Area,Own=5,Reference=10});
+        lib.Extra.Add(new Topic{Id="u-app",Name="个人应用",Branch=children[0].Branch,Area=root.Area,Level=2});
+        var record=new Entry{Kind="专题",Title=root.Name,Topics=new List<string>{id},State=1,Total=7,Page=5,Evidence=3};
+        lib.Entries.Add(record);
+        m=new Model(lib);
+        Check(m.Active(m.Index[id])&&ids.All(k=>!m.Done(m.Index[k]))&&lib.Measures[0].Topics.Contains("mobile")&&
+            !lib.Measures[0].Topics.Any(k=>k==id||ids.Contains(k)),"No credit from partial direction or legacy measurements");
+        lib.Entries[0]=record.WithProgress(7);
+        m=new Model(lib);
+        Check(ids.All(k=>m.FromDirection(m.Index[k])&&m.Progress(m.Index[k])==1&&m.EvidenceFor(m.Index[k]).Reading==.28&&
+            m.Planner.Get(m.Index[k])==null)&&m.Planner.FocusId==null,"Reading evidence and recommendations follow Android");
+        Check(m.Topics.Count(m.Done)==29&&m.AbilityAxes().Sum(a=>a.Completed)==29&&m.Data.Entries.Count==1&&
+            !m.Done(m.Index["distributed"])&&distributed.Count(k=>m.Done(m.Index[k]))==1&&!m.Done(m.Index["mobile"])&&
+            !m.Graph.Continuous.Contains(rpc),"No unrelated credits, duplicate evidence or filled prerequisites");
+        ValidateRoute(m);
+        lib.Entries.Add(new Entry{State=2,Topics=new List<string>{"distributed"}});
+        var both=new Model(lib);
+        Check(both.Topics.Count(both.Done)==45&&both.For(both.Index[rpc]).Count()==2&&both.EvidenceFor(both.Index[rpc]).Reading==.28,"Shared RPC counted once");
+        lib.Entries[0]=record;
+        var reverse=new Model(lib);
+        Check(ids.Count(k=>reverse.Done(reverse.Index[k]))==1&&reverse.Done(reverse.Index[rpc])&&
+            !reverse.Done(reverse.Index[id]),"Distributed work must preserve only the actual overlap");
+        lib.Entries[1]=new Entry{State=2,Topics=new List<string>{rpc},Evidence=2};
+        var independent=new Model(lib);
+        Check(!independent.FromDirection(independent.Index[rpc])&&independent.EvidenceFor(independent.Index[rpc]).Reading==.62,"Keep independent study");
+        var prior=new Model(new Library{Entries=new List<Entry>{new Entry{TextbookId="mobile",State=2,Topics=new List<string>{"mobile"}}}});
+        Check(prior.Topics.Count(prior.Done)==1&&prior.Done(prior.Index["mobile"]),"Old Big Nerd Ranch record keeps its scope");
+        var first=books.First().NewEntry(m,2);
+        first.Total=first.Page=200;
+        var second=ReadingList.Find("kotlinlang").NewEntry(m,1);
+        second.Schedule=new PageSchedule();second.Total=300;second.Page=30;
+        var plan=new Entry{Title=root.Name,Topics=new List<string>{id},BookIds=new List<string>{first.Id,second.Id},SyncDirection=true};
+        var reading=new Library{Entries=new List<Entry>{first,second,plan}};
+        m=new Model(reading);
+        Check(!m.Done(m.Index[id])&&m.Done(m.Index["app_start"])&&!m.Done(m.Index[rpc]),"Single book and partial plan");
+        second.Page=second.Total;second.State=2;
+        second.Schedule.Unread.Add("app_coroutines");
+        m=new Model(reading);
+        Check(!m.Done(m.Index[id]),"Pending confirmation blocks Android plan");
+        second.Schedule.Unread.Clear();
+        m=new Model(reading);
+        Check(m.Done(m.Index[id])&&ids.All(k=>m.Done(m.Index[k]))&&distributed.Count(k=>m.Done(m.Index[k]))==1,"Whole Android plan");
+        reading.Entries.Last().SyncDirection=false;
+        m=new Model(reading);
+        Check(!m.Done(m.Index[id])&&!m.Done(m.Index[rpc])&&m.Done(m.Index["app_coroutines"]),"Opt out of whole Android plan");
+        Console.WriteLine("PASS Android, 28 children, 12 books, shared RPC, independent records, plan coverage, rollback and legacy scope.");
     }
     static void VerifyProbability(){
         const string id="m_probstat";
@@ -648,13 +716,13 @@ class Regression {
         Console.WriteLine("PASS multi-book plans, edition endpoints, manual overrides, reading credit, rollback and local XML.");
     }
     static void Run(){
-        VerifyTextbooks();VerifyDirections();VerifyProbability();VerifyReadingPlans();
+        VerifyTextbooks();VerifyDirections();VerifyAndroid();VerifyProbability();VerifyReadingPlans();
         var data=new Library();var empty=new Model(data);
-        Check(empty.Areas.Length==8&&empty.Topics.Count==313,"Curriculum size");
-        Check(empty.Topics.Sum(t=>t.Needs.Count)==611&&empty.Topics.Sum(t=>t.Helpful.Count)==188,"Edge coverage");
+        Check(empty.Areas.Length==8&&empty.Topics.Count==341,"Curriculum size");
+        Check(empty.Topics.Sum(t=>t.Needs.Count)==662&&empty.Topics.Sum(t=>t.Helpful.Count)==239,"Edge coverage");
         Check(empty.Topics.All(t=>t.Helpful.All(id=>empty.Index.ContainsKey(id)&&id!=t.Id&&!t.Needs.Contains(id))),"Support links");
         Check(empty.Areas.All(a=>Model.Stages.All(stage=>empty.Topics.Any(t=>t.Area==a&&t.Stage==stage))),"Four stages in each dimension");
-        Check(empty.Topics.Select(t=>t.Area+"|"+t.Branch).Distinct().Count()==55,"Branch coverage");
+        Check(empty.Topics.Select(t=>t.Area+"|"+t.Branch).Distinct().Count()==63,"Branch coverage");
         VerifyLight();VerifyFeed(empty);VerifyAbilities(empty);VerifyMath(empty);VerifyPractice();VerifyIndependent();VerifyBenchmark();VerifySharing();VerifyPhysics();VerifyRhythms();
         ValidateRoute(empty);var baseline=Board(empty);
         Check(baseline.All(d=>d.BeforeTenths==d.AfterTenths),"Cold baseline");

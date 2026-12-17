@@ -7,6 +7,7 @@ using System.Windows.Controls.Primitives;
 
 namespace Orbit {
 internal partial class MainWindow {
+    const string AndroidOfflineGuide="https://developer.android.com/topic/architecture/data-layer/offline-first";
     static string DirectionNotice(StudyGroup group){
         return "学完整个方向后同步 "+group.Members.Length+" 个子知识点。只学部分内容时，请取消勾选「"+group.Name+"」，单独选择知识点。";
     }
@@ -19,8 +20,13 @@ internal partial class MainWindow {
         Action show=null;
         show=()=>{
             string key=q.Text.Trim();rows.Children.Clear();
-            var matches=M.Groups.Where(g=>(areas.SelectedIndex==0||g.Area==Choice(areas))&&
-                (g.Matches(key)||g.Sections.Any(section=>section.Matches(key))||g.Members.Any(t=>Match(t,key)))).OrderByDescending(g=>g.Exact(key))
+            // A shared member must not make its other parent a match for
+            // this direction's name. Searching the shared topic still finds both.
+            var exact=M.Groups.FirstOrDefault(g=>g.Root!=null&&g.Exact(key));
+            var candidates=exact!=null?new[]{exact}.Concat(exact.Sections):M.Groups.Where(g=>
+                g.Matches(key)||g.Sections.Any(section=>section.Matches(key))||
+                g.Members.Any(t=>MatchContent(t,key)));
+            var matches=candidates.Where(g=>areas.SelectedIndex==0||g.Area==Choice(areas)).OrderByDescending(g=>g.Exact(key))
                 .ThenByDescending(g=>g.Matches(key)).ToList();
             rows.Children.Add(U.Margin(U.T(matches.Count==0?"当前没有匹配的方向，试试其他关键词。":matches.Count+" 个方向    ·    按已学知识点显示进度",12,U.Soft),0,10,0,3));
             foreach(var group in matches.Skip(pageNo*size).Take(size)){
@@ -39,6 +45,8 @@ internal partial class MainWindow {
     void GroupDialog(StudyGroup group){
         var members=group.Members;var root=group.Root;
         var caption=M.Data.Name+"   /   "+(group.Name==group.Area?"":group.Area+"   /   ")+"学习方向";
+        bool android=root!=null&&root.Id==Model.AndroidDirectionId;
+        if(android)caption=M.Data.Name+"   /   Android 专项";
         var d=new FormWindow(this,group.Name,caption,820,group.Sections.Length>4?827:815,"关闭");
         int done=members.Count(M.Done);
         var status=U.Col(U.T("已学知识点",12,U.Soft),U.Margin(U.Number(done+" / "+members.Length,26,U.Mint),0,2,0,4),
@@ -47,7 +55,8 @@ internal partial class MainWindow {
                 "完成整方向后会同步下方全部 "+members.Length+" 项。只学了部分内容，可以进入对应分组单独记录。";
         bool completed=root!=null&&M.LocalDone(root);
         if(completed)note="下方 "+members.Length+" 项均已学习。方向同步按阅读计入评估，个人自测记录独立保留。";
-        var title=U.Col(U.T(root==null?"本组学习范围":completed?"整方向已学":"整方向学习",16,U.Ink,true),U.Margin(U.T(note,12,U.Soft),0,5,0,0));
+        if(android)note=(completed?"已同步 ":"完成后同步 ")+members.Length+" 项。仅「RPC、重试与幂等」与分布式系统共享进度。";
+        var title=U.Col(U.T(root==null?"本组学习范围":completed?"整方向已学":android?"Android 应用开发":"整方向学习",16,U.Ink,true),U.Margin(U.T(note,12,U.Soft),0,5,0,0));
         if(root!=null)title.Children.Add(U.Margin(U.T("必要先修    "+U.Join(root.Needs.Select(id=>M.Index[id].Name+(M.Graph.Continuous.Contains(id)?" ✓":M.Done(M.Index[id])?"（前序有缺口）":""))),12,U.Aqua),0,7,0,0));
         var ids=new HashSet<string>(root==null?members.Select(t=>t.Id):new[]{root.Id});
         var record=M.Data.Entries.FirstOrDefault(e=>!e.IsTextbook&&e.Kind=="专题"&&ids.SetEquals(e.Topics));
@@ -67,8 +76,8 @@ internal partial class MainWindow {
             d.ShowDialog();
             return;
         }
-        var parent=members[0].Parent;
-        if(root==null&&parent!=null&&members.All(t=>t.Parent==parent))
+        var parent=StudyGroup.CommonDirection(members);
+        if(root==null&&parent!=null)
             d.Extra.Children.Add(U.Flat("← 返回"+parent.Name,()=>{d.DialogResult=true;GroupDialog(parent);},U.Aqua));
         var readings=U.Col();
         if(group.Sections.Length>0){
@@ -103,7 +112,8 @@ internal partial class MainWindow {
             foreach(var member in members){
                 var t=member;
                 var open=U.Flat("查看知识点",()=>{d.DialogResult=true;TopicDialog(t);},U.Aqua);
-                var line=U.Col(U.T(t.Name,14,U.Ink,true),U.Margin(U.T(t.StageName+"    ·    "+Difficulty(t.Level)+"    ·    "+M.Status(t),12,U.Soft),0,4,0,0));
+                var shared=t.Parents.Count>1?"    ·    "+U.Join(t.Parents.Select(g=>g.Name))+" 共享":"";
+                var line=U.Col(U.T(t.Name,14,U.Ink,true),U.Margin(U.T(t.StageName+"    ·    "+Difficulty(t.Level)+"    ·    "+M.Status(t)+shared,12,U.Soft),0,4,0,0));
                 d.Fields.Children.Add(U.Margin(U.Card(U.End(line,open),12),0,5,0,0));
             }
         }
@@ -168,8 +178,12 @@ internal partial class MainWindow {
             jump.Content=U.T("查看全部 "+guides.Count+" 本教材  ↓",13,U.Aqua,true);
             grid.Children.Add(U.Margin(jump,4,4,4,4));
         }
-        d.Fields.Children.Add(U.Margin(U.End(U.T("子方向   "+group.Sections.Length+" 组",15,U.Ink,true),
-            U.T("点击分组查看知识点",12,U.Muted)),0,14,0,4));
+        FrameworkElement help=U.T("点击分组查看知识点",12,U.Muted);
+        if(group.Root.Id==Model.AndroidDirectionId){
+            help=U.Wrap(U.Flat("Android 官方入门课  ↗",()=>OpenPath("https://developer.android.com/courses/android-basics-compose/course"),U.Aqua),
+                U.Flat("离线同步指南  ↗",()=>OpenPath(AndroidOfflineGuide),U.Aqua));
+        }
+        d.Fields.Children.Add(U.Margin(U.End(U.T("子方向   "+group.Sections.Length+" 组",15,U.Ink,true),help),0,14,0,4));
         d.Fields.Children.Add(grid);
         d.Fields.Children.Add(U.Margin(U.End(count,filter),0,12,0,0));
         d.Fields.Children.Add(list);

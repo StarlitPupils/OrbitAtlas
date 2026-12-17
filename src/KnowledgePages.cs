@@ -17,7 +17,8 @@ internal partial class MainWindow {
         var p=U.Col(U.T(t.Area+"   /   "+t.Branch,11,U.Muted),U.Margin(U.T(t.Name,19,U.Ink,true),0,6,0,8),
             U.Wrap(U.Margin(U.Pill(Difficulty(t.Level),U.Gold,"#373123"),0,0,7,0),U.Margin(U.Pill(t.StageName,U.Aqua),0,0,7,0),U.Pill(M.Status(t),U.Mint)),U.Margin(U.Line(),0,14,0,12),
             U.T("验证任务",13,U.Ink,true),U.Margin(U.T(t.Outcome,13,U.Soft),0,4,0,11),U.T("先修知识",13,U.Ink,true));
-        if(t.Scope!=null||t.Parent!=null)p.Children.Insert(3,U.Margin(GroupLink(t.Scope??t.Parent,close),0,10,0,0));
+        if(t.Scope!=null)p.Children.Insert(3,U.Margin(GroupLink(t.Scope,close),0,10,0,0));
+        foreach(var parent in t.Parents)p.Children.Insert(3,U.Margin(GroupLink(parent,close),0,10,0,0));
         string url=Frontier.ArticleUrl(t);
         if(url!=null){
             var source=U.Flat("arXiv "+t.PaperId+(t.Revision>0?"v"+t.Revision:"")+"   ↗",()=>OpenPath(url),U.Aqua);
