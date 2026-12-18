@@ -53,6 +53,13 @@ static class DesktopRegression {
     }
     static async Task CheckSubjectScenes(){
         var type=typeof(Model).Assembly.GetType("Orbit.SubjectScene",true);
+        var loop=type.GetNestedType("ObserverLoop",BindingFlags.NonPublic);
+        Func<string,object> state=key=>loop.GetField(key,Flags).GetValue(null);
+        foreach(var key in new[]{"observer-poster","observer-card","observer-loop"}){
+            using(var stream=type.Assembly.GetManifestResourceStream(key)){
+                Check(stream!=null&&stream.Length>0,"Missing computing resource "+key);
+            }
+        }
         Func<FrameworkElement,bool> playing=v=>(bool)type.GetProperty("Playing",Flags).GetValue(v,null);
         Func<FrameworkElement,CurriculumKind> kind=v=>(CurriculumKind)type.GetField("Subject",Flags).GetValue(v);
         Func<FrameworkElement[]> scenes=()=>Body<FrameworkElement>().Where(v=>v.GetType()==type).ToArray();
@@ -69,12 +76,22 @@ static class DesktopRegression {
         await Idle();
         if(SystemParameters.ClientAreaAnimation){
             Check(cards.All(playing),"Start scene clocks");
+            // The star overlay also animates on machines without a decoder.
+            // Check the movie separately from the compositor's frame changes.
+            for(int i=0;i<80&&state("image")==null&&!(bool)state("failed");i++)
+                await Task.Delay(50);
+            var movie=state("image") as BitmapSource;
+            if((bool)state("failed"))Console.WriteLine("NOTICE computing poster fallback; decoder unavailable.");
+            else Check(movie!=null&&movie.PixelWidth==768&&movie.PixelHeight==432,"Small computing stream");
+            long position=(long)state("position");
             var before=cards.Select(Frame).ToArray();
             await Task.Delay(390);
+            if(movie!=null)Check((long)state("position")!=position,"Computing clip advances");
             for(int i=0;i<cards.Length;i++)
                 Check(!Frame(cards[i]).SequenceEqual(before[i]),"No motion in "+kind(cards[i]));
             window.WindowState=WindowState.Minimized;await Task.Delay(150);
             Check(!cards.Any(playing),"Pause scenes when minimized");
+            Check(state("current")==null&&state("image")==null,"Release hidden decoder and frame");
             window.WindowState=WindowState.Normal;await Task.Delay(150);
             Check(cards.All(playing),"Resume after restore");
             double width=window.Width;
@@ -82,6 +99,7 @@ static class DesktopRegression {
             var scroll=(ScrollViewer)Field("scroller");
             scroll.ScrollToBottom();await Idle();await Task.Delay(150);
             Check(!playing(cards[0])&&playing(cards[2]),"Pause off-screen scenes while scrolling");
+            Check(state("current")==null,"No off-screen decoding");
             scroll.ScrollToTop();window.Width=width;await Idle();await Task.Delay(150);
             Check(cards.All(playing),"Restore visible scenes after resize");
             Call("ToggleEffects");await Idle();
@@ -89,6 +107,7 @@ static class DesktopRegression {
         }
         var reduced=scenes();
         Check(reduced.Length==3&&!reduced.Any(playing),"Reduced motion");
+        Check(state("current")==null&&state("image")==null,"No computing stream with motion disabled");
         var still=reduced.Select(Frame).ToArray();
         await Task.Delay(220);
         for(int i=0;i<reduced.Length;i++)

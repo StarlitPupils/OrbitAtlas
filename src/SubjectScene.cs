@@ -8,9 +8,8 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 
 namespace Orbit {
-// A 480 x 260 stage with extended sides for panoramic headers. The detailed
-// artwork is rasterized once per discipline. Only small lights, paths and
-// instrument layers are animated by the WPF compositor.
+// Mathematics and physics use a 480 x 260 stage with compositor layers.
+// Computing shares a single decoder across the card, header and large view.
 internal sealed partial class SubjectScene : FrameworkElement {
     internal readonly CurriculumKind Subject;
     readonly DrawingGroup moving=new DrawingGroup();
@@ -57,8 +56,10 @@ internal sealed partial class SubjectScene : FrameworkElement {
         }
         if(visible)clock.Controller.Resume();
         else clock.Controller.Pause();
+        if(Subject==CurriculumKind.Computing)ObserverLoop.SetVisible(this,visible);
     }
     void Detach(object sender,RoutedEventArgs e){
+        if(Subject==CurriculumKind.Computing)ObserverLoop.SetVisible(this,false);
         if(host!=null)host.StateChanged-=SyncPlayback;
         if(viewport!=null)viewport.ScrollChanged-=SyncPlayback;
         host=null;
@@ -123,8 +124,7 @@ internal sealed partial class SubjectScene : FrameworkElement {
         using(var dc=visual.RenderOpen()){
             dc.PushTransform(new MatrixTransform(2,0,0,2,360,0));
             if(Subject==CurriculumKind.Mathematics)Mathematics(dc);
-            else if(Subject==CurriculumKind.Physics)Physics(dc);
-            else Computing(dc);
+            else Physics(dc);
             // Feather just the extended sky. The subject always keeps its aspect ratio.
             var rim=Blend("#050F22","#00050F22",0);
             dc.DrawRectangle(rim,null,new Rect(stage.Left,0,104,stage.Height));
@@ -138,6 +138,10 @@ internal sealed partial class SubjectScene : FrameworkElement {
     protected override void OnRender(DrawingContext dc){
         double w=ActualWidth,h=ActualHeight;
         if(w<2||h<2)return;
+        if(Subject==CurriculumKind.Computing){
+            RenderObserver(dc,w,h);
+            return;
+        }
         double scale=Math.Min(w/444,h/260);
         dc.PushTransform(new MatrixTransform(scale,0,0,scale,w*.5-240*scale,h*.5-130*scale));
         if(w>stage.Width*scale){

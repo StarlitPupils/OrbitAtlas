@@ -27,6 +27,14 @@
 !/src/theme.xaml
 !/src/app.manifest
 !/src/orbit.ico
+!/src/observer.jpg
+!/src/observer.mp4
+!/src/observer-card.mp4
+!/art/
+!/art/computing/
+!/art/computing/*.glsl
+!/art/computing/*.py
+!/art/computing/README.md
 !/src/curriculum.txt
 !/src/research.txt
 !/src/mathematics.txt

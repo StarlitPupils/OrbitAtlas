@@ -17,7 +17,8 @@ try {
     }
     $options += '/reference:Microsoft.CSharp.dll','/reference:System.Xaml.dll','/reference:System.Xml.Linq.dll','/reference:System.Core.dll','/reference:System.Net.Http.dll','/reference:System.Web.Extensions.dll'
     $sources = Get-ChildItem -LiteralPath src -Filter '*.cs' | ForEach-Object FullName
-    & (Join-Path $framework 'csc.exe') @options /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /resource:src\orbit.ico,orbit-icon @sources
+    $scene = @('/resource:src\observer.jpg,observer-poster','/resource:src\observer.mp4,observer-loop','/resource:src\observer-card.mp4,observer-card')
+    & (Join-Path $framework 'csc.exe') @options /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /resource:src\orbit.ico,orbit-icon @scene @sources
     if ($LASTEXITCODE -ne 0) { throw '编译失败' }
     $digest = (Get-FileHash -Algorithm SHA256 -LiteralPath 'dist\OrbitAtlas.exe').Hash.ToLowerInvariant()
     Set-Content -Encoding Ascii -LiteralPath 'dist\program.sha256' -Value $digest
