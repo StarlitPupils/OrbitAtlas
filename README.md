@@ -1,6 +1,6 @@
 # OrbitAtlas
 
-[English](README.en.md) · [Windows 一键安装](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.10/OrbitAtlas-v1.3.10-Setup.exe) · [便携版与校验文件](https://github.com/StarlitPupils/OrbitAtlas/releases/latest) · [v1.3.10 更新记录](releases/v1.3.10.md)
+[English](README.en.md) · [Windows 一键安装](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.11/OrbitAtlas-v1.3.11-Setup.exe) · [便携版与校验文件](https://github.com/StarlitPupils/OrbitAtlas/releases/latest) · [v1.3.11 更新记录](releases/v1.3.11.md)
 
 OrbitAtlas 是一款中文 Windows 学习工作台，适合同时学习数学、物理学、计算机科学和人工智能的人。记录书籍页数或自测结果后，可以沿先修路线找出下一步要学的内容，并通过总图和分支能力图查看薄弱环节。**学习记录保存在本机，跨学科同步可离线使用。**
 
@@ -14,7 +14,7 @@ OrbitAtlas 是一款中文 Windows 学习工作台，适合同时学习数学、
 
 ![使用示例记录的三门学科模板](subjects.png)
 
-**v1.3.10 · 三门学科的轻量动效**　主程序约 1.88 MB。三幅场景都支持离线动画，无需解码视频。旧版可在「设置 → 检查新版本」中升级。[查看更新记录](releases/v1.3.10.md)
+**v1.3.11 · 能力评估**　在「能力评估 → 查看计分明细」中，查看多本教材带来的增益、待补的先修知识、知识点权重和自测结果的波动范围。[查看更新记录](releases/v1.3.11.md)
 
 **学科动效**　在模板库或学科页顶部点击画面可以放大观察，按 Esc 或点击「返回」继续学习。
 
@@ -26,7 +26,7 @@ OrbitAtlas 是一款中文 Windows 学习工作台，适合同时学习数学、
 
 支持 Windows 10/11 和 .NET Framework 4.8 或更高版本。界面为简体中文。
 
-1. 下载 [OrbitAtlas-v1.3.10-Setup.exe](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.10/OrbitAtlas-v1.3.10-Setup.exe)，双击运行。可直接点击「一键安装并启动」，也可输入安装位置或点击「浏览…」选择可写文件夹。默认位置为 `%LOCALAPPDATA%\Programs\OrbitAtlas`。安装包内含完整程序，可离线安装。
+1. 下载 [OrbitAtlas-v1.3.11-Setup.exe](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.11/OrbitAtlas-v1.3.11-Setup.exe)，双击运行。可直接点击「一键安装并启动」，也可输入安装位置或点击「浏览…」选择可写文件夹。默认位置为 `%LOCALAPPDATA%\Programs\OrbitAtlas`。安装包内含完整程序，可离线安装。
 2. 安装时可取消勾选「创建桌面快捷方式」。以后在左下角「设置 → 创建桌面快捷方式」即可补建。开始菜单也能打开安装版。
 3. 在「设置 → 检查新版本」查看 GitHub 最新正式版。有新版时点击「下载更新并重启」。程序会核对安装包来源、大小、SHA-256 和版本，准备好新版后再退出，更新后从原位置启动。下载期间可取消。
 4. 卸载时，在已安装软件的「设置」中点击「一键卸载」并确认。也可以退出程序后打开安装包点击「一键卸载」，或使用安装目录里的「卸载 OrbitAtlas」快捷方式、Windows 设置的「已安装的应用」。学习档案和安装目录中的其他文件会保留。
@@ -35,9 +35,9 @@ OrbitAtlas 是一款中文 Windows 学习工作台，适合同时学习数学、
 
 **返回窗口**　普通最小化保留任务栏按钮。右键单击通知区域的 OrbitAtlas 图标可以选择「最小化到托盘」或「完全退出」。双击托盘图标、桌面快捷方式或程序文件会唤回原窗口，包括打开的编辑对话框。
 
-**便携版**　下载 [Windows ZIP](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.10/OrbitAtlas-v1.3.10-windows.zip)，完整解压后运行 `OrbitAtlas.exe`。便携版可在有写入权限的目录内更新，桌面快捷方式指向当前文件。它没有系统卸载登记，移除时关闭程序，删除便携副本及对应快捷方式即可。
+**便携版**　下载 [Windows ZIP](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.11/OrbitAtlas-v1.3.11-windows.zip)，完整解压后运行 `OrbitAtlas.exe`。便携版可在有写入权限的目录内更新，桌面快捷方式指向当前文件。它没有系统卸载登记，移除时关闭程序，删除便携副本及对应快捷方式即可。
 
-发布文件暂未使用 Windows 代码签名证书。可将 PowerShell 的 `Get-FileHash .\OrbitAtlas-v1.3.10-Setup.exe -Algorithm SHA256` 结果与 [SHA256SUMS.txt](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.10/SHA256SUMS.txt) 比对。
+发布文件暂未使用 Windows 代码签名证书。可将 PowerShell 的 `Get-FileHash .\OrbitAtlas-v1.3.11-Setup.exe -Algorithm SHA256` 结果与 [SHA256SUMS.txt](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.11/SHA256SUMS.txt) 比对。
 
 ## 给一个方向选多本书
 
@@ -133,7 +133,7 @@ OrbitAtlas 是一款中文 Windows 学习工作台，适合同时学习数学、
 
 ## 从知识点选教材
 
-三个学科的 **1,068 个知识点**都有推荐读物。[离线书目](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.10/src/textbooks.txt)包含 359 种教材、专著和专题资料，共 1,626 条知识点关联。同一本书可以服务多个学科。计算机与人工智能有 171 种，数学有 152 种，物理学有 133 种。
+三个学科的 **1,068 个知识点**都有推荐读物。[离线书目](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.11/src/textbooks.txt)包含 359 种教材、专著和专题资料，共 1,626 条知识点关联。同一本书可以服务多个学科。计算机与人工智能有 171 种，数学有 152 种，物理学有 133 种。
 
 1. 打开「知识点」或「路线图 → 下一步推荐」。在独立推荐度、归一化百分比和自选目标旁边都能看到对应教材。打开「查看各因素与先修路径」也可以查看第一步的教材。推荐图导出时保留书名与作者。
 2. 也可以从任一书架打开「教材库」，按书名、作者、高校、课程号或知识点搜索。试试 `MIT 6.006`、`卡内基梅隆`、`CLRS` 或 `量子力学`。「教材详情」显示作者、难度、来源、覆盖内容和其他学科的相关知识点。
@@ -144,7 +144,7 @@ OrbitAtlas 是一款中文 Windows 学习工作台，适合同时学习数学、
 
 ![下一步推荐中的教材与课程出处，使用示例档案](textbooks.png)
 
-**书目来源**　按 [QS 2027 世界大学前 100](https://www.topuniversities.com/student-info/choosing-university/worlds-top-100-universities) 选取其中 20 所高校的公开课程材料，并补充波士顿大学的 Android 课程书目。共 76 项书目附有课程出处，包括 [MIT 6.006](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/pages/readings/)、[CMU 15-213](https://www.cs.cmu.edu/~213/textbook.html)、[MIT 18.06](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/pages/syllabus/) 和 [MIT 8.04](https://ocw.mit.edu/courses/8-04-quantum-physics-i-spring-2016/pages/syllabus/)。[来源表](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.10/src/book-sources.txt)区分课程用书、推荐阅读和专业资料。课程记录包含往年书单，不能据此推断当前必修或学校背书。其余专业书目提供作者、出版方链接或 WorldCat 检索。覆盖范围由 OrbitAtlas 按主题整理，研究级条目侧重理论基础。
+**书目来源**　按 [QS 2027 世界大学前 100](https://www.topuniversities.com/student-info/choosing-university/worlds-top-100-universities) 选取其中 20 所高校的公开课程材料，并补充波士顿大学的 Android 课程书目。共 76 项书目附有课程出处，包括 [MIT 6.006](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/pages/readings/)、[CMU 15-213](https://www.cs.cmu.edu/~213/textbook.html)、[MIT 18.06](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/pages/syllabus/) 和 [MIT 8.04](https://ocw.mit.edu/courses/8-04-quantum-physics-i-spring-2016/pages/syllabus/)。[来源表](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.11/src/book-sources.txt)区分课程用书、推荐阅读和专业资料。课程记录包含往年书单，不能据此推断当前必修或学校背书。其余专业书目提供作者、出版方链接或 WorldCat 检索。覆盖范围由 OrbitAtlas 按主题整理，研究级条目侧重理论基础。
 
 软件内置书目信息，不分发教材全文。自定义知识点和新到的 arXiv 论文优先推荐先修或同分支背景读物，缺少关联时提供研究方法参考。读完背景资料不会自动完成论文。仅在主动打开来源时访问外部网站，WorldCat 检索使用公开书名和作者。
 
@@ -152,7 +152,7 @@ OrbitAtlas 是一款中文 Windows 学习工作台，适合同时学习数学、
 
 打开「物理学 → 正在学习」，添加《量子力学》，在「核对名称建议」里只勾选实际读过的内容。把「量子纠错与稳定子」设为下一步，系统会检查量子信道和纠缠等先修，并列出可先开始的任务。回到数学可以查看有助于这个目标的编码理论。指定其他目标时，同样会重新计算。
 
-[384 项物理任务](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.10/src/physics.txt)分为力学与连续介质、电磁学与光学、热学与统计物理、量子与原子物理、凝聚态与材料、场论与粒子核物理、引力与天体物理、实验与计算物理。每个维度有 8 个分支、48 个知识点。可以在「来源与评分口径 → 查看物理学分支索引」中直接定位。
+[384 项物理任务](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.11/src/physics.txt)分为力学与连续介质、电磁学与光学、热学与统计物理、量子与原子物理、凝聚态与材料、场论与粒子核物理、引力与天体物理、实验与计算物理。每个维度有 8 个分支、48 个知识点。可以在「来源与评分口径 → 查看物理学分支索引」中直接定位。
 
 ## 跨学科同步
 
@@ -167,7 +167,7 @@ OrbitAtlas 是一款中文 Windows 学习工作台，适合同时学习数学、
 5. 在「添加关联」中选择两门学科的知识点。内置学科和自建学科可以相互关联。默认用左侧作为右侧的辅助基础。只有验证任务相当时才选择「同一知识」。临时前沿论文不参与手动匹配。
 6. 在「路线图 → 下一步推荐」指定「监督学习与泛化」为目标。回到数学的推荐页，可以看到有助于该目标的基础和当前能开始的先修。查看「目标依据」可追溯来源。「能力评估」及导出的能力图会列出实际采用跨学科证据的知识点数。
 
-三科共 **790 对关联**。[数学与计算机](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.10/src/bridges.txt)有 316 对。[物理学关联表](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.10/src/physics-links.txt)覆盖 194 个物理知识点，与数学有 342 对关联，与计算机和 AI 有 132 对。界面按接收知识点和传递方向分组。每项只读取直接来源的原始记录，不会通过第三门学科反复传递。
+三科共 **790 对关联**。[数学与计算机](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.11/src/bridges.txt)有 316 对。[物理学关联表](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.11/src/physics-links.txt)覆盖 194 个物理知识点，与数学有 342 对关联，与计算机和 AI 有 132 对。界面按接收知识点和传递方向分组。每项只读取直接来源的原始记录，不会通过第三门学科反复传递。
 
 | 关系 | 对进度、推荐与能力的影响 |
 | --- | --- |
@@ -262,10 +262,37 @@ OrbitAtlas 是一款中文 Windows 学习工作台，适合同时学习数学、
 
 **100 分以 [GPT-6.3 Astra](https://deploymentsafety.openai.com/gpt-6-3-astra/agentic-safe-completions) 为参照。** 软件在本地估分，不会自动向模型发送题目。手工校准要求双方采用同一题集、时间、工具和评分规则。仅对该题集覆盖的知识点使用 `min(1, 我的成绩 / GPT-6.3 Astra 成绩)`，参照成绩必须大于零。v1.1.0 及更早版本的 GPT-6.2 Astra 成绩保留在「查看旧版校准」中。可以复用原题集覆盖范围，重新填写双方成绩。未重新校准的知识点按学习记录与自测估分。
 
-1. **学习记录**。每个知识点只取最强一条记录。教材库记录按知识点独立取已学 1 或未学 0，普通记录按实际完成比例，乘以对应证据系数，阅读、复述、解题和项目验证分别为 0.28、0.43、0.62、0.78。未完成再乘 0.65，提前归档部分章节不会提高估分。同步时，取直接来源的记录与自测估计值乘 0.8，组合取均值，反向概览再乘 0.5。再与本学科阅读证据取最大值，用作本学科自测前的初始值。同题校准成绩、复习日程和自测次数不跨科复制。折算系数为可解释的经验设定。
-2. **知识点自测**。记录自测方式、答对数、总题数或评分点数、题目来源与核对结果。按本地日期合并，最近 5 个自测日参与评分，较早记录仍可查看。每天将闭卷复述、独立解题、迁移应用的答对数分别乘 0.55、0.80、0.95，相加后除以当天总题数。每天按实际题数计权，最多算 10 题。将各日折算正确率与权重为 4 的学习记录取加权平均。无自测时直接使用学习记录。自测不会改动书架、页数或点亮路线。
-3. **到期复习**。最近一个自测日正确率低于 70% 时建议次日复习。最近两个自测日各至少 5 题且正确率均达到 85% 时建议 21 天后复习。其余为 7 天。可在「能力评估」和「下一步推荐」中进入到期清单。
-4. **汇总**。未学且无证据的知识点计 0。每个分支和维度按全部知识点的难度 1–5 加权，计算 `100 × 加权平均值^1.6`。综合分为各维度等权平均。自测覆盖、跨日复测和已学但先修未贯通的知识点分别计数，帮助区分阅读进度和实际验证。
+在「能力评估 → 查看计分明细」里，可以按多教材增益、先修折减、自测或校准筛选知识点。打开一项能看到学习证据、调整前后的掌握度、汇总权重和自测区间。分支图与 SVG 导出采用相同的算法。
+
+![数学能力评估示例，紫色线段表示自测带来的分数波动](assessment.png)
+
+[查看「条件概率与贝叶斯公式」的计分示例](assessment-detail.png) · 两张截图均使用模拟学习记录。
+
+### 学习记录与教材互补
+
+对每个知识点计算单条证据 `进度 × 证据系数 × 完成系数`。阅读、闭卷复述、独立解题、项目验证的系数为 0.28、0.43、0.62、0.78。未完成的系数为 0.65，提前归档不会提高得分。页码推算只提供阅读证据，手动勾选优先。整方向继承、书单汇总与课程不算额外教材。
+
+以最强记录 `B` 为起点。教材库按原书名与作者合并重复项，自定义书按规范化书名去重。手工录入与馆藏同名时，合并到最强的同名教材。不同作者的同名馆藏分开计算。只纳入实际学过该知识点的书，每本取最强证据。除去最强教材后，其余书籍的证据为 `bᵢ`，初始掌握度为 `B + 0.18 × (1 − B) × [1 − ∏(1 − bᵢ)]`。每多读一本同等强度的教材，增益逐渐变小。只有阅读证据时，初始掌握度上限为 0.4096。
+
+跨学科取直接来源的学习记录和自测估计值乘 0.8，组合取均值，反向概览再乘 0.5。接收方取此值与本地学习证据中的较高者作为自测起点。先修折减只按接收学科计算。自测题量、复习日程、同题校准及其他学科传来的证据不会继续传递。
+
+### 自测与复习
+
+按知识点和本地日期合并自测，取最近 5 个自测日。闭卷复述、独立解题、迁移应用的答对数分别乘 0.55、0.80、0.95，相加后除以当天总题数。每天按实际题数计权，上限 10 题。学习记录按 4 题的初始权重参与平均。自测不会改变书架、页数或路线完成状态。
+
+最近一个自测日正确率低于 70% 时，建议次日复习。最近两个自测日各至少 5 题且正确率均达到 85% 时，建议 21 天后复习。其余为 7 天。
+
+### 必要先修与难度
+
+每个先修知识点的缺口等于 1 减去学习进度和折减前掌握度中较高的值。直接先修按全额缺口计算，每向前多隔一层，影响减半。取所有路径的最大缺口 `G` 和直接先修的平均缺口 `A`。当前知识点的估计掌握度乘以 `1 − 0.24 × (0.6G + 0.4A)`。共享的远端先修按影响最大的路径计算一次。只有辅助关系的知识不会扣分。补齐或撤销记录都会重新计算，不会改动原来的完成状态。手工同题校准仍优先，折减只影响其记录估分。
+
+设难度为 `L`（1 至 5），最长必要先修链深度为 `d`，超出第一项的直接必要先修数为 `b`。汇总权重为 `3^((L−1)/4) × (1 + 0.15d/(d+3) + 0.10b/(b+2))`。每个分支和维度对其全部知识点加权平均，无证据计 0。得分为 `100 × 加权平均值^1.6`，综合分取各维度的等权平均值。
+
+### 如何理解自测区间
+
+按自测方式分别计算 [Wilson 正确率区间](https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm)。同一天超过 10 题时，所有方式的答对数和总题数按相同比例缩小。显示的 95% 区间使用折算题量，是近似参考。重复做同一组题、题目难度差异和自评误差会影响解释。
+
+紫色线段显示自测波动范围。将各方式的区间下限和上限分别代入评分公式，保持学习记录、先修折减、跨科输入、未测项目和校准结果不变。范围只反映已录入自测的影响，不能当作真实综合能力的 95% 置信区间。自测计分覆盖按参与估分的本地自测知识点权重占比计算，综合页按各维度等权平均。校准项不计入该覆盖率。没有可用自测时不展示数值区间。
 
 自测和分散复习的设计参考[检索练习元分析](https://pubmed.ncbi.nlm.nih.gov/25150680/)和[分散练习元分析](https://pubmed.ncbi.nlm.nih.gov/16719566/)。自测结果由本人核对，具体权重、复习间隔和分数压缩方案是软件的经验设定，尚未用实际学习成效校准。
 

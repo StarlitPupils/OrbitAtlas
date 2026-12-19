@@ -96,8 +96,8 @@ internal static class Charts {
         var axes=m.AbilityAxes(area);
         var chart=new RadarChart(axes,detail);
         double extra=Math.Max(0,axes.Select(t=>t.Name.Length*14-224).DefaultIfEmpty().Max());
-        double width=Math.Max(1150+extra,chart.Width+60);
-        double tableY=105+chart.Height, height=tableY+76+axes.Count*36;
+        double width=Math.Max(1390+extra,chart.Width+60);
+        double tableY=105+chart.Height, height=tableY+111+axes.Count*36;
         var p=new Plot(width,height);p.Rect(0,0,width,height,U.Bg);
         p.Header(detail?area+" · 分支能力图":"专业能力图谱",m.Data.Name,width);
         chart.Draw(p,width/2,105+chart.Height/2);
@@ -105,15 +105,22 @@ internal static class Charts {
         p.Text(400+extra,tableY,"记录估分",14,U.Soft);p.Text(510+extra,tableY,"已学知识点",14,U.Soft);
         p.Text(643+extra,tableY,"自测覆盖",14,U.Soft);p.Text(757+extra,tableY,"跨日复测",14,U.Soft);
         p.Text(855+extra,tableY,"先修缺口",14,U.Soft);p.Text(953+extra,tableY,"依据",14,U.Soft);
+        p.Text(1090+extra,tableY,"自测波动范围",14,U.Lilac);p.Text(1255+extra,tableY,"计分覆盖",14,U.Lilac);
         double y=tableY+36;
         foreach(var a in axes){
             p.Line(28,y-5,width-32,y-5,U.Edge);p.Text(30,y,a.Name);p.Text(274+extra,y,Model.Points(a.Score),16,U.Mint);
             p.Text(400+extra,y,Model.Points(a.Estimate));p.Text(510+extra,y,a.Completed+" / "+a.Total);
             p.Text(643+extra,y,a.Practiced+" / "+a.Total);p.Text(757+extra,y,a.Repeated.ToString());p.Text(855+extra,y,a.Gaps.ToString());
-            p.Text(953+extra,y,a.Calibrated>0?"同题校准 "+a.Calibrated+" 项":"学习记录估算",13,U.Soft);y+=36;
+            p.Text(953+extra,y,a.Calibrated>0?"同题校准 "+a.Calibrated+" 项":"学习记录估算",13,U.Soft);
+            p.Text(1090+extra,y,AssessmentFormat.Range(a),13,U.Lilac);
+            p.Text(1255+extra,y,AssessmentFormat.Percent(a.SampleCoverage),13,U.Lilac);y+=36;
         }
-        string score=detail?"维度能力分 "+Model.Points(m.Score(area)):"综合分 "+Model.Points(axes.Average(a=>a.Score));
-        p.Text(30,y+3,score+" / 100    ·    跨学科计分 "+axes.Sum(a=>a.Shared)+" 项    ·    100 分参照 "+Measure.Standard+"    ·    按知识点难度加权、证据折算和幂次压缩。",13,U.Muted);
+        var total=detail?m.Assess(m.Topics.Where(t=>t.Area==area)):Model.Overall(axes);
+        string score=(detail?"维度能力分 ":"综合分 ")+Model.Points(total.Score);
+        p.Text(30,y+3,score+" / 100    ·    多教材增益 "+total.Supplemented+" 项    ·    先修折减 "+total.Discounted+" 项    ·    跨学科计分 "+
+            total.Shared+" 项    ·    100 分参照 "+Measure.Standard,13,U.Soft);
+        p.Text(30,y+30,"自测波动范围   "+AssessmentFormat.Range(total)+"    ·    自测计分覆盖 "+AssessmentFormat.Percent(total.SampleCoverage)+
+            "    ·    紫色线段只反映已有自测带来的波动，未测项目和校准值保持固定。",13,U.Lilac);
         return p;
     }
     public static Plot Books(Model m,List<Entry> entries,int state) {

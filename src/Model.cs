@@ -142,7 +142,8 @@ public class Repository {
 }
 public sealed class AbilityAxis {
     public string Name;
-    public double Score, Estimate;
+    public double Score, Estimate, Low, High, SampleCoverage;
+    public int Sampled, Supplemented, Discounted;
     public int Completed, Total, Calibrated, Practiced, Repeated, Gaps, Due, Shared;
     public Topic Next;
 }
@@ -260,34 +261,62 @@ public partial class Model {
         return route;
     }
     public List<AbilityAxis> AbilityAxes(string area=null){
-        if(area==null)return Areas.Select(a=>Axis(a,a,Topics.Where(t=>t.Area==a).ToList())).ToList();
+        if(area==null)return Areas.Select(a=>Axis(a,Topics.Where(t=>t.Area==a).ToList())).ToList();
         return Topics.Where(t=>t.Area==area).GroupBy(t=>t.Branch)
-            .Select(g=>Axis(area,g.Key,g.ToList())).ToList();
+            .Select(g=>Axis(g.Key,g.ToList())).ToList();
     }
-    AbilityAxis Axis(string area,string label,List<Topic> group){
-        var evidence=group.Select(EvidenceFor).ToList();
-        double estimate=Estimate(group);
-        return new AbilityAxis{Name=label,Estimate=estimate,Score=WeightedScore(group,true),
-            Completed=group.Count(Done),Shared=evidence.Count(v=>v.Shared&&!v.Calibrated),Total=group.Count,Calibrated=evidence.Count(v=>v.Calibrated),
-            Practiced=evidence.Count(v=>v.Days>0),Repeated=evidence.Count(v=>v.Days>=2),
-            Gaps=group.Count(t=>Done(t)&&!Graph.Continuous.Contains(t.Id)),Due=evidence.Count(v=>v.Due),
-            Next=group.FirstOrDefault(t=>!Done(t))??group.FirstOrDefault()};
+    AbilityAxis Axis(string label,List<Topic> group){
+        var axis=Assess(group);
+        axis.Name=label;
+        axis.Next=group.FirstOrDefault(t=>!Done(t))??group.FirstOrDefault();
+        return axis;
     }
-    public double Score(string area) {
-        return WeightedScore(Topics.Where(t=>t.Area==area),true);
-    }
-    public double Estimate(string area) { return Estimate(Topics.Where(t=>t.Area==area)); }
-    public double Estimate(IEnumerable<Topic> topics) {
-        return WeightedScore(topics,false);
-    }
-    double WeightedScore(IEnumerable<Topic> topics,bool calibrated) {
-        double total=0,sum=0;
+    public double Score(string area) {return Assess(Topics.Where(t=>t.Area==area)).Score;}
+    public double Estimate(string area) {return Estimate(Topics.Where(t=>t.Area==area));}
+    public double Estimate(IEnumerable<Topic> topics) {return Assess(topics).Estimate;}
+    public AbilityAxis Assess(IEnumerable<Topic> topics){
+        var a=new AbilityAxis();
+        double total=0;
         foreach(var t in topics){
             var e=EvidenceFor(t);
-            int weight=Math.Max(1,t.Level);
-            sum+=weight*(calibrated?e.Value:e.Estimate);total+=weight;
+            double w=e.Importance;
+            total+=w;
+            a.Score+=w*e.Value;a.Estimate+=w*e.Estimate;
+            a.Low+=w*e.Low;a.High+=w*e.High;
+            a.Total++;
+            if(Done(t)){
+                a.Completed++;
+                if(!Graph.Continuous.Contains(t.Id))a.Gaps++;
+            }
+            if(e.Days>0)a.Practiced++;
+            if(e.Days>1)a.Repeated++;
+            if(e.Due)a.Due++;
+            if(e.Calibrated){a.Calibrated++;continue;}
+            if(e.Shared)a.Shared++;
+            if(!e.Shared&&e.BookGain>0)a.Supplemented++;
+            if(e.GapDiscount>0&&e.BeforeGaps>0)a.Discounted++;
+            if(e.Days>0){a.Sampled++;a.SampleCoverage+=w;}
         }
-        return total==0?0:Compress(sum/total);
+        if(total>0){
+            a.Score=Compress(a.Score/total);a.Estimate=Compress(a.Estimate/total);
+            a.Low=Compress(a.Low/total);a.High=Compress(a.High/total);
+            a.SampleCoverage/=total;
+        }
+        return a;
+    }
+    // The overview averages compressed dimensions equally. A dimension must
+    // instead aggregate its topics directly, never average compressed branches.
+    public static AbilityAxis Overall(IList<AbilityAxis> axes){
+        if(axes.Count==0)return new AbilityAxis();
+        return new AbilityAxis{
+            Score=axes.Average(a=>a.Score),Estimate=axes.Average(a=>a.Estimate),
+            Low=axes.Average(a=>a.Low),High=axes.Average(a=>a.High),
+            SampleCoverage=axes.Average(a=>a.SampleCoverage),Sampled=axes.Sum(a=>a.Sampled),
+            Total=axes.Sum(a=>a.Total),Completed=axes.Sum(a=>a.Completed),
+            Shared=axes.Sum(a=>a.Shared),Calibrated=axes.Sum(a=>a.Calibrated),
+            Practiced=axes.Sum(a=>a.Practiced),Repeated=axes.Sum(a=>a.Repeated),
+            Gaps=axes.Sum(a=>a.Gaps),Due=axes.Sum(a=>a.Due),
+            Discounted=axes.Sum(a=>a.Discounted),Supplemented=axes.Sum(a=>a.Supplemented)};
     }
 }
 }

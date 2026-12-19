@@ -339,7 +339,7 @@ internal partial class MainWindow {
         }
         var test=U.Memo(old==null?"":old.Test);var own=U.Input(old==null?"":old.Own.ToString());var reference=U.Input(old==null?"":old.Reference.ToString());
         d.Fields.Children.Add(U.FieldBox("题集、测评日期与条件",test));d.Fields.Children.Add(U.Parts(U.FieldBox("我的原始成绩",own),U.FieldBox(Orbit.Measure.Standard+" 原始成绩",reference)));
-        d.Fields.Children.Add(U.T("题集范围内按 min(1, 我的成绩 ÷ "+Orbit.Measure.Standard+" 成绩) 折算。其余知识点按学习记录与自测估算。合并时按难度加权，再做 1.6 次幂压缩。",12,U.Muted));
+        d.Fields.Children.Add(U.T("题集范围内按 min(1, 我的成绩 ÷ "+Orbit.Measure.Standard+" 成绩) 折算。其余知识点按学习记录与自测估算。汇总时按难度与必要先修结构加权，再做 1.6 次幂压缩。",12,U.Muted));
         if(old!=null)d.Extra.Children.Add(U.Flat("恢复记录估分",async ()=>{if(await CommitAsync(lib=>lib.SetCalibration(area,null),"已恢复记录估分",d))d.DialogResult=true;},U.Gold));
         d.SubmitAsync=async ()=>{double x,y;if(scope.Count==0)return d.Fail("请选出题集考查的知识点。空维度可先在路线图添加知识点。");
             if(test.Text.Trim()==""||!double.TryParse(own.Text,out x)||!double.TryParse(reference.Text,out y)||!(x>=0&&x<=100&&y>0&&y<=100))return d.Fail("请填写题集条件及有效百分制成绩，Astra 成绩须大于零。");

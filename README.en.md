@@ -1,6 +1,6 @@
 # OrbitAtlas
 
-[中文版](README.md) · [Windows installer](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.10/OrbitAtlas-v1.3.10-Setup.exe) · [Portable edition and checksums](https://github.com/StarlitPupils/OrbitAtlas/releases/latest) · [v1.3.10 release notes](releases/v1.3.10.md)
+[中文版](README.md) · [Windows installer](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.11/OrbitAtlas-v1.3.11-Setup.exe) · [Portable edition and checksums](https://github.com/StarlitPupils/OrbitAtlas/releases/latest) · [v1.3.11 release notes](releases/v1.3.11.md)
 
 OrbitAtlas is a Windows study planner with a Chinese interface. Track reading and practice, find missing prerequisites, and use skill charts to decide what to study next. **Cross-subject progress works offline. Your study records stay on your computer.**
 
@@ -14,7 +14,7 @@ The three built-in subjects cover 1,068 offline topics in 185 branches. Each has
 
 ![The three built-in subjects with sample records](subjects.png)
 
-**New in v1.3.10 · Lightweight subject animations**　The 1.88 MB desktop app animates all three scenes offline without a video decoder. To update, open 设置 → 检查新版本. [Release notes](releases/v1.3.10.md)
+**New in v1.3.11 · Assessment**　Open 能力评估 → 查看计分明细 to see how additional books, missing prerequisites, topic weights and self-test results affect your score. [Release notes](releases/v1.3.11.md)
 
 **Subject illustrations**　Click a scene in the template library or a subject header to enlarge it. Press Esc or select 返回 to return to your work.
 
@@ -26,7 +26,7 @@ The three built-in subjects cover 1,068 offline topics in 185 branches. Each has
 
 OrbitAtlas requires Windows 10 or 11 with .NET Framework 4.8 or later. The interface is in Simplified Chinese.
 
-1. Run [OrbitAtlas-v1.3.10-Setup.exe](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.10/OrbitAtlas-v1.3.10-Setup.exe) and select 一键安装并启动. Use the default per-user folder `%LOCALAPPDATA%\Programs\OrbitAtlas`, type another writable path or select 浏览… to browse. The installer works offline.
+1. Run [OrbitAtlas-v1.3.11-Setup.exe](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.11/OrbitAtlas-v1.3.11-Setup.exe) and select 一键安装并启动. Use the default per-user folder `%LOCALAPPDATA%\Programs\OrbitAtlas`, type another writable path or select 浏览… to browse. The installer works offline.
 2. The desktop shortcut is optional. To create it later, open 设置 → 创建桌面快捷方式. The installer also creates a Start menu entry.
 3. Use 设置 → 检查新版本 for the latest stable GitHub release. Select 下载更新并重启 to download and restart. OrbitAtlas checks the source, size, SHA-256 digest and version before closing. The updated program starts from the same location. You may cancel the download.
 4. Select 一键卸载 in the installed app’s settings and confirm. Alternatively, close the application and use the same button in Setup, the 卸载 OrbitAtlas shortcut in the installation folder or Windows Installed apps. Study data and unrelated files remain on the computer.
@@ -35,9 +35,9 @@ OrbitAtlas requires Windows 10 or 11 with .NET Framework 4.8 or later. The inter
 
 **Returning to the app**　Normal minimize keeps the taskbar button. Right-click the OrbitAtlas notification icon to hide the app in the tray (最小化到托盘) or quit (完全退出). Double-clicking the tray icon, shortcut or executable restores the existing window and any open editor.
 
-**Portable edition**　Extract the [Windows ZIP](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.10/OrbitAtlas-v1.3.10-windows.zip) and run `OrbitAtlas.exe`. It can update in place in a writable folder. Its desktop shortcut points to that copy. To remove it, close the app and remove the portable files and their shortcut. Portable copies have no uninstall registration.
+**Portable edition**　Extract the [Windows ZIP](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.11/OrbitAtlas-v1.3.11-windows.zip) and run `OrbitAtlas.exe`. It can update in place in a writable folder. Its desktop shortcut points to that copy. To remove it, close the app and remove the portable files and their shortcut. Portable copies have no uninstall registration.
 
-The Windows binaries are unsigned. Compare the PowerShell output of `Get-FileHash .\OrbitAtlas-v1.3.10-Setup.exe -Algorithm SHA256` with [SHA256SUMS.txt](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.10/SHA256SUMS.txt).
+The Windows binaries are unsigned. Compare the PowerShell output of `Get-FileHash .\OrbitAtlas-v1.3.11-Setup.exe -Algorithm SHA256` with [SHA256SUMS.txt](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.11/SHA256SUMS.txt).
 
 ## Plan a subject with several books
 
@@ -133,7 +133,7 @@ Both tabs of 未学习 show up to six recommendations with the same independent 
 
 ## Choose a textbook for your next topic
 
-All **1,068 built-in topics** have reading recommendations. The [offline catalog](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.10/src/textbooks.txt) contains 359 textbooks, monographs and specialist readings with 1,626 topic links. Computing has 171 titles, mathematics 152 and physics 133. The counts overlap because one book may serve several subjects.
+All **1,068 built-in topics** have reading recommendations. The [offline catalog](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.11/src/textbooks.txt) contains 359 textbooks, monographs and specialist readings with 1,626 topic links. Computing has 171 titles, mathematics 152 and physics 133. The counts overlap because one book may serve several subjects.
 
 1. Open 知识点 (topics) or 路线图 → 下一步推荐 (next steps). Independent scores, normalized shares and personal goals show suggested reading. The recommendation explanation includes a book for the first missing prerequisite. SVG exports include the title and authors.
 2. Open 教材库 from any shelf. Search by title, author, university, course code or topic. Try `MIT 6.006`, `CMU` or `CLRS`. 教材详情 lists the authors, difficulty, source, covered topics and related topics in other subjects.
@@ -144,7 +144,7 @@ For example, *Introduction to Algorithms* covers eight computing topics. In manu
 
 ![Books and course references on a sample next-step board](textbooks.png)
 
-**Sources**　The selection draws from 20 universities in the [QS 2027 global top 100](https://www.topuniversities.com/student-info/choosing-university/worlds-top-100-universities) and a Boston University Android course. The [source index](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.10/src/book-sources.txt) links 76 entries to course materials, including [MIT 6.006](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/pages/readings/), [CMU 15-213](https://www.cs.cmu.edu/~213/textbook.html), [MIT 18.06](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/pages/syllabus/) and [MIT 8.04](https://ocw.mit.edu/courses/8-04-quantum-physics-i-spring-2016/pages/syllabus/). These include past syllabi and optional readings. A listing does not imply current adoption or endorsement. Other references link to author or publisher pages or a WorldCat search. OrbitAtlas maps themes to topics. Research-level recommendations provide background for independent verification.
+**Sources**　The selection draws from 20 universities in the [QS 2027 global top 100](https://www.topuniversities.com/student-info/choosing-university/worlds-top-100-universities) and a Boston University Android course. The [source index](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.11/src/book-sources.txt) links 76 entries to course materials, including [MIT 6.006](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/pages/readings/), [CMU 15-213](https://www.cs.cmu.edu/~213/textbook.html), [MIT 18.06](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/pages/syllabus/) and [MIT 8.04](https://ocw.mit.edu/courses/8-04-quantum-physics-i-spring-2016/pages/syllabus/). These include past syllabi and optional readings. A listing does not imply current adoption or endorsement. Other references link to author or publisher pages or a WorldCat search. OrbitAtlas maps themes to topics. Research-level recommendations provide background for independent verification.
 
 The app includes bibliographic metadata. It does not distribute textbook files. New preprints and custom topics receive background suggestions from prerequisites, related branches or a research methods book. Reading a background text does not complete a preprint. Opening a source is optional. WorldCat searches use only public book titles and authors.
 
@@ -152,7 +152,7 @@ The app includes bibliographic metadata. It does not distribute textbook files. 
 
 Open 物理学 → 正在学习, add *Quantum Mechanics* and review the suggested topics. Keep only what you actually studied. Set 量子纠错与稳定子 as a goal to see which quantum channels and entanglement concepts you still need. Mathematics can then recommend relevant coding theory.
 
-The [384 physics tasks](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.10/src/physics.txt) cover mechanics and continua, electromagnetism and optics, thermodynamics and statistical physics, quantum and atomic physics, condensed matter and materials, field theory and particle and nuclear physics, gravity and astrophysics, and experimental and computational physics. Each dimension contains eight branches and 48 topics. Open 来源与评分口径 → 查看物理学分支索引 to jump to a branch.
+The [384 physics tasks](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.11/src/physics.txt) cover mechanics and continua, electromagnetism and optics, thermodynamics and statistical physics, quantum and atomic physics, condensed matter and materials, field theory and particle and nuclear physics, gravity and astrophysics, and experimental and computational physics. Each dimension contains eight branches and 48 topics. Open 来源与评分口径 → 查看物理学分支索引 to jump to a branch.
 
 ## Cross-subject progress
 
@@ -167,7 +167,7 @@ In a legacy record that shares overall book progress, suppose you have read 192 
 5. Open 添加关联 to connect two subjects, including your own. By default the left topic supports the right one. Only choose 同一知识 for comparable learning tasks. The picker excludes research feed entries.
 6. Set 监督学习与泛化 as your computing goal. Mathematics can now suggest a foundation for that goal or an earlier prerequisite that you can start today. Open 目标依据 for source details. Assessments and exported skill charts count the topics whose scores actually use shared evidence.
 
-There are **790 linked pairs**. [Computing and mathematics](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.10/src/bridges.txt) share 316 pairs. The [physics table](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.10/src/physics-links.txt) covers 194 physics topics, with 342 links to mathematics and 132 to computing. The interface groups them by recipient and direction. Only original records from a direct source can contribute. A third subject cannot relay the same credit back.
+There are **790 linked pairs**. [Computing and mathematics](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.11/src/bridges.txt) share 316 pairs. The [physics table](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.11/src/physics-links.txt) covers 194 physics topics, with 342 links to mathematics and 132 to computing. The interface groups them by recipient and direction. Only original records from a direct source can contribute. A third subject cannot relay the same credit back.
 
 | Relationship | How it affects learning |
 | --- | --- |
@@ -262,10 +262,37 @@ The board prioritizes actionable directions across fields and keeps the selected
 
 **[GPT-6.3 Astra](https://deploymentsafety.openai.com/gpt-6-3-astra/agentic-safe-completions) is the reference for 100 points.** Scores are estimated locally. The app sends no questions to a model. For manual calibration, use identical questions, time limits, tools and grading rules. Only covered topics receive `min(1, learner score / GPT-6.3 Astra score)`. The reference score must be positive. GPT-6.2 Astra results from v1.1.0 and earlier remain visible in 查看旧版校准. You can reuse the topic selection and enter new scores. Until then, study records and self-tests determine the estimate.
 
-1. **Study evidence.** Each topic takes the strongest linked record. Catalog books use independent 0 or 1 credit for each topic. Other records use fractional progress. Multiply progress by 0.28 for reading, 0.43 for recall, 0.62 for exercises or 0.78 for project verification. Incomplete records receive a further factor of 0.65, including partially read books moved to the completed shelf. Shared evidence uses 80% of the source estimate from reading and practice. A bundle uses the mean of its parts. In reverse, an overview receives a further 50% discount. The highest of these values and the local reading evidence becomes the prior for local self-tests. The transfer coefficients are heuristics. Calibrations, review dates and attempt counts stay with their original subject.
-2. **Self-tests.** Log the task, number correct, total questions or rubric points, and how the work was checked. Group results by local date. Retain the full history and use the latest five practice days for scoring. Each day's adjusted accuracy divides weighted successes by total attempts. Closed-book recall, independent problems and transfer tasks carry factors of 0.55, 0.80 and 0.95. Average daily results using up to ten attempts per day and a weight of four for study evidence. With no tests, use study evidence directly. Self-tests leave pages, shelf status and path completion unchanged.
-3. **Review.** Below 70% on the latest practice day, review the next day. At least five attempts and 85% accuracy on each of the last two practice days extend the interval to 21 days. Otherwise it is seven days. Due reviews appear in Assessment and Next Steps.
-4. **Aggregation.** Unstudied topics without evidence contribute zero. Each branch and dimension uses all its topics, weighted by difficulty from 1 to 5. The score is `100 × weighted mean^1.6`. The overall score averages dimensions equally. The charts report distinct tested topics, topics tested across dates and completed topics with prerequisite gaps.
+Open 能力评估 → 查看计分明细 to filter topics by multiple books, prerequisite adjustments, tests or calibration. Each topic shows its inputs, changes in mastery, aggregation weight and test intervals. The same calculations feed the two radar charts and their SVG exports.
+
+![Sample mathematics assessment with purple bars showing sensitivity to self-test results](assessment.png)
+
+[See how the app scores conditional probability and Bayes’ rule](assessment-detail.png). Both screenshots use sample records.
+
+### Study evidence and complementary books
+
+Each record contributes progress times an evidence factor times a completion factor. Reading, recall, exercises and project verification carry 0.28, 0.43, 0.62 and 0.78. Incomplete work receives a factor of 0.65 even when archived. Page estimates grant reading credit and manual selections take precedence. A plan, a course or inherited credit from a completed direction cannot count as an extra book.
+
+Start with the strongest record `B`. Group catalog copies by original title and author and personal books by normalized title. An anonymous copy of a catalog title merges with the strongest matching book. Different authors of the same title remain distinct. Keep only the best positive contribution per book on this topic. For the contributions `bᵢ` of the remaining books after excluding the strongest book, the prior is `B + 0.18 × (1 − B) × [1 − ∏(1 − bᵢ)]`. Equally strong additional books give diminishing returns. Reading alone is bounded by 0.4096.
+
+Cross-subject transfer uses 80% of the direct source estimate from local study and practice. Bundles use the mean. Reverse overviews receive another 50% discount. The higher of local and transferred evidence becomes the prior for local practice. Only the receiving curriculum applies its prerequisite adjustment. Test counts, review dates, calibrations and secondhand credits stay out of transfers.
+
+### Practice and review
+
+Group each topic’s tests by local date and use the latest five practice days. Multiply successes for recall, independent problems and transfer tasks by 0.55, 0.80 and 0.95 respectively and divide their sum by that day’s total attempts. Combine up to ten attempts per day with four units of weight for the prior. Tests leave page counts, shelves and route completion unchanged.
+
+Below 70% accuracy on the latest test day, review the next day. At least five attempts and 85% accuracy on each of the last two practice days extend the interval to 21 days. Otherwise it is seven days.
+
+### Required prerequisites and difficulty
+
+Each gap equals one minus the greater of progress and mastery before prerequisite adjustments. Halve the impact for every additional edge beyond a direct prerequisite. Let `G` be the largest gap over all paths and `A` the mean direct gap. Multiply estimated mastery by `1 − 0.24 × (0.6G + 0.4A)`. A shared ancestor contributes through its strongest path only. Optional links incur no penalty. Filling or reopening a gap recomputes the estimate without rewriting completion. A manual benchmark still overrides the estimate on its scope.
+
+For level `L` from 1 to 5, longest prerequisite depth `d` and direct prerequisites beyond the first `b`, the weight is `3^((L−1)/4) × (1 + 0.15d/(d+3) + 0.10b/(b+2))`. Each branch and dimension includes all its topics, with zero for missing evidence. Its score is `100 × weighted mean^1.6`. The overall score averages dimensions equally.
+
+### Interpreting uncertainty
+
+The app computes [Wilson intervals for accuracy](https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm) separately for each practice mode. Above ten daily attempts, successes and trials in every mode are scaled by the same fraction. The 95% limits are approximate with these capped counts. Repeated questions, varying difficulty and self-grading can affect interpretation.
+
+Purple segments show how scores change when the lower and upper limits replace observed accuracy. Reading, prerequisite adjustments, transfers, untested topics and calibrations stay fixed. This sensitivity range cannot be interpreted as a 95% confidence interval for overall ability. Coverage is the share of topic weight using local tests, excluding calibrated topics. The overview averages dimension coverage equally. Without applicable tests the numeric range is hidden.
 
 The design draws on meta-analyses of [retrieval practice](https://pubmed.ncbi.nlm.nih.gov/25150680/) and [distributed practice](https://pubmed.ncbi.nlm.nih.gov/16719566/). Users check their own results. Weights, review intervals and score compression are heuristics that have yet to be calibrated against learning outcomes.
 

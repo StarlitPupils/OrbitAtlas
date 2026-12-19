@@ -55,6 +55,10 @@ internal sealed class RadarChart {
                 p.Text(cx+255,y-22,Model.Points(a.Score)+" / 100",14,U.Mint,"end");
                 p.Rect(cx-255,y+7,510,7,U.Edge,3);
                 if(a.Score>0)p.Rect(cx-255,y+7,510*a.Score/100,7,U.Mint,3);
+                if(a.Sampled>0){
+                    p.Line(cx-255+5.1*a.Low,y+10,cx-255+5.1*a.High,y+10,U.Lilac,4);
+                    p.Dot(new Point(cx-255+5.1*a.Score,y+10),2.4,U.Ink);
+                }
             }
             return;
         }
@@ -76,6 +80,14 @@ internal sealed class RadarChart {
         }
         var trace=indexes.Select(i=>AxisPoint(i,radius*Axes[i].Score/100)+center).ToArray();
         p.Polygon(trace,U.Mint,U.Mint,2,.28);
+        foreach(int i in indexes){
+            var a=Axes[i];
+            if(a.Sampled==0)continue;
+            var low=AxisPoint(i,radius*a.Low/100)+center;
+            var high=AxisPoint(i,radius*a.High/100)+center;
+            p.Line(low.X,low.Y,high.X,high.Y,U.Lilac,3.4);
+            p.Dot(low,2.1,U.Lilac);p.Dot(high,2.1,U.Lilac);
+        }
         foreach(var dot in trace)p.Dot(dot,2.8,U.Mint);
     }
 }

@@ -159,7 +159,7 @@ public sealed class SubjectSharing {
     }
     double LocalEstimate(Model model,Topic t){
         double value;
-        if(!estimates.TryGetValue(t,out value))estimates[t]=value=model.EstimateEvidence(t,0).Estimate;
+        if(!estimates.TryGetValue(t,out value))estimates[t]=value=model.EstimateEvidence(t,0).BeforeGaps;
         return value;
     }
     void Add(Model from,Topic[] inputs,Model to,Topic target,TransferKind kind,SubjectLink manual=null){

@@ -44,10 +44,11 @@ internal partial class MainWindow {
     void LogPractice(Topic topic){
         var d=new FormWindow(this,"记录知识点自测",topic.Area+"   /   "+topic.Branch,655,715,"保存自测");
         var e=M.EvidenceFor(topic);
-        var scores="阅读与验证 "+Model.Points(Model.Compress(e.Reading))+"    ·    含自测 "+Model.Points(Model.Compress(e.Estimate))+
+        var scores="阅读与验证 "+Model.Points(Model.Compress(e.Reading))+"    ·    记录估分 "+Model.Points(Model.Compress(e.Estimate))+
             (e.Calibrated?"    ·    校准后 "+Model.Points(Model.Compress(e.Value)):"")+"    / 100";
         var task=U.Col(U.T(topic.Name,17,U.Ink,true),U.Margin(U.T(string.IsNullOrWhiteSpace(topic.Outcome)?"先确定本次要验证的任务和评分标准。":topic.Outcome,13,U.Soft),0,6,0,8),
             U.T(scores,12,U.Aqua),U.Margin(U.T(ReviewText(e),12,e.Due?U.Gold:U.Soft),0,5,0,0));
+        task.Children.Add(U.Margin(PracticeStats(e),0,9,0,0));
         d.Fields.Children.Add(U.Margin(U.Card(task,14,"#0B293B","#23516A"),0,0,0,13));
         var mode=U.Select(Practice.Modes,1);var correct=U.Input("",4);var total=U.Input("",4);var notes=U.Memo("",62);
         d.Fields.Children.Add(U.FieldBox("自测方式",mode));

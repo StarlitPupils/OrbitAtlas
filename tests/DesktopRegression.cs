@@ -110,6 +110,41 @@ static class DesktopRegression {
         Call("GoBack");await Idle();
         Console.WriteLine("PASS subject art, enlarged views, rendered frames, motion preference and scene lifetime.");
     }
+    static async Task CheckAssessment(){
+        Click("打开学习模块");Call("Navigate","能力评估");await Idle();
+        var model=(Model)window.GetType().GetProperty("M",Flags).GetValue(window,null);
+        Check(Body<TextBlock>().Any(b=>b.Text=="暂无自测")&&Body<TextBlock>().Any(b=>b.Text=="自测计分覆盖"),
+            "Untested scores must not appear precise");
+        InDialog("查看计分明细",(d,press)=>{
+            var filter=Find<ComboBox>(d).Single();
+            var list=Find<ListBox>(d).Single();
+            Check(list.Items.Count==model.Topics.Count,"All topics available in the breakdown");
+            filter.SelectedIndex=3;d.UpdateLayout();
+            Check(list.Items.Count==0&&!Find<Button>(d).Single(b=>AutomationProperties.GetName(b)=="查看知识点").IsEnabled,
+                "No artificial self-tests from cross-subject evidence");
+            filter.SelectedIndex=0;
+            Find<TextBox>(d).Single().Text="分布式系统";d.UpdateLayout();
+            Check(list.Items.Count>0&&list.Items.Count<model.Topics.Count,"Search assessment details");
+            press("取消");
+        });
+        InDialog("查看维度明细",(d,press)=>{
+            var rows=Find<ListBox>(d).Single().Items.Cast<Topic>().ToList();
+            Check(rows.Count>0&&rows.Select(t=>t.Area).Distinct().Count()==1,"Dimension breakdown isolated");
+            press("取消");
+        });
+        var data=new Library();
+        data.Practices.Add(new Practice{Utc=DateTime.UtcNow,TopicId="ml",Mode=1,Correct=8,Total=10});
+        var simulated=new Model(data);
+        var export=typeof(Model).Assembly.GetType("Orbit.Charts",true).GetMethod("Assessment",Flags);
+        foreach(string area in new string[]{null,simulated.Index["ml"].Area}){
+            var plot=export.Invoke(null,new object[]{simulated,area});
+            var svg=plot.GetType().GetField("Svg",Flags).GetValue(plot).ToString();
+            Check(svg.Contains("自测波动范围")&&svg.Contains("计分覆盖")&&svg.Contains("多教材增益")&&svg.Contains("先修折减"),
+                "Missing assessment diagnostics in SVG");
+        }
+        Call("GoBack");await Idle();Call("GoBack");await Idle();
+        Console.WriteLine("PASS assessment overview, empty samples, breakdown filters and both SVG exports.");
+    }
     static async Task CheckProbabilityDirectory(){
         Click("打开数学模块");Call("Navigate","未学习");await Idle();
         var model=(Model)window.GetType().GetProperty("M",Flags).GetValue(window,null);
@@ -450,7 +485,7 @@ static class DesktopRegression {
             window=(Window)Activator.CreateInstance(assembly.GetType("Orbit.MainWindow"),Flags,null,new object[]{folder,false},null);
             window.Opacity=0;window.ShowActivated=false;window.ShowInTaskbar=false;
             app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(async ()=>{
-                try{await CheckSubjectScenes();await CheckProbabilityDirectory();await CheckAndroidDirectory();await CheckPlanRecommendations();await CheckPages();await CheckSaves(file);await CheckReadingPlan(file);await CheckDesktopSession();app.Shutdown(0);}
+                try{await CheckSubjectScenes();await CheckAssessment();await CheckProbabilityDirectory();await CheckAndroidDirectory();await CheckPlanRecommendations();await CheckPages();await CheckSaves(file);await CheckReadingPlan(file);await CheckDesktopSession();app.Shutdown(0);}
                 catch(Exception error){Console.Error.WriteLine(error);app.Shutdown(1);}
             }));
             return app.Run(window);

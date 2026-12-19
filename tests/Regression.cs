@@ -95,8 +95,9 @@ class Regression {
         lib.Measures.Add(new Measure{ReferenceModel=Measure.Standard,Area="B",Own=90,Reference=60,Topics=new List<string>{"d"}});
         var m=new Model(lib);var branches=m.AbilityAxes("A");var first=branches[0];
         Check(first.Calibrated==1&&first.Completed==1&&first.Total==2&&first.Next.Id=="a","Scoped calibration and study counts");
-        Check(Math.Abs(first.Score-100*Math.Pow((.875+3*.78)/4,1.6))<1e-8,"Weighted branch score");
-        Check(Math.Abs(first.Estimate-100*Math.Pow(3*.78/4,1.6))<1e-8,"Independent record estimate");
+        double level3=Math.Sqrt(3);
+        Check(Math.Abs(first.Score-100*Math.Pow((.875+level3*.78)/(1+level3),1.6))<1e-8,"Weighted branch score");
+        Check(Math.Abs(first.Estimate-100*Math.Pow(level3*.78/(1+level3),1.6))<1e-8,"Independent record estimate");
         Check(Math.Abs(branches[1].Score-100*Math.Pow(.5*.28*.65,1.6))<1e-8,"Partial evidence in an uncalibrated branch");
         Check(m.AbilityAxes("B").Single().Score==100&&m.AbilityAxes("C").Count==0,"Same names in separate dimensions, cap and empty area");
         Check(m.AbilityAxes().All(a=>a.Score==m.Score(a.Name)),"Overview keeps the original score");
@@ -141,6 +142,93 @@ class Regression {
             Check(before.SequenceEqual(File.ReadAllBytes(csPath))&&!Repository.Load(csPath).IsMath,"Computing file remains separate");
             var custom=new Model(new Library{Custom=true,Name="数学"});Check(!custom.Data.IsMath&&custom.Topics.Count==0,"Same-name custom course");
         }finally{File.Delete(path);File.Delete(csPath);Directory.Delete(dir);}
+    }
+    static void VerifyAssessment(){
+        var lib=new Library{Custom=true,Dimensions=new List<string>{"A","B"}};
+        Func<string,int,string[],Topic> add=(id,level,needs)=>{
+            var t=new Topic{Id=id,Name=id,Area="A",Branch=id,Level=level,Needs=needs.ToList()};
+            lib.Extra.Add(t);return t;
+        };
+        var root=add("root",1,new string[0]);
+        var left=add("left",2,new[]{"root"});
+        var right=add("right",2,new[]{"root"});
+        var join=add("join",3,new[]{"left","right"});
+        var peer=add("peer",3,new string[0]);
+        var top=add("top",5,new string[0]);
+        top.Helpful.Add("root");top.Area="B";
+        Func<string,Topic,Entry> book=(name,t)=>new Entry{Title=name,State=2,Total=100,Page=100,Topics=new List<string>{t.Id}};
+        lib.Entries.Add(book("Book A",join));
+        Func<KnowledgeEvidence> sample=()=>new Model(lib).EvidenceFor(join);
+        var first=sample();
+        Check(first.Reading==.28&&first.BookCount==1&&first.GapDiscount==.24,"Single book and missing prerequisites");
+        lib.Entries.Add(book("《ＢＯＯＫ a》",join));
+        var unused=book("Unused",join);unused.State=0;lib.Entries.Add(unused);
+        Check(sample().Reading==first.Reading&&sample().BookCount==1,"No gain from a duplicate copy or planned book");
+        lib.Entries.Add(book("Book B",join));double second=sample().Reading;
+        lib.Entries.Add(book("Book C",join));double third=sample().Reading;
+        Check(second>first.Reading&&third>second&&third-second<second-first.Reading,"Diminishing book gains");
+        lib.Entries.Reverse();
+        Check(sample().Reading==third,"Independent of insertion order");
+        lib.Entries.RemoveAll(b=>b.Title=="Book C");
+        Check(sample().Reading==second,"Undo secondary book credit");
+        for(int i=0;i<48;i++)lib.Entries.Add(book("More "+i,join));
+        Check(sample().Reading<.43&&sample().BookCount==50,"Reading alone cannot reach the recall tier");
+        lib.Entries.RemoveAll(b=>b.Title.StartsWith("More "));
+        var p=book("Part",join);p.State=1;p.Page=50;lib.Entries.Add(p);
+        Check(sample().Reading>second&&sample().Reading<third,"Partial secondary book");
+        lib.Entries.Remove(p);
+        var catalog=book("Custom title",peer);catalog.TextbookId="mitcs";lib.Entries.Add(catalog);
+        lib.Entries.Add(book(ReadingList.Find("mitcs").Title,peer));
+        var duplicate=book("Renamed",peer);duplicate.TextbookId="mitcs";lib.Entries.Add(duplicate);
+        var mech=book("力学一",top);mech.TextbookId="mech";lib.Entries.Add(mech);
+        var taylor=book("力学二",top);taylor.TextbookId="taylor";lib.Entries.Add(taylor);
+        lib.Entries.Add(book("Classical Mechanics",top));
+        var api=book("API",left);api.TextbookId="api";lib.Entries.Add(api);
+        var patterns=book("Patterns",left);patterns.TextbookId="apipatterns";lib.Entries.Add(patterns);
+        var m=new Model(lib);
+        Check(m.EvidenceFor(top).BookCount==2&&m.EvidenceFor(top).Reading==second,"Same title, distinct authors, anonymous copy");
+        Check(m.EvidenceFor(left).BookCount==1,"Catalog aliases of the same book");
+        lib.Entries.Remove(api);lib.Entries.Remove(patterns);
+        Check(m.EvidenceFor(peer).BookCount==1&&m.EvidenceFor(peer).Reading==.28,"Catalog title, imported copy and a renamed edition");
+        Check(m.DifficultyWeight(root)==1&&m.DifficultyWeight(top)==3&&
+            m.DifficultyWeight(peer)<m.DifficultyWeight(join)&&m.DifficultyWeight(join)<m.DifficultyWeight(top),"Depth, breadth and level ordering");
+        Check(Math.Abs(m.DifficultyWeight(join)-Math.Sqrt(3)*(1+.15*2/5+.1/3))<1e-10,"Structural weight");
+        Check(m.EvidenceFor(top).GapDiscount==0,"Helpful topics do not penalize ability");
+        lib.Entries.Add(book("L",left));var half=sample();
+        Check(half.GapDiscount>0&&half.GapDiscount<first.GapDiscount&&half.GapTopicId=="right","One missing direct input");
+        lib.Entries.Add(book("R",right));var distant=sample();
+        Check(Math.Abs(distant.GapDiscount-.072)<1e-10&&distant.GapTopicId=="root","Do not count a diamond ancestor twice");
+        var prerequisite=book("Partial",root);prerequisite.Page=50;prerequisite.State=1;lib.Entries.Add(prerequisite);
+        Check(Math.Abs(sample().GapDiscount-.036)<1e-10,"Partial credit for a distant prerequisite");
+        prerequisite.Page=100;prerequisite.State=2;
+        Check(sample().GapDiscount==0&&sample().Value==second,"Filling every gap restores full evidence");
+        lib.Entries.Remove(prerequisite);
+        Check(sample().Value==distant.Value,"Rolling back a prerequisite reopens the right gap");
+
+        var today=DateTime.Today.AddHours(12).ToUniversalTime();
+        Func<int,int,int,int,Practice> test=(days,mode,correct,count)=>new Practice{
+            Utc=today.AddDays(-days),Mode=mode,Correct=correct,Total=count,TopicId=join.Id};
+        lib.Practices.Add(test(0,1,8,10));
+        var point=sample();var ci=point.Intervals.Single();
+        Check(Math.Abs(ci.Low-.49016247)<1e-6&&Math.Abs(ci.High-.94331785)<1e-6,"Wilson reference limits for 8/10");
+        Check(point.Low<point.Value&&point.High>point.Value&&point.Low>=0&&point.High<=1,"Band includes the discounted point");
+        lib.Practices.Add(test(0,1,8,10));
+        Check(sample().Intervals.Single().Count==10&&Math.Abs(sample().Low-point.Low)<1e-10,"Same day cap on precision");
+        lib.Practices.Add(test(1,1,8,10));var repeat=sample().Intervals.Single();
+        Check(repeat.Low>ci.Low&&repeat.High<ci.High,"Cross-day evidence narrows accuracy limits");
+        lib.Practices.Add(test(2,0,0,5));lib.Practices.Add(test(2,2,5,5));
+        var mixed=sample();
+        Check(mixed.Intervals.Length==3&&mixed.Intervals[0].Low==0&&mixed.Intervals[2].High==1&&
+            mixed.EffectiveCount==30&&mixed.Low<mixed.Value&&mixed.Value<mixed.High,"Separate modes and extreme outcomes");
+        m=new Model(lib);var axes=m.AbilityAxes();var all=Model.Overall(axes);
+        Check(all.Low<=all.Score&&all.Score<=all.High&&all.Sampled==1&&axes[1].Sampled==0&&
+            all.SampleCoverage>0&&all.SampleCoverage==axes[0].SampleCoverage/2,"Coverage and nonlinear score bands");
+        Check(axes[0].Supplemented==1&&axes[0].Discounted>0&&axes[1].Discounted==0,"Count only active adjustments");
+        lib.SetCalibration("A",new Measure{Topics=new List<string>{"join"},Own=60,Reference=80});
+        var fixedScore=sample();
+        Check(fixedScore.Value==.75&&fixedScore.High==.75&&fixedScore.Low==.75&&fixedScore.Estimate==mixed.Estimate&&
+            new Model(lib).AbilityAxes()[0].Sampled==0,"Benchmark remains fixed independent of the record estimate");
+        Console.WriteLine("PASS book deduplication, diminishing returns, structural difficulty, direct and indirect gaps, Wilson intervals and calibration isolation.");
     }
     static void VerifyPractice(){
         var lib=new Library{Custom=true,Dimensions=new List<string>{"A","B","C"}};
@@ -275,7 +363,9 @@ class Regression {
         local.Entries.Add(new Entry{State=2,Evidence=3,Topics=new List<string>{"m_proof"}});
         local.Measures.Add(new Measure{Area=narrow.Area,Own=1,Reference=10,Topics=new List<string>{narrow.Id},ReferenceModel=Measure.Standard});
         other=models["mathematics.xml"]=new Model(local);connect();
-        Check(!other.EvidenceFor(reverse).Shared&&other.EvidenceFor(reverse).Value==.78,"Same evidence never added twice");
+        var proofEvidence=other.EvidenceFor(reverse);
+        Check(!proofEvidence.Shared&&proofEvidence.BeforeGaps==.78&&proofEvidence.GapTopicId=="m_logic"&&
+            Math.Abs(proofEvidence.Value-.78*.76)<1e-10,"No double counting and one discount for missing logic");
         Check(other.EvidenceFor(narrow).Value==.1&&other.EvidenceFor(narrow).Calibrated,"Local same-task measurement takes precedence");
 
         Func<string,Library> custom=name=>new Library{Name=name,Custom=true,Dimensions=new List<string>{"A"},
@@ -685,7 +775,9 @@ class Regression {
         data.Entries[1]=second=second.WithProgress(200);
         cs=build();
         Check(total().State==2&&cs.Subtopics(cs.Index["distributed"]).All(cs.Done)&&cs.FromDirection(cs.Index["ledger"]),"Finish direction");
-        Check(cs.EvidenceFor(cs.Index["events"]).Reading==.28&&!cs.Done(cs.Index["net"]),"Overlap and unrelated prerequisites");
+        var overlap=cs.EvidenceFor(cs.Index["events"]);
+        Check(overlap.BookCount==2&&Math.Abs(overlap.Reading-(.28+.18*.72*.28))<1e-10&&
+            !cs.Done(cs.Index["net"]),"Two distinct books, no third credit from the plan or its direction");
         second.Schedule.Unread.Add("cons");
         cs=build();
         Check(total().Finished&&!cs.Done(cs.Index["cons"])&&!cs.Done(cs.Index["distributed"])&&!cs.Done(cs.Index["ledger"]),"Unchecked overrides survive completion");
@@ -723,7 +815,7 @@ class Regression {
         Check(empty.Topics.All(t=>t.Helpful.All(id=>empty.Index.ContainsKey(id)&&id!=t.Id&&!t.Needs.Contains(id))),"Support links");
         Check(empty.Areas.All(a=>Model.Stages.All(stage=>empty.Topics.Any(t=>t.Area==a&&t.Stage==stage))),"Four stages in each dimension");
         Check(empty.Topics.Select(t=>t.Area+"|"+t.Branch).Distinct().Count()==63,"Branch coverage");
-        VerifyLight();VerifyFeed(empty);VerifyAbilities(empty);VerifyMath(empty);VerifyPractice();VerifyIndependent();VerifyBenchmark();VerifySharing();VerifyPhysics();VerifyRhythms();
+        VerifyLight();VerifyFeed(empty);VerifyAbilities(empty);VerifyMath(empty);VerifyPractice();VerifyAssessment();VerifyIndependent();VerifyBenchmark();VerifySharing();VerifyPhysics();VerifyRhythms();
         ValidateRoute(empty);var baseline=Board(empty);
         Check(baseline.All(d=>d.BeforeTenths==d.AfterTenths),"Cold baseline");
         data.FocusTopicId=baseline[2].Target.Id;

@@ -7,7 +7,13 @@ try {
     $notes = Get-Item -LiteralPath "releases\$tag.md"
     $zipName = "OrbitAtlas-$tag-windows.zip"
     $zipPath = Join-Path 'dist' $zipName
-    Compress-Archive -LiteralPath @($program.FullName, 'README.md', 'README.en.md', 'cross-subject.png', 'distributed-systems.png', 'probability-statistics.png', 'probability-books.png', 'android-development.png', 'android-books.png', 'study-plan.png', 'reading-plan.png', 'topic-progress.png', 'subjects.png', 'computing-scene.png', 'math-scene.png', 'physics-scene.png', 'textbooks.png', $notes.FullName) -DestinationPath $zipPath -Force
+    Compress-Archive -LiteralPath @($program.FullName, 'README.md', 'README.en.md', 'cross-subject.png', 'distributed-systems.png', 'probability-statistics.png', 'probability-books.png', 'android-development.png', 'android-books.png', 'study-plan.png', 'reading-plan.png', 'topic-progress.png', 'subjects.png', 'assessment.png', 'assessment-detail.png', 'computing-scene.png', 'math-scene.png', 'physics-scene.png', 'textbooks.png') -DestinationPath $zipPath -Force
+    # Match the relative release-note links in both offline READMEs.
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [IO.Compression.ZipFile]::Open((Resolve-Path -LiteralPath $zipPath).Path, [IO.Compression.ZipArchiveMode]::Update)
+    try {
+        [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $notes.FullName, "releases/$tag.md")
+    } finally { $zip.Dispose() }
     $setupName = "OrbitAtlas-$tag-Setup.exe"
     $setupPath = Join-Path 'dist' $setupName
     if ((Get-Item -LiteralPath 'dist\OrbitAtlas-Setup.exe').VersionInfo.ProductVersion -ne $tag) { throw 'Setup version mismatch' }
@@ -17,8 +23,8 @@ try {
         $embedded = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash
         if ($embedded -ne (Get-FileHash -LiteralPath $program.FullName -Algorithm SHA256).Hash) { throw 'Installer payload mismatch' }
     } finally { $stream.Dispose() }
-    # v1.3.10 has a 5 MB limit on growth for each deliverable over v1.3.8.
-    if ($tag -eq 'v1.3.10') {
+    # Keep each deliverable within 5 MB of the v1.3.8 baseline.
+    if ($tag -in @('v1.3.10', 'v1.3.11')) {
         $baseline = @{ 'dist\OrbitAtlas.exe' = 835584; 'dist\OrbitAtlas-Setup.exe' = 922624; $zipPath = 4752875 }
         foreach ($file in $baseline.Keys) {
             $delta = (Get-Item -LiteralPath $file).Length - $baseline[$file]
