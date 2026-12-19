@@ -1,159 +1,73 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Threading;
+using System.Windows.Media.Animation;
 
 namespace Orbit {
 internal sealed partial class SubjectScene {
-    static BitmapImage observerPoster;
-    static BitmapImage ObserverPoster(){
-        if(observerPoster!=null)return observerPoster;
-        var image=new BitmapImage();
-        using(var stream=typeof(SubjectScene).Assembly.GetManifestResourceStream("observer-poster")){
-            image.BeginInit();
-            image.CacheOption=BitmapCacheOption.OnLoad;
-            image.StreamSource=stream;
-            image.EndInit();
+    // The same branching pattern appears twice. The observation spreads
+    // through the sky before a smaller echo lights up inside the cortex.
+    void Constellation(DrawingContext dc,bool echo){
+        var nodes=new[]{
+            new Point(259,151),new Point(290,166),new Point(329,132),new Point(367,117),
+            new Point(398,129),new Point(424,94),new Point(449,82),
+            new Point(318,193),new Point(282,215),new Point(253,198)};
+        int[] parents={-1,0,1,2,3,4,5,1,7,8};
+        int[] depth={0,1,2,3,4,5,6,2,3,4};
+        if(echo)for(int i=0;i<nodes.Length;i++){
+            var p=nodes[i];
+            nodes[i]=new Point(65+(p.X-253)*.50,65+(p.Y-82)*.49);
         }
-        image.Freeze();
-        return observerPoster=image;
-    }
-    // These small foreground particles also keep the poster alive on Windows
-    // editions without a media decoder. The motion switch controls both layers.
-    void ComputingLights(DrawingContext dc){
-        if(!Motion.Enabled)return;
-        for(int i=0;i<7;i++){
-            int n=i;
-            Signal(dc,t=>new Point(278+27*n+6*Math.Sin(t*Tau+n),243-t*223),
-                9+n*.58,n*.152,"#6657B9DF",n%3==0?.46:.27,false);
-        }
-        Breathe(dc,329,73,45,27,"#14FFBF74",4.3);
-    }
-    void RenderObserver(DrawingContext dc,double width,double height){
-        // Preserve both focal points. Crop at most 4.1% per edge,
-        // even in a very narrow card or an ultrawide subject banner.
-        double scale=Math.Min(Math.Min(width/426,height/240),Math.Max(width/464,height/261));
-        var frame=new Rect((width-464*scale)*.5,(height-261*scale)*.5,464*scale,261*scale);
-        dc.DrawRectangle(U.B("#050F22"),null,new Rect(0,0,width,height));
-        var image=ObserverLoop.ForView(this);
-        if(image==null)dc.DrawImage(ObserverPoster(),frame);
-        else{
-            if(ObserverLoop.Flip)dc.PushTransform(new MatrixTransform(1,0,0,-1,0,height));
-            dc.DrawImage(image,frame);
-            if(ObserverLoop.Flip)dc.Pop();
-        }
-        dc.PushTransform(new MatrixTransform(scale,0,0,scale,frame.Left,frame.Top));
-        dc.DrawDrawing(moving);
-        dc.Pop();
-        if(frame.X>1){
-            double fade=Math.Min(35*scale,frame.X+1);
-            dc.DrawRectangle(Blend("#050F22","#00050F22",0),null,new Rect(frame.X-1,0,fade+1,height));
-            dc.DrawRectangle(Blend("#00050F22","#050F22",0),null,new Rect(frame.Right-fade,0,fade+1,height));
-        }
-        if(frame.Y>1){
-            double fade=Math.Min(15*scale,frame.Y+1);
-            dc.DrawRectangle(Blend("#050F22","#00050F22",90),null,new Rect(0,frame.Y-1,width,fade+1));
-            dc.DrawRectangle(Blend("#00050F22","#050F22",90),null,new Rect(0,frame.Bottom-fade,width,fade+1));
-        }
-    }
-
-    // One clock and one writable texture for all visible instances. A modal
-    // preview temporarily replaces the small stream with the full-size one.
-    static class ObserverLoop {
-        static readonly HashSet<SubjectScene> views=new HashSet<SubjectScene>();
-        static WriteableBitmap image;
-        static CancellationTokenSource current;
-        static bool large,failed;
-        static long position;
-        internal static bool Flip {get;private set;}
-        internal static BitmapSource ForView(SubjectScene scene){
-            return views.Contains(scene)?image:null;
-        }
-        internal static async void SetVisible(SubjectScene view,bool show){
-            if(!(show?views.Add(view):views.Remove(view)))return;
-            view.InvalidateVisual();
-            bool full=views.Any(scene=>scene.viewport==null);
-            if(current!=null){
-                if(views.Count>0&&large==full)return;
-                current.Cancel();
-                current=null;
-            }
-            if(views.Count==0||failed){
-                image=null;
-                return;
-            }
-            large=full;
-            var ui=view.Dispatcher;
-            using(var source=new CancellationTokenSource()){
-                current=source;
-                var token=source.Token;
-                try{
-                    // Avoid opening a stream for intermediate navigation states.
-                    await Task.Delay(65,token);
-                    long start=position;
-                    await Task.Factory.StartNew(()=>Play(ui,full,start,token),token,
-                        TaskCreationOptions.LongRunning,TaskScheduler.Default);
-                }catch(OperationCanceledException){
-                    // Hidden, unloaded or switched between card and detail.
-                }catch(Exception error){
-                    if(current==source){
-                        // N editions or a missing codec retain the animated poster.
-                        System.Diagnostics.Trace.WriteLine(error);
-                        failed=true;
-                        image=null;
-                        foreach(var scene in views)scene.InvalidateVisual();
+        for(int step=0;step<7;step++){
+            var group=new DrawingGroup();
+            using(var g=group.Open()){
+                for(int i=0;i<nodes.Length;i++){
+                    if(depth[i]!=step)continue;
+                    var b=nodes[i];
+                    if(parents[i]>=0){
+                        var a=nodes[parents[i]];
+                        g.DrawLine(Ink(echo?"#65A2FFFF":"#527CEAFF",echo?1.8:2.4),a,b);
+                        g.DrawLine(Ink(echo?"#D4F1FFFF":"#C9BDF6FF",echo?.38:.62),a,b);
                     }
-                }finally{
-                    if(current==source)current=null;
+                    bool warm=i==2||i==5||i==8;
+                    Star(g,b.X,b.Y,(echo?.61:1)*(warm?2.12:1.32),warm?"#F9FFB958":"#E852EEFF");
+                    if(warm&&!echo)Ring(g,b.X,b.Y,5.8,"#BFFFDB97",.55);
                 }
             }
-        }
-        static void Play(Dispatcher ui,bool full,long start,CancellationToken token){
-            int w=full?1920:768,h=full?1080:432;
-            var rect=new Int32Rect(0,0,w,h);
-            string name=full?"observer-loop":"observer-card";
-            using(var data=typeof(SubjectScene).Assembly.GetManifestResourceStream(name))
-            using(var decoder=new ObserverDecoder(data,w,h)){
-                var clock=new Stopwatch();
-                long frame=0;
-                int skipped=0;
-                // SourceReader seeks to an earlier keyframe. Decode forward
-                // without displaying it so switching sizes keeps the same shot.
-                if(start>=TimeSpan.FromSeconds(24).Ticks)start=0;
-                if(start>0)decoder.Seek(start);
-                Action<long,IntPtr,int,bool> present=(time,bits,stride,flip)=>{
-                    // Cap preroll at one two-second GOP, even if a codec
-                    // reports different timestamps for the two renditions.
-                    if(!clock.IsRunning&&time<start&&skipped++<48)return;
-                    if(!clock.IsRunning)clock.Start();
-                    ui.Invoke(DispatcherPriority.Background,new Action(()=>{
-                        if(token.IsCancellationRequested)return;
-                        bool resize=image==null||image.PixelWidth!=w||Flip!=flip;
-                        if(resize)image=new WriteableBitmap(w,h,96,96,PixelFormats.Bgr32,null);
-                        image.WritePixels(rect,bits,checked(stride*(h-1)+w*4),stride);
-                        position=time;
-                        if(resize){
-                            Flip=flip;
-                            foreach(var scene in views)scene.InvalidateVisual();
-                        }
-                    }));
-                    frame++;
-                };
-                while(!token.IsCancellationRequested){
-                    decoder.Read(present);
-                    double delay=frame*1000.0/24-clock.Elapsed.TotalMilliseconds;
-                    if(delay>0&&token.WaitHandle.WaitOne((int)Math.Ceiling(delay)))break;
-                    // A busy dispatcher must not build up a queue of old frames.
-                    if(delay< -84){clock.Restart();frame=0;}
-                }
+            if(Motion.Enabled){
+                // Open on an illuminated chart, then repeat the observation.
+                double t=(echo?3.2:.35)+step*.342;
+                var wave=new DoubleAnimationUsingKeyFrames{
+                    Duration=TimeSpan.FromSeconds(11),BeginTime=TimeSpan.FromSeconds(-6.4)};
+                Action<double,double> key=(time,value)=>wave.KeyFrames.Add(
+                    new LinearDoubleKeyFrame(value,KeyTime.FromTimeSpan(TimeSpan.FromSeconds(time))));
+                key(0,.085);key(t,.085);key(t+.44,1);key(t+1.05,.8);
+                key(7.8,.8);key(9.8,.085);key(11,.085);
+                Track(group,DrawingGroup.OpacityProperty,wave);
             }
+            dc.DrawDrawing(group);
         }
+    }
+    void ComputingLights(DrawingContext dc){
+        Constellation(dc,false);Constellation(dc,true);
+        // Data arriving from the left, and a mechanical encoder on the temple.
+        Signal(dc,t=>new Point(127*t,70-88*t),3.7,.18,"#DF47F6FF",1.26,false,1);
+        Signal(dc,t=>new Point(108*t,104-62*t),5.1,.64,"#D98CFAFF",1.05,false,1);
+        Signal(dc,t=>new Point(86*t,181-6*t),2.8,.4,"#F03AF6FF",1.38,false,1);
+        Spin(dc,118,171,17,g=>{
+            for(int k=0;k<3;k++){
+                double turn=k/3.0;
+                Trace(g,t=>Orbit(118,171,33,33,0,t),"#FFFFD195",1.2,turn,turn+.073,16);
+                Ticks(g,118,171,34,9,"#D981F9FF",turn+.09,.14);
+            }
+        });
+        Signal(dc,t=>Orbit(118,171,19,19,0,-t),5.6,.25,"#F0A9FCFF",1.68);
+        Breathe(dc,118,171,17,17,"#B7F6FFFF",1.82);
+        Breathe(dc,205,123,22,9,"#C897FFFF",2.42);
+        Breathe(dc,229,121,78,.67,"#E1D9FFFF",2.42);
+        Breathe(dc,339,66,32,25,"#BFFFF1CA",3.2);
+        Breathe(dc,384,31,1.25,13,"#DBCBFCFF",2.07);
+        Signal(dc,t=>Orbit(401.5,181.8,26,1.95,-.15,t),6.4,.68,"#FFFFB560",1.21);
     }
 }
 }

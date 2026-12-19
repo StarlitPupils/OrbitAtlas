@@ -1,10 +1,26 @@
-# Stellar Mind · 星海问思
+# OrbitAtlas subject scenes
 
-OrbitAtlas builds with the two silent clips and the poster under `src`. The tools in this directory are only needed to change the artwork. The film is an artistic visualization of finding patterns in starlight. The star positions, gravity and scale are illustrative.
+The Windows build embeds three JPEG backgrounds. WPF draws the moving lights and traces on a shared 480 × 270 stage. The application requires no Python environment, video player or OpenGL driver. The tools below are only needed to regenerate the artwork.
 
-## Rendering
+## Desktop lighting passes
 
-Use a Python environment with NumPy, SciPy, ModernGL, glcontext and imageio-ffmpeg, plus an OpenGL 4.3 graphics driver. Run from the repository root. The sample commands write the intermediate files into `dist`.
+Use a Python environment with NumPy, ModernGL, glcontext and imageio-ffmpeg and an OpenGL 4.3 driver. Run these commands from the repository root.
+
+```powershell
+python art/computing/render.py src/computing.jpg --scene computing --width 1600 --start 257
+python art/computing/render.py src/mathematics.jpg --scene mathematics --width 1440 --start 153
+python art/computing/render.py src/physics.jpg --scene physics --width 1440 --start 286
+.\build.ps1
+.\test.ps1 -Desktop
+```
+
+The computing pass omits both constellation layers so the live network can reveal them in sequence. Keep the projection in mathematics.glsl in sync with Strip in SceneMathematics.cs and check that two turns close the boundary. The orbital radii and inclinations in physics.glsl correspond to the paths in ScenePhysics.cs. The physics scene is illustrative.
+
+Cards share small decodes. Each expanded window loads its own full resolution image. Check both window sizes, animation off, scrolling, minimizing and reopening a scene.
+
+## Optional standalone film
+
+The original Stellar Mind short and its synthesized score can still be rendered separately. The score requires SciPy. The desktop build never consumes the film or soundtrack.
 
 ```powershell
 New-Item -ItemType Directory -Force dist | Out-Null
@@ -16,17 +32,3 @@ $ff = python -c "import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())"
 ```
 
 The fragment shaders build the star field, sculpt the android, animate the two networks and combine four samples per frame in linear light. Six blur levels supply the optical glow. The soundtrack uses synthesized instruments and a stereo reverb tail. All motion closes over 576 frames at 24 fps.
-
-## Desktop assets
-
-Keep both encodes at 24 fps with the same timestamps and keyframes at most two seconds apart. The viewer seeks from the last displayed timestamp on expansion or restore. It uses the smaller clip in headers and cards.
-
-```powershell
-& $ff -i dist/stellar-master.mp4 -vf scale=1920:1080:flags=lanczos -colorspace bt709 -color_primaries bt709 -color_trc bt709 -pix_fmt yuv420p -c:v libx264 -crf 19 -preset slow -threads 12 -g 48 -movflags +faststart -an src/observer.mp4
-& $ff -i dist/stellar-master.mp4 -vf scale=768:432:flags=lanczos -colorspace bt709 -color_primaries bt709 -color_trc bt709 -pix_fmt yuv420p -c:v libx264 -crf 19 -preset slow -threads 12 -g 48 -movflags +faststart -an src/observer-card.mp4
-& $ff -i src/observer.mp4 -frames:v 1 -q:v 2 src/observer.jpg
-.\build.ps1
-.\test.ps1 -Desktop
-```
-
-On a machine with a video decoder, check that the desktop test consumes decoded frames. On a machine without one, verify the poster and the motion switch. For a visual check, open the computing card, enlarge it, watch through one loop and close the enlarged view. The stars should turn into a graph before the corresponding lights appear on the crown.

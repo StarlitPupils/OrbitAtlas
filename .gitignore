@@ -27,9 +27,9 @@
 !/src/theme.xaml
 !/src/app.manifest
 !/src/orbit.ico
-!/src/observer.jpg
-!/src/observer.mp4
-!/src/observer-card.mp4
+!/src/computing.jpg
+!/src/mathematics.jpg
+!/src/physics.jpg
 !/art/
 !/art/computing/
 !/art/computing/*.glsl

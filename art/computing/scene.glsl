@@ -122,9 +122,15 @@ void main(){
     focus=.5-.5*cos(phase);
     centerBH=vec2(.64-.046*focus+.015*sin(phase),-.16+.023*sin(phase+.64));
     radiusBH=.026+.002*focus;
-    vec3 col=cosmos(p)+milkyWay(p)+astrolabe(p)+thoughts(p);
+    vec3 col=cosmos(p)+milkyWay(p)+astrolabe(p);
+#ifndef ATLAS_BACKGROUND
+    col+=thoughts(p);
+#endif
     col=android(p,col);
-    col+=packets(p)+glassLight(p)+echo(p)+fibers(p);
+    col+=packets(p)+glassLight(p)+fibers(p);
+#ifndef ATLAS_BACKGROUND
+    col+=echo(p);
+#endif
     for(int i=0;i<3;++i)col+=dust(p,i);
     frag=vec4(clamp(col,0.,12.)*sampleWeight,1.);
 }

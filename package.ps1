@@ -17,6 +17,14 @@ try {
         $embedded = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash
         if ($embedded -ne (Get-FileHash -LiteralPath $program.FullName -Algorithm SHA256).Hash) { throw 'Installer payload mismatch' }
     } finally { $stream.Dispose() }
+    # v1.3.10 has a 5 MB limit on growth for each deliverable over v1.3.8.
+    if ($tag -eq 'v1.3.10') {
+        $baseline = @{ 'dist\OrbitAtlas.exe' = 835584; 'dist\OrbitAtlas-Setup.exe' = 922624; $zipPath = 4752875 }
+        foreach ($file in $baseline.Keys) {
+            $delta = (Get-Item -LiteralPath $file).Length - $baseline[$file]
+            if ($delta -gt 5000000) { throw "$file exceeds the v1.3.8 baseline by $delta bytes" }
+        }
+    }
     Copy-Item -LiteralPath 'dist\OrbitAtlas-Setup.exe' -Destination $setupPath -Force
     $checksums = foreach ($file in @($setupPath, $zipPath)) {
         $digest = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash.ToLowerInvariant()

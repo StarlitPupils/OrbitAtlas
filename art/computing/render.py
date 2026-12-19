@@ -1,4 +1,4 @@
-"""OrbitAtlas / Stellar Mind. Render a seamless 24-second shot using OpenGL 4.3."""
+"""Render OrbitAtlas scene backgrounds or the optional 24-second short with OpenGL 4.3."""
 import argparse
 from pathlib import Path
 import subprocess
@@ -37,7 +37,13 @@ def render(opts):
     def program(name, dst, **bind):
         code = (ROOT / (name + '.glsl')).read_text('utf8')
         if name == 'scene':
-            parts = ['common', 'cosmos', 'android']
+            parts = ['common', 'cosmos']
+            if opts.scene in ('movie', 'computing'):
+                parts.append('android')
+            else:
+                code = (ROOT / (opts.scene + '.glsl')).read_text('utf8')
+            if opts.scene == 'computing':
+                code = '#define ATLAS_BACKGROUND\n' + code
             code = '\n'.join((ROOT / (a+'.glsl')).read_text('utf8') for a in parts) + '\n' + code
         prog = context.program(vertex_shader=QUAD, fragment_shader=code)
         quad = context.vertex_array(prog, [])
@@ -75,7 +81,9 @@ def render(opts):
     passes.append(program('grade', final, noiseTex=noise, **layers))
     cmd = [imageio_ffmpeg.get_ffmpeg_exe(), '-y', '-hide_banner', '-loglevel', 'error',
            '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f'{w}x{h}', '-r', str(FPS), '-i', '-']
-    if opts.output.endswith('.png'):
+    if opts.output.endswith('.jpg'):
+        cmd += ['-frames:v', '1', '-q:v', '2', '-pix_fmt', 'yuvj444p']
+    elif opts.output.endswith('.png'):
         cmd += ['-frames:v', '1', '-pix_fmt', 'rgb24']
     else:
         cmd += ['-an', '-vf', 'scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p',
@@ -83,7 +91,7 @@ def render(opts):
                 '-c:v', 'libx264', '-preset', opts.preset, '-crf', str(opts.crf),
                 '-threads', '12', '-movflags', '+faststart']
     cmd += [opts.output]
-    length = 1 if opts.output.endswith('.png') else opts.frames
+    length = 1 if opts.output.endswith(('.png', '.jpg')) else opts.frames
     # Rotated subpixel positions and a 180-degree shutter. Integrate
     # linear light before the optical bloom and the film response.
     pattern = [(0, 0)] if opts.samples == 1 else [
@@ -110,6 +118,7 @@ def render(opts):
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('output')
+    p.add_argument('--scene', choices=['movie', 'computing', 'mathematics', 'physics'], default='movie')
     p.add_argument('--width', type=int, default=1280)
     p.add_argument('--samples', type=int, choices=[1, 4], default=4)
     p.add_argument('--start', type=int, default=0)

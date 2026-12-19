@@ -16,13 +16,63 @@ internal static class Motion {
             EasingFunction=new QuadraticEase{EasingMode=EasingMode.EaseOut},FillBehavior=FillBehavior.Stop});
         element.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(.85,1,TimeSpan.FromMilliseconds(210)){FillBehavior=FillBehavior.Stop});
     }
-    // Infinite effects are restricted to small compositor layers, and released on navigation.
-    static void Loop(FrameworkElement owner,Animatable transform,DependencyProperty property,AnimationTimeline effect){
+    // One visibility gate for all the looping effects in a window. A modal
+    // preview has its own gate, so it can move while its owner is paused.
+    internal sealed class Playback {
+        public event EventHandler Changed;
+        public bool Active {get;private set;}
+        readonly Window window;
+        bool covered;
+        public bool Covered {
+            get{return covered;}
+            set{covered=value;Refresh();}
+        }
+        public Playback(Window host){
+            window=host;
+            window.StateChanged+=Refresh;
+            window.IsVisibleChanged+=(s,e)=>Refresh();
+            Refresh();
+        }
+        void Refresh(object sender=null,EventArgs e=null){
+            bool active=!covered&&window.IsVisible&&window.WindowState!=WindowState.Minimized;
+            if(Active==active)return;
+            Active=active;
+            if(Changed!=null)Changed(this,EventArgs.Empty);
+        }
+    }
+    static readonly DependencyProperty PlaybackProperty=DependencyProperty.RegisterAttached(
+        "PlaybackState",typeof(Playback),typeof(Motion));
+    internal static Playback For(Window host){
+        var state=(Playback)host.GetValue(PlaybackProperty);
+        if(state==null)host.SetValue(PlaybackProperty,state=new Playback(host));
+        return state;
+    }
+    static void Loop(FrameworkElement owner,Animatable transform,DependencyProperty property,AnimationTimeline effect,int fps=20){
         if(!Enabled)return;
         effect.RepeatBehavior=RepeatBehavior.Forever;
-        Timeline.SetDesiredFrameRate(effect,30);
-        owner.Loaded+=(s,e)=>{if(Enabled)transform.BeginAnimation(property,effect);};
-        owner.Unloaded+=(s,e)=>transform.BeginAnimation(property,null);
+        Timeline.SetDesiredFrameRate(effect,fps);
+        Playback state=null;
+        AnimationClock clock=null;
+        EventHandler sync=(s,e)=>{
+            if(state.Active)clock.Controller.Resume();
+            else clock.Controller.Pause();
+        };
+        owner.Loaded+=(s,e)=>{
+            var host=Window.GetWindow(owner);
+            if(!Enabled||host==null||state!=null)return;
+            state=For(host);
+            clock=effect.CreateClock();
+            transform.ApplyAnimationClock(property,clock);
+            state.Changed+=sync;
+            sync(null,null);
+        };
+        owner.Unloaded+=(s,e)=>{
+            if(state==null)return;
+            state.Changed-=sync;
+            clock.Controller.Remove();
+            transform.ApplyAnimationClock(property,null);
+            clock=null;state=null;
+        };
     }
     static Ellipse Circle(Canvas plane,double x,double y,double r,Brush fill){
         var dot=new Ellipse{Width=2*r,Height=2*r,Fill=fill};Canvas.SetLeft(dot,x-r);Canvas.SetTop(dot,y-r);
@@ -38,11 +88,12 @@ internal static class Motion {
         if(!Enabled)return sky;
         var lights=new Canvas{Width=1200,Height=800};
         var random=new Random(812);
-        for(int i=0;i<24;i++){
+        // Share six slow fades among the stars. Their positions stay fixed.
+        for(int i=0;i<6;i++){
             var shine=Glow(i%3==0?"#C8A1ABFF":"#AE85F7FF");
-            Circle(lights,random.Next(60,1190),random.Next(10,785),i%4==0?5:3,shine);
+            for(int j=0;j<4;j++)Circle(lights,random.Next(60,1190),random.Next(10,785),j==0?5:3,shine);
             Loop(lights,shine,Brush.OpacityProperty,new DoubleAnimation(.15,.95,TimeSpan.FromSeconds(1.3+random.NextDouble()*2)){
-                AutoReverse=true,BeginTime=TimeSpan.FromSeconds(random.NextDouble()*2)});
+                AutoReverse=true,BeginTime=TimeSpan.FromSeconds(random.NextDouble()*2)},10);
         }
         sky.Children.Add(new Viewbox{Child=lights,Stretch=Stretch.Fill});return sky;
     }
@@ -56,12 +107,13 @@ internal static class Motion {
         var path=new PathGeometry();
         var start=Orbit(rx,ry,angle,phase);
         var figure=new PathFigure{StartPoint=start,IsClosed=true,IsFilled=false};
-        for(int i=1;i<=96;i++)figure.Segments.Add(new LineSegment(Orbit(rx,ry,angle,phase+2*Math.PI*i/96),true));
+        var points=new PointCollection(96);
+        for(int i=1;i<=96;i++)points.Add(Orbit(rx,ry,angle,phase+2*Math.PI*i/96));
+        figure.Segments.Add(new PolyLineSegment(points,true));
         path.Figures.Add(figure);path.Freeze();
         Canvas.SetLeft(dot,x);Canvas.SetTop(dot,y);
-        var travel=new TranslateTransform(start.X,start.Y);dot.RenderTransform=travel;
-        Loop(dot,travel,TranslateTransform.XProperty,new DoubleAnimationUsingPath{PathGeometry=path,Source=PathAnimationSource.X,Duration=TimeSpan.FromSeconds(period)});
-        Loop(dot,travel,TranslateTransform.YProperty,new DoubleAnimationUsingPath{PathGeometry=path,Source=PathAnimationSource.Y,Duration=TimeSpan.FromSeconds(period)});
+        var travel=new MatrixTransform(1,0,0,1,start.X,start.Y);dot.RenderTransform=travel;
+        Loop(dot,travel,MatrixTransform.MatrixProperty,new MatrixAnimationUsingPath{PathGeometry=path,Duration=TimeSpan.FromSeconds(period)});
     }
     public static Viewbox Atom(double size){
         var plane=new Canvas{Width=100,Height=100,IsHitTestVisible=false};

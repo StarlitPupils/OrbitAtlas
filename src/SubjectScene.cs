@@ -8,22 +8,24 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 
 namespace Orbit {
-// Mathematics and physics use a 480 x 260 stage with compositor layers.
-// Computing shares a single decoder across the card, header and large view.
+// A shared 480 x 270 coordinate system for the offline lighting pass and
+// the live vector layers. Only the small card images are cached globally.
 internal sealed partial class SubjectScene : FrameworkElement {
     internal readonly CurriculumKind Subject;
     readonly DrawingGroup moving=new DrawingGroup();
     readonly ParallelTimeline tracks=new ParallelTimeline();
     readonly List<Action<AnimationClock>> bindings=new List<Action<AnimationClock>>();
     ClockGroup clock;
-    Window host;
+    Motion.Playback playback;
+    bool? running;
+    BitmapSource backdrop;
     readonly ScrollViewer viewport;
     internal bool Playing {get{return clock!=null&&!clock.IsPaused;}}
     const double Tau=2*Math.PI;
-    static readonly Dictionary<CurriculumKind,BitmapSource> backgrounds=new Dictionary<CurriculumKind,BitmapSource>();
+    static readonly Dictionary<CurriculumKind,BitmapSource> cards=new Dictionary<CurriculumKind,BitmapSource>();
     static readonly Dictionary<string,Pen> pens=new Dictionary<string,Pen>();
     static readonly Dictionary<string,Brush> halos=new Dictionary<string,Brush>();
-    static readonly Rect stage=new Rect(-180,0,840,260);
+    static readonly Rect stage=new Rect(0,0,480,270);
 
     internal SubjectScene(CurriculumKind kind,ScrollViewer viewer=null){
         Subject=kind;viewport=viewer;
@@ -37,32 +39,33 @@ internal sealed partial class SubjectScene : FrameworkElement {
         Loaded+=Attach;Unloaded+=Detach;IsVisibleChanged+=(s,e)=>SyncPlayback();
     }
     void Attach(object sender,RoutedEventArgs e){
-        if(host!=null||!Motion.Enabled)return;
-        host=Window.GetWindow(this);
+        if(playback!=null||!Motion.Enabled)return;
+        var host=Window.GetWindow(this);
         if(host==null)return;
-        host.StateChanged+=SyncPlayback;
+        playback=Motion.For(host);
+        playback.Changed+=SyncPlayback;
         if(viewport!=null)viewport.ScrollChanged+=SyncPlayback;
-        Timeline.SetDesiredFrameRate(tracks,24);
+        Timeline.SetDesiredFrameRate(tracks,viewport==null?24:16);
         clock=tracks.CreateClock(true) as ClockGroup;
         for(int i=0;i<bindings.Count;i++)bindings[i]((AnimationClock)clock.Children[i]);
         SyncPlayback();
     }
     void SyncPlayback(object sender=null,EventArgs args=null){
         if(clock==null)return;
-        bool visible=IsVisible&&host.WindowState!=WindowState.Minimized&&Motion.Enabled;
+        bool visible=IsVisible&&playback.Active&&Motion.Enabled;
         if(visible&&viewport!=null){
             double y=TranslatePoint(new Point(),viewport).Y;
             visible=y<viewport.ActualHeight&&y+ActualHeight>0;
         }
+        if(visible==running)return;
+        running=visible;
         if(visible)clock.Controller.Resume();
         else clock.Controller.Pause();
-        if(Subject==CurriculumKind.Computing)ObserverLoop.SetVisible(this,visible);
     }
     void Detach(object sender,RoutedEventArgs e){
-        if(Subject==CurriculumKind.Computing)ObserverLoop.SetVisible(this,false);
-        if(host!=null)host.StateChanged-=SyncPlayback;
+        if(playback!=null)playback.Changed-=SyncPlayback;
         if(viewport!=null)viewport.ScrollChanged-=SyncPlayback;
-        host=null;
+        playback=null;running=null;backdrop=null;
         if(clock==null)return;
         clock.Controller.Remove();
         foreach(var apply in bindings)apply(null);
@@ -86,74 +89,80 @@ internal sealed partial class SubjectScene : FrameworkElement {
         Track(rotation,RotateTransform.AngleProperty,new DoubleAnimation(0,period>0?360:-360,TimeSpan.FromSeconds(Math.Abs(period))));
         dc.PushTransform(rotation);paint(dc);dc.Pop();
     }
-    // Head and tail sample the same mathematical curve. An open signal fades
-    // at the terminals, so the return to its origin is never visible.
-    void Signal(DrawingContext dc,Func<double,Point> at,double period,double offset,string color,double size,bool closed=true){
-        var initial=at(offset%1);
-        var shift=new TranslateTransform(initial.X,initial.Y);
+    // One path clock gives both the position and tangent of a travelling
+    // light. The little wake rotates with it. Open paths fade at each end.
+    void Signal(DrawingContext dc,Func<double,Point> at,double period,double offset,string color,double size,bool closed=true,int samples=192){
+        var initial=at(offset);
+        var shift=new MatrixTransform(1,0,0,1,initial.X,initial.Y);
         var light=new DrawingGroup{Transform=shift};
         using(var g=light.Open()){
-            Glow(g,0,0,size*6,size*6,color);
-            Glow(g,0,0,size*2.4,size*2.4,color);
-            Dot(g,0,0,size,"#F5FFFF");
+            if(Motion.Enabled){
+                var wake=Blend("#00E8FFFF",color,0);
+                g.DrawEllipse(wake,null,new Point(-4*size,0),4*size,size*.55);
+            }
+            Glow(g,0,0,size*6.8,size*6.8,color);
+            Glow(g,0,0,size*2.8,size*2.8,color);
+            Dot(g,0,0,size,"#FAFFFF");
         }
         dc.DrawDrawing(light);
         if(!Motion.Enabled)return;
-        int samples=closed?180:72;
-        double phase=closed?offset:0;
         var points=new PointCollection(samples);
-        for(int i=1;i<=samples;i++)points.Add(at(phase+(double)i/samples));
-        var figure=new PathFigure{StartPoint=at(phase),IsClosed=closed,IsFilled=false};
+        for(int i=1;i<=samples;i++)points.Add(at((double)i/samples));
+        var figure=new PathFigure{StartPoint=at(0),IsClosed=closed,IsFilled=false};
         figure.Segments.Add(new PolyLineSegment(points,true));
         var path=new PathGeometry(new[]{figure});path.Freeze();
         var time=TimeSpan.FromSeconds(period);
-        var delay=TimeSpan.FromSeconds(closed?0:-period*offset);
-        foreach(bool x in new[]{true,false})Track(shift,x?TranslateTransform.XProperty:TranslateTransform.YProperty,
-            new DoubleAnimationUsingPath{PathGeometry=path,Source=x?PathAnimationSource.X:PathAnimationSource.Y,Duration=time,BeginTime=delay});
+        var delay=TimeSpan.FromSeconds(-period*offset);
+        Track(shift,MatrixTransform.MatrixProperty,new MatrixAnimationUsingPath{
+            PathGeometry=path,DoesRotateWithTangent=true,Duration=time,BeginTime=delay});
         if(!closed){
             var fade=new DoubleAnimationUsingKeyFrames{Duration=time,BeginTime=delay};
-            foreach(double t in new[]{0,.1,.88,1})
+            foreach(double t in new[]{0,.085,.86,1})
                 fade.KeyFrames.Add(new LinearDoubleKeyFrame(t==0||t==1?0:1,KeyTime.FromPercent(t)));
             Track(light,DrawingGroup.OpacityProperty,fade);
         }
     }
     BitmapSource Backdrop(){
-        BitmapSource art;
-        if(backgrounds.TryGetValue(Subject,out art))return art;
-        var visual=new DrawingVisual();
-        using(var dc=visual.RenderOpen()){
-            dc.PushTransform(new MatrixTransform(2,0,0,2,360,0));
-            if(Subject==CurriculumKind.Mathematics)Mathematics(dc);
-            else Physics(dc);
-            // Feather just the extended sky. The subject always keeps its aspect ratio.
-            var rim=Blend("#050F22","#00050F22",0);
-            dc.DrawRectangle(rim,null,new Rect(stage.Left,0,104,stage.Height));
-            dc.DrawRectangle(Blend("#00050F22","#050F22",0),null,new Rect(stage.Right-104,0,104,stage.Height));
-            dc.Pop();
+        if(backdrop!=null)return backdrop;
+        bool card=viewport!=null;
+        if(card&&cards.TryGetValue(Subject,out backdrop))return backdrop;
+        string id=Subject==CurriculumKind.Physics?"physics":Subject==CurriculumKind.Mathematics?"mathematics":"computing";
+        var image=new BitmapImage();
+        using(var stream=typeof(SubjectScene).Assembly.GetManifestResourceStream("scene-"+id)){
+            image.BeginInit();
+            image.CacheOption=BitmapCacheOption.OnLoad;
+            if(card)image.DecodePixelWidth=600;
+            image.StreamSource=stream;
+            image.EndInit();
         }
-        var bitmap=new RenderTargetBitmap(1680,520,96,96,PixelFormats.Pbgra32);
-        bitmap.Render(visual);bitmap.Freeze();
-        return backgrounds[Subject]=bitmap;
+        image.Freeze();
+        if(card)cards[Subject]=image;
+        return backdrop=image;
     }
     protected override void OnRender(DrawingContext dc){
         double w=ActualWidth,h=ActualHeight;
         if(w<2||h<2)return;
-        if(Subject==CurriculumKind.Computing){
-            RenderObserver(dc,w,h);
-            return;
-        }
-        double scale=Math.Min(w/444,h/260);
-        dc.PushTransform(new MatrixTransform(scale,0,0,scale,w*.5-240*scale,h*.5-130*scale));
-        if(w>stage.Width*scale){
+        // Fill ordinary cards, but limit cropping on ultrawide or tall windows.
+        double scale=Math.Min(Math.Max(w/480,h/270),Math.Min(w/442,h/250));
+        dc.PushTransform(new MatrixTransform(scale,0,0,scale,w*.5-240*scale,h*.5-135*scale));
+        bool wide=w/scale>480.01,tall=h/scale>270.01;
+        if(wide||tall){
             var random=new Random(72);
-            double margin=(w/scale-stage.Width)*.5;
-            for(int i=0;i<margin*.72;i++){
-                double distance=random.NextDouble()*margin;
-                double x=i%2==0?stage.Left-distance:stage.Right+distance;
-                Dot(dc,x,random.NextDouble()*260,i%7==0?.9:.55,"#7E9ACAEF");
+            double u=w/scale,v=h/scale;
+            for(int i=0;i<u*v/355;i++){
+                double x=240+(random.NextDouble()-.5)*u,y=135+(random.NextDouble()-.5)*v;
+                if(!stage.Contains(new Point(x,y)))Dot(dc,x,y,i%7==0?.87:.5,"#809DC8F4");
             }
         }
         dc.DrawImage(Backdrop(),stage);
+        if(wide){
+            dc.DrawRectangle(Blend("#050F22","#00050F22",0),null,new Rect(0,0,45,270));
+            dc.DrawRectangle(Blend("#00050F22","#050F22",0),null,new Rect(435,0,45,270));
+        }
+        if(tall){
+            dc.DrawRectangle(Blend("#050F22","#00050F22",90),null,new Rect(0,0,480,21));
+            dc.DrawRectangle(Blend("#00050F22","#050F22",90),null,new Rect(0,249,480,21));
+        }
         dc.DrawDrawing(moving);
         dc.Pop();
     }
@@ -189,9 +198,6 @@ internal sealed partial class SubjectScene : FrameworkElement {
     static void Ring(DrawingContext dc,double x,double y,double radius,string color,double width=1){
         dc.DrawEllipse(null,Ink(color,width),new Point(x,y),radius,radius);
     }
-    static void Shape(DrawingContext dc,string path,Brush fill,string color=null,double width=1){
-        dc.DrawGeometry(fill,color==null?null:Ink(color,width),Geometry.Parse(path));
-    }
     static void Trace(DrawingContext dc,Func<double,Point> curve,string color,double width=1,double from=0,double to=1,int steps=128){
         var path=new StreamGeometry();
         using(var g=path.Open()){
@@ -221,20 +227,6 @@ internal sealed partial class SubjectScene : FrameworkElement {
         Glow(dc,x,y,17*r,.65*r,tint);
         Glow(dc,x,y,.46*r,6*r,tint);
         Dot(dc,x,y,r*.8,"#FFFDF5");
-    }
-    static double Noise(Random rng){
-        return rng.NextDouble()+rng.NextDouble()+rng.NextDouble()+rng.NextDouble()-2;
-    }
-    static void Cosmos(DrawingContext dc,int seed,string color,string accent){
-        dc.DrawRectangle(Blend("#050F22","#071224",90),null,stage);
-        Glow(dc,257,131,382,206,color);
-        Glow(dc,102,72,225,170,accent);
-        var random=new Random(seed);
-        for(int i=0;i<1320;i++){
-            double x=random.NextDouble()*840-180,y=random.NextDouble()*260,l=random.NextDouble();
-            if(l>.99)Star(dc,x,y,.6+random.NextDouble()*.65,"#A78BD8FF");
-            else Dot(dc,x,y,l>.94?.83:l>.7?.56:.35,l>.94?"#D6E1F7FF":l>.7?"#948ED9FF":"#6886BCFF");
-        }
     }
 }
 }

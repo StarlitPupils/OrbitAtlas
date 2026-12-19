@@ -25,7 +25,11 @@ internal partial class MainWindow {
         var content=new DockPanel{Background=U.B("#050F22")};
         DockPanel.SetDock(footer,Dock.Bottom);content.Children.Add(footer);
         content.Children.Add(new SubjectScene(data.Curriculum));
-        d.Content=content;d.ShowDialog();
+        d.Content=content;
+        var playback=Motion.For(this);
+        playback.Covered=true;
+        try{d.ShowDialog();}
+        finally{playback.Covered=false;}
     }
     FrameworkElement SceneButton(Profile profile,bool banner){
         var stage=new Grid{Height=banner?140:178,Background=U.B("#050F22"),ClipToBounds=true};
