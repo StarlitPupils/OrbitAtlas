@@ -142,10 +142,16 @@ public class Repository {
 }
 public sealed class AbilityAxis {
     public string Name;
-    public double Score, Estimate, Low, High, SampleCoverage;
+    public double Score, Estimate, SampleCoverage;
     public int Sampled, Supplemented, Discounted;
     public int Completed, Total, Calibrated, Practiced, Repeated, Gaps, Due, Shared;
     public Topic Next;
+    public readonly List<AbilityAxis> Children=new List<AbilityAxis>();
+    public bool IsGroup {get{return Children.Count>0;}}
+    public IEnumerable<AbilityAxis> Leaves(){
+        if(!IsGroup)yield return this;
+        else foreach(var child in Children)foreach(var leaf in child.Leaves())yield return leaf;
+    }
 }
 public partial class Model {
     public static readonly string[] States={"未学习","正在学习","已学习"};
@@ -260,11 +266,6 @@ public partial class Model {
         if(route.Count!=left.Count)throw new InvalidDataException("知识点的先修关系存在循环。");
         return route;
     }
-    public List<AbilityAxis> AbilityAxes(string area=null){
-        if(area==null)return Areas.Select(a=>Axis(a,Topics.Where(t=>t.Area==a).ToList())).ToList();
-        return Topics.Where(t=>t.Area==area).GroupBy(t=>t.Branch)
-            .Select(g=>Axis(g.Key,g.ToList())).ToList();
-    }
     AbilityAxis Axis(string label,List<Topic> group){
         var axis=Assess(group);
         axis.Name=label;
@@ -282,7 +283,6 @@ public partial class Model {
             double w=e.Importance;
             total+=w;
             a.Score+=w*e.Value;a.Estimate+=w*e.Estimate;
-            a.Low+=w*e.Low;a.High+=w*e.High;
             a.Total++;
             if(Done(t)){
                 a.Completed++;
@@ -299,7 +299,6 @@ public partial class Model {
         }
         if(total>0){
             a.Score=Compress(a.Score/total);a.Estimate=Compress(a.Estimate/total);
-            a.Low=Compress(a.Low/total);a.High=Compress(a.High/total);
             a.SampleCoverage/=total;
         }
         return a;
@@ -307,10 +306,11 @@ public partial class Model {
     // The overview averages compressed dimensions equally. A dimension must
     // instead aggregate its topics directly, never average compressed branches.
     public static AbilityAxis Overall(IList<AbilityAxis> axes){
+        // A display group is not an additional vote in the subject average.
+        if(axes.Any(a=>a.IsGroup))axes=axes.SelectMany(a=>a.Leaves()).ToList();
         if(axes.Count==0)return new AbilityAxis();
         return new AbilityAxis{
             Score=axes.Average(a=>a.Score),Estimate=axes.Average(a=>a.Estimate),
-            Low=axes.Average(a=>a.Low),High=axes.Average(a=>a.High),
             SampleCoverage=axes.Average(a=>a.SampleCoverage),Sampled=axes.Sum(a=>a.Sampled),
             Total=axes.Sum(a=>a.Total),Completed=axes.Sum(a=>a.Completed),
             Shared=axes.Sum(a=>a.Shared),Calibrated=axes.Sum(a=>a.Calibrated),

@@ -1,6 +1,6 @@
 # OrbitAtlas
 
-[中文版](README.md) · [Windows installer](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.11/OrbitAtlas-v1.3.11-Setup.exe) · [Portable edition and checksums](https://github.com/StarlitPupils/OrbitAtlas/releases/latest) · [v1.3.11 release notes](releases/v1.3.11.md)
+[中文版](README.md) · [Windows installer](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.12/OrbitAtlas-v1.3.12-Setup.exe) · [Portable edition and checksums](https://github.com/StarlitPupils/OrbitAtlas/releases/latest) · [v1.3.12 release notes](releases/v1.3.12.md)
 
 OrbitAtlas is a Windows study planner with a Chinese interface. Track reading and practice, find missing prerequisites, and use skill charts to decide what to study next. **Cross-subject progress works offline. Your study records stay on your computer.**
 
@@ -14,7 +14,7 @@ The three built-in subjects cover 1,068 offline topics in 185 branches. Each has
 
 ![The three built-in subjects with sample records](subjects.png)
 
-**New in v1.3.11 · Assessment**　Open 能力评估 → 查看计分明细 to see how additional books, missing prerequisites, topic weights and self-test results affect your score. [Release notes](releases/v1.3.11.md)
+**New in v1.3.12 · Up to eight axes per chart**　Open 能力评估 → 维度明细 and select Android 开发 or another group to jump directly to its third-level chart. [Grouped charts](assessment-groups.png) · [Release notes](releases/v1.3.12.md)
 
 **Subject illustrations**　Click a scene in the template library or a subject header to enlarge it. Press Esc or select 返回 to return to your work.
 
@@ -26,7 +26,7 @@ The three built-in subjects cover 1,068 offline topics in 185 branches. Each has
 
 OrbitAtlas requires Windows 10 or 11 with .NET Framework 4.8 or later. The interface is in Simplified Chinese.
 
-1. Run [OrbitAtlas-v1.3.11-Setup.exe](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.11/OrbitAtlas-v1.3.11-Setup.exe) and select 一键安装并启动. Use the default per-user folder `%LOCALAPPDATA%\Programs\OrbitAtlas`, type another writable path or select 浏览… to browse. The installer works offline.
+1. Run [OrbitAtlas-v1.3.12-Setup.exe](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.12/OrbitAtlas-v1.3.12-Setup.exe) and select 一键安装并启动. Use the default per-user folder `%LOCALAPPDATA%\Programs\OrbitAtlas`, type another writable path or select 浏览… to browse. The installer works offline.
 2. The desktop shortcut is optional. To create it later, open 设置 → 创建桌面快捷方式. The installer also creates a Start menu entry.
 3. Use 设置 → 检查新版本 for the latest stable GitHub release. Select 下载更新并重启 to download and restart. OrbitAtlas checks the source, size, SHA-256 digest and version before closing. The updated program starts from the same location. You may cancel the download.
 4. Select 一键卸载 in the installed app’s settings and confirm. Alternatively, close the application and use the same button in Setup, the 卸载 OrbitAtlas shortcut in the installation folder or Windows Installed apps. Study data and unrelated files remain on the computer.
@@ -35,9 +35,9 @@ OrbitAtlas requires Windows 10 or 11 with .NET Framework 4.8 or later. The inter
 
 **Returning to the app**　Normal minimize keeps the taskbar button. Right-click the OrbitAtlas notification icon to hide the app in the tray (最小化到托盘) or quit (完全退出). Double-clicking the tray icon, shortcut or executable restores the existing window and any open editor.
 
-**Portable edition**　Extract the [Windows ZIP](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.11/OrbitAtlas-v1.3.11-windows.zip) and run `OrbitAtlas.exe`. It can update in place in a writable folder. Its desktop shortcut points to that copy. To remove it, close the app and remove the portable files and their shortcut. Portable copies have no uninstall registration.
+**Portable edition**　Extract the [Windows ZIP](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.12/OrbitAtlas-v1.3.12-windows.zip) and run `OrbitAtlas.exe`. It can update in place in a writable folder. Its desktop shortcut points to that copy. To remove it, close the app and remove the portable files and their shortcut. Portable copies have no uninstall registration.
 
-The Windows binaries are unsigned. Compare the PowerShell output of `Get-FileHash .\OrbitAtlas-v1.3.11-Setup.exe -Algorithm SHA256` with [SHA256SUMS.txt](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.11/SHA256SUMS.txt).
+The Windows binaries are unsigned. Compare the PowerShell output of `Get-FileHash .\OrbitAtlas-v1.3.12-Setup.exe -Algorithm SHA256` with [SHA256SUMS.txt](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.12/SHA256SUMS.txt).
 
 ## Plan a subject with several books
 
@@ -133,7 +133,7 @@ Both tabs of 未学习 show up to six recommendations with the same independent 
 
 ## Choose a textbook for your next topic
 
-All **1,068 built-in topics** have reading recommendations. The [offline catalog](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.11/src/textbooks.txt) contains 359 textbooks, monographs and specialist readings with 1,626 topic links. Computing has 171 titles, mathematics 152 and physics 133. The counts overlap because one book may serve several subjects.
+All **1,068 built-in topics** have reading recommendations. The [offline catalog](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.12/src/textbooks.txt) contains 359 textbooks, monographs and specialist readings with 1,626 topic links. Computing has 171 titles, mathematics 152 and physics 133. The counts overlap because one book may serve several subjects.
 
 1. Open 知识点 (topics) or 路线图 → 下一步推荐 (next steps). Independent scores, normalized shares and personal goals show suggested reading. The recommendation explanation includes a book for the first missing prerequisite. SVG exports include the title and authors.
 2. Open 教材库 from any shelf. Search by title, author, university, course code or topic. Try `MIT 6.006`, `CMU` or `CLRS`. 教材详情 lists the authors, difficulty, source, covered topics and related topics in other subjects.
@@ -144,7 +144,7 @@ For example, *Introduction to Algorithms* covers eight computing topics. In manu
 
 ![Books and course references on a sample next-step board](textbooks.png)
 
-**Sources**　The selection draws from 20 universities in the [QS 2027 global top 100](https://www.topuniversities.com/student-info/choosing-university/worlds-top-100-universities) and a Boston University Android course. The [source index](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.11/src/book-sources.txt) links 76 entries to course materials, including [MIT 6.006](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/pages/readings/), [CMU 15-213](https://www.cs.cmu.edu/~213/textbook.html), [MIT 18.06](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/pages/syllabus/) and [MIT 8.04](https://ocw.mit.edu/courses/8-04-quantum-physics-i-spring-2016/pages/syllabus/). These include past syllabi and optional readings. A listing does not imply current adoption or endorsement. Other references link to author or publisher pages or a WorldCat search. OrbitAtlas maps themes to topics. Research-level recommendations provide background for independent verification.
+**Sources**　The selection draws from 20 universities in the [QS 2027 global top 100](https://www.topuniversities.com/student-info/choosing-university/worlds-top-100-universities) and a Boston University Android course. The [source index](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.12/src/book-sources.txt) links 76 entries to course materials, including [MIT 6.006](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/pages/readings/), [CMU 15-213](https://www.cs.cmu.edu/~213/textbook.html), [MIT 18.06](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/pages/syllabus/) and [MIT 8.04](https://ocw.mit.edu/courses/8-04-quantum-physics-i-spring-2016/pages/syllabus/). These include past syllabi and optional readings. A listing does not imply current adoption or endorsement. Other references link to author or publisher pages or a WorldCat search. OrbitAtlas maps themes to topics. Research-level recommendations provide background for independent verification.
 
 The app includes bibliographic metadata. It does not distribute textbook files. New preprints and custom topics receive background suggestions from prerequisites, related branches or a research methods book. Reading a background text does not complete a preprint. Opening a source is optional. WorldCat searches use only public book titles and authors.
 
@@ -152,7 +152,7 @@ The app includes bibliographic metadata. It does not distribute textbook files. 
 
 Open 物理学 → 正在学习, add *Quantum Mechanics* and review the suggested topics. Keep only what you actually studied. Set 量子纠错与稳定子 as a goal to see which quantum channels and entanglement concepts you still need. Mathematics can then recommend relevant coding theory.
 
-The [384 physics tasks](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.11/src/physics.txt) cover mechanics and continua, electromagnetism and optics, thermodynamics and statistical physics, quantum and atomic physics, condensed matter and materials, field theory and particle and nuclear physics, gravity and astrophysics, and experimental and computational physics. Each dimension contains eight branches and 48 topics. Open 来源与评分口径 → 查看物理学分支索引 to jump to a branch.
+The [384 physics tasks](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.12/src/physics.txt) cover mechanics and continua, electromagnetism and optics, thermodynamics and statistical physics, quantum and atomic physics, condensed matter and materials, field theory and particle and nuclear physics, gravity and astrophysics, and experimental and computational physics. Each dimension contains eight branches and 48 topics. Open 来源与评分口径 → 查看物理学分支索引 to jump to a branch.
 
 ## Cross-subject progress
 
@@ -167,7 +167,7 @@ In a legacy record that shares overall book progress, suppose you have read 192 
 5. Open 添加关联 to connect two subjects, including your own. By default the left topic supports the right one. Only choose 同一知识 for comparable learning tasks. The picker excludes research feed entries.
 6. Set 监督学习与泛化 as your computing goal. Mathematics can now suggest a foundation for that goal or an earlier prerequisite that you can start today. Open 目标依据 for source details. Assessments and exported skill charts count the topics whose scores actually use shared evidence.
 
-There are **790 linked pairs**. [Computing and mathematics](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.11/src/bridges.txt) share 316 pairs. The [physics table](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.11/src/physics-links.txt) covers 194 physics topics, with 342 links to mathematics and 132 to computing. The interface groups them by recipient and direction. Only original records from a direct source can contribute. A third subject cannot relay the same credit back.
+There are **790 linked pairs**. [Computing and mathematics](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.12/src/bridges.txt) share 316 pairs. The [physics table](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.12/src/physics-links.txt) covers 194 physics topics, with 342 links to mathematics and 132 to computing. The interface groups them by recipient and direction. Only original records from a direct source can contribute. A third subject cannot relay the same credit back.
 
 | Relationship | How it affects learning |
 | --- | --- |
@@ -264,7 +264,7 @@ The board prioritizes actionable directions across fields and keeps the selected
 
 Open 能力评估 → 查看计分明细 to filter topics by multiple books, prerequisite adjustments, tests or calibration. Each topic shows its inputs, changes in mastery, aggregation weight and test intervals. The same calculations feed the two radar charts and their SVG exports.
 
-![Sample mathematics assessment with purple bars showing sensitivity to self-test results](assessment.png)
+![Sample mathematics assessment with the overall score and self-test coverage](assessment.png)
 
 [See how the app scores conditional probability and Bayes’ rule](assessment-detail.png). Both screenshots use sample records.
 
@@ -288,17 +288,25 @@ Each gap equals one minus the greater of progress and mastery before prerequisit
 
 For level `L` from 1 to 5, longest prerequisite depth `d` and direct prerequisites beyond the first `b`, the weight is `3^((L−1)/4) × (1 + 0.15d/(d+3) + 0.10b/(b+2))`. Each branch and dimension includes all its topics, with zero for missing evidence. Its score is `100 × weighted mean^1.6`. The overall score averages dimensions equally.
 
-### Interpreting uncertainty
+### Self-test accuracy and coverage
 
 The app computes [Wilson intervals for accuracy](https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm) separately for each practice mode. Above ten daily attempts, successes and trials in every mode are scaled by the same fraction. The 95% limits are approximate with these capped counts. Repeated questions, varying difficulty and self-grading can affect interpretation.
 
-Purple segments show how scores change when the lower and upper limits replace observed accuracy. Reading, prerequisite adjustments, transfers, untested topics and calibrations stay fixed. This sensitivity range cannot be interpreted as a 95% confidence interval for overall ability. Coverage is the share of topic weight using local tests, excluding calibrated topics. The overview averages dimension coverage equally. Without applicable tests the numeric range is hidden.
+Coverage is the share of topic weight using local tests, excluding calibrated topics. The overview averages dimension coverage equally. Statistical estimates of accuracy are available only in individual topic details.
 
 The design draws on meta-analyses of [retrieval practice](https://pubmed.ncbi.nlm.nih.gov/25150680/) and [distributed practice](https://pubmed.ncbi.nlm.nih.gov/16719566/). Users check their own results. Weights, review intervals and score compression are heuristics that have yet to be calibrated against learning outcomes.
 
-Select an axis on the overview or a dimension button to open its branch radar chart. In Artificial Intelligence, for example, statistical learning, generative models and foundation model systems have separate axes. Each branch uses the same 0–100 scoring formula over its own topics. Calibration applies only to topics covered by the recorded assessment. The parent score is calculated over all topics in the dimension.
+### Exploring the charts
 
-Click a branch axis to open its mind map or select its detail row to visit the first unfinished topic. The overview and the current branch chart each have a one-click SVG export with full names, scores, completion counts and calibration coverage. Custom dimensions with one or two branches use horizontal bars on the same scale.
+Subject, branch and subgroup charts have **at most eight axes**. One or two items use bars on the same scale. Above eight branches, the app first groups related topics, then splits larger sets into balanced groups in catalog order as many times as needed. This also applies to frontier readings, custom subjects and future branches. For custom groups, use names such as “Graphics / Modeling” and “Graphics / Rendering” to keep related branches together when grouping is needed.
+
+Under **能力评估 → 维度明细** (Assessment → Dimension details), each third-level chart has a shortcut and a score under its parent dimension. The example uses sample records and one frontier reading. Software and Information Systems shows six axes for its 17 branches.
+
+![Six-axis overview and direct shortcuts to the groups](assessment-groups.png)
+
+Select [Android 开发](assessment-android.png) to jump to all eight Android branches. You can also open a group from an axis or a row. Use 返回上一级 or Alt + Left to go up one level. At the last level, click an axis for its mind map or a row to jump to the first unfinished topic.
+
+Each group uses the weighted evidence of its topics. The dimension and overall scoring rules stay the same. Shared topics count only in their original branch. 导出分支图 exports the selected dimension’s overview, subcharts and branch details in a single SVG.
 
 ## Local storage and updates
 

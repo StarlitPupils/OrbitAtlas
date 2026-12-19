@@ -32,7 +32,7 @@ public sealed class PracticeInterval {
 public sealed class KnowledgeEvidence {
     public double Reading, Estimate, Value, LastAccuracy, EffectiveCount;
     public int Days, BookCount;
-    public double BookGain, BeforeGaps, GapDiscount, Importance, Low, High;
+    public double BookGain, BeforeGaps, GapDiscount, Importance;
     public string GapTopicId;
     internal double WorstGap;
     public PracticeInterval[] Intervals=NoIntervals;
@@ -149,24 +149,17 @@ public partial class Model {
             e.Days++;
         }
         double denominator=4+e.EffectiveCount;
-        e.BeforeGaps=e.Value=e.Estimate=e.Low=e.High=credit/denominator;
+        e.BeforeGaps=e.Value=e.Estimate=credit/denominator;
         if(e.Days>0){
             int interval=e.LastAccuracy<.70?1:strongDays==2?21:7;
             e.ReviewDay=e.LastDay.AddDays(interval);
             e.Intervals=modes.Where(m=>m!=null).ToArray();
-            foreach(var mode in e.Intervals){
-                mode.Compute();
-                double scale=mode.Count*PracticeWeights[mode.Mode]/denominator;
-                e.Low-=(mode.Accuracy-mode.Low)*scale;
-                e.High+=(mode.High-mode.Accuracy)*scale;
-            }
-            e.Low=Math.Max(0,e.Low);
-            e.High=Math.Min(1,e.High);
+            foreach(var mode in e.Intervals)mode.Compute();
         }
         var test=Data.CurrentMeasure(t.Area);
         if(test!=null&&test.Topics.Contains(t.Id)&&test.Reference>0&&test.Reference<=100&&test.Own>=0&&test.Own<=100){
             e.Calibrated=true;
-            e.Low=e.High=e.Value=Math.Min(1,test.Own/test.Reference);
+            e.Value=Math.Min(1,test.Own/test.Reference);
         }
         return e;
     }
@@ -195,8 +188,6 @@ public partial class Model {
         e.Estimate=e.BeforeGaps*(1-e.GapDiscount);
         if(e.Calibrated)return;
         e.Value=e.Estimate;
-        e.Low*=1-e.GapDiscount;
-        e.High*=1-e.GapDiscount;
     }
 
     public List<Topic> Reviews(){

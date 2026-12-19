@@ -287,6 +287,7 @@ internal partial class MainWindow {
             branchChoices.Items.Clear();branchChoices.Items.Add("新分支");foreach(var b in M.Topics.Where(t=>t.Area==Choice(area)).Select(t=>t.Branch).Distinct())branchChoices.Items.Add(b);branchChoices.SelectedIndex=0;branch.Clear();};
         d.Fields.Children.Add(U.FieldBox("研修阶段",stage));
         d.Fields.Children.Add(U.Parts(U.FieldBox("选择分支",branchChoices),U.FieldBox("分支名称",branch)));
+        d.Fields.Children.Add(U.Margin(U.T("分支超过 8 个时，能力图会自动分组。用「方向 / 分支」命名可指定同组分支。",12,U.Muted),0,3,0,4));
         d.Fields.Children.Add(U.FieldBox("先修知识点",U.Card(U.End(chosen,U.Button("选择先修",()=>{if(PickTopics(d,"选择先修知识点",needs))chosen.Text=needs.Count==0?"可直接开始":U.Join(needs.Select(id=>M.Index[id].Name));})),10,U.Field)));
         var helpful=new HashSet<string>();var useful=U.T("未指定",12,U.Soft);
         d.Fields.Children.Add(U.FieldBox("辅助知识（有助于学习）",U.Card(U.End(useful,U.Button("选择辅助知识",()=>{
@@ -305,7 +306,7 @@ internal partial class MainWindow {
         d.Fields.Children.Add(U.FieldBox("学科名称",name));d.Fields.Children.Add(U.FieldBox("能力维度（用逗号或换行分隔）",dims));
         d.SubmitAsync=async ()=>{string title=name.Text.Trim();var a=dims.Text.Split(new[]{',','，','、','\r','\n'},StringSplitOptions.RemoveEmptyEntries).Select(s=>s.Trim()).Where(s=>s!="").Distinct().ToList();
             if(title==""||profiles.Any(p=>p.M.Data.Name==title))return d.Fail("请填写一个尚未使用的学科名称。");
-            if(a.Count<3||a.Count>8||a.Any(s=>s.Length>12))return d.Fail("请设置 3 至 8 个不同维度，每个名称最多 12 个字符。");
+            if(a.Count<3||a.Count>Model.MaxAbilityAxes||a.Any(s=>s.Length>12))return d.Fail("请设置 3 至 8 个不同维度，每个名称最多 12 个字符。");
             var lib=new Library{Name=title,Custom=true,Dimensions=a};var pnew=new Profile{M=new Model(lib),Path=Path.Combine(dataDir,"subject-"+Guid.NewGuid().ToString("N")+".xml")};
             if(!await WriteLocalAsync(d,()=>Repository.Save(lib,pnew.Path),text=>d.Fail(text)))return false;
             profiles.Add(pnew);RefreshSharing();OpenSubject(pnew,"路线图");return true;};d.ShowDialog();

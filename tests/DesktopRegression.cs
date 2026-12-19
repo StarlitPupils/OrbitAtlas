@@ -132,18 +132,54 @@ static class DesktopRegression {
             Check(rows.Count>0&&rows.Select(t=>t.Area).Distinct().Count()==1,"Dimension breakdown isolated");
             press("取消");
         });
+        Func<List<AbilityAxis>> currentAxes=()=>{
+            var views=Body<FrameworkElement>().Where(v=>v.GetType().Name=="RadarView").ToList();
+            Check(views.Count==2,"Expected one overview and one branch chart");
+            var view=views.Last();
+            var chart=view.GetType().GetField("chart",Flags).GetValue(view);
+            return (List<AbilityAxis>)chart.GetType().GetField("Axes",Flags).GetValue(chart);
+        };
+        Check(!Body<TextBlock>().Any(t=>t.Text.Contains("波动范围")),"Removed score range");
+        Click("直接查看 · 软件与信息系统 · Android 开发");await Idle();
+        Check(currentAxes().Count==8&&(string)Field("selectedArea")=="软件与信息系统","Third-level shortcut from a different area");
+        Click("直接查看 · 人工智能 · 基础模型与评测");await Idle();
+        Check(currentAxes().Count==2&&(string)Field("selectedArea")=="人工智能","Third-level shortcut across parents");
+        Click("软件与信息系统");await Idle();
+        Check(currentAxes().Count==5&&currentAxes().Sum(a=>a.Leaves().Count())==16,"Compact software chart");
+        Click("展开分组 · Android 开发");await Idle();
+        Check(currentAxes().Count==8&&currentAxes().All(a=>!a.IsGroup),"Android eight axes");
+        Click("查看知识树 · 组件与生命周期");await Idle();
+        Check((string)Field("mapBranch")=="组件与生命周期","Leaf mapping");
+        Call("GoBack");await Idle();
+        Check(currentAxes().Count==8,"Return to open chart group");
+        Click("← 返回上一级");await Idle();
+        Click("展开分组 · 语言与编译");await Idle();
+        Check(currentAxes().Count==2,"Two-branch group");
+        Call("GoBack");await Idle();
+        Check(currentAxes().Count==5,"Global back should go up a level");
+        Click("展开分组 · Android 开发");await Idle();
+        Click("人工智能");await Idle();
+        Check(currentAxes().Count==7&&!Body<Button>().Any(b=>AutomationProperties.GetName(b)=="← 返回上一级"),"Switch dimension clears group");
+
         var data=new Library();
         data.Practices.Add(new Practice{Utc=DateTime.UtcNow,TopicId="ml",Mode=1,Correct=8,Total=10});
         var simulated=new Model(data);
         var export=typeof(Model).Assembly.GetType("Orbit.Charts",true).GetMethod("Assessment",Flags);
-        foreach(string area in new string[]{null,simulated.Index["ml"].Area}){
+        foreach(string area in new string[]{null,simulated.Index["ml"].Area,simulated.Index["appdev"].Area}){
             var plot=export.Invoke(null,new object[]{simulated,area});
             var svg=plot.GetType().GetField("Svg",Flags).GetValue(plot).ToString();
-            Check(svg.Contains("自测波动范围")&&svg.Contains("计分覆盖")&&svg.Contains("多教材增益")&&svg.Contains("先修折减"),
+            Check(!svg.Contains("波动范围")&&svg.Contains("计分覆盖")&&svg.Contains("多教材增益")&&svg.Contains("先修折减"),
                 "Missing assessment diagnostics in SVG");
+            var xml=new System.Xml.XmlDocument();xml.LoadXml(svg);
+            var polygons=xml.GetElementsByTagName("polygon").Cast<System.Xml.XmlElement>().ToList();
+            Check(polygons.Count>0&&polygons.All(p=>p.GetAttribute("points").Split(' ').Length<=8),"Crowded SVG polygon");
+            var labels=xml.GetElementsByTagName("text").Cast<System.Xml.XmlElement>().Select(x=>x.InnerText).ToList();
+            Check(simulated.AbilityAxes(area).SelectMany(a=>a.Leaves()).All(a=>labels.Contains(a.Name)),"Missing branch in SVG export");
+            if(area==simulated.Index["appdev"].Area)
+                Check(polygons.Count>=15&&labels.Contains("Android 开发")&&labels.Contains("界面与 Jetpack Compose"),"Export all subcharts");
         }
         Call("GoBack");await Idle();Call("GoBack");await Idle();
-        Console.WriteLine("PASS assessment overview, empty samples, breakdown filters and both SVG exports.");
+        Console.WriteLine("PASS assessment overview, branch drill-down, map return, dimension switch, empty samples, filters and complete eight-axis SVG exports.");
     }
     static async Task CheckProbabilityDirectory(){
         Click("打开数学模块");Call("Navigate","未学习");await Idle();

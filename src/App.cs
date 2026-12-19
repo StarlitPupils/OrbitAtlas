@@ -148,7 +148,7 @@ internal partial class MainWindow:Window {
         note.Visibility=Visibility.Collapsed;Render();scroller.ScrollToTop();
     }
     void OpenSubject(Profile p,string tab="正在学习",Topic focus=null){
-        Remember();subject=p;mapArea=mapBranch=selectedTopic=selectedArea=null;roadTab=2;normalizedRecommendations=false;mapZoom=1;mapFitAll=false;mapBack=null;routeArea=null;routeLayer=-1;routeOverview=true;routeAllLinks=false;routeSupport=true;ResetCatalog();
+        Remember();subject=p;mapArea=mapBranch=selectedTopic=selectedArea=null;branchPath=overviewPath=null;roadTab=2;normalizedRecommendations=false;mapZoom=1;mapFitAll=false;mapBack=null;routeArea=null;routeLayer=-1;routeOverview=true;routeAllLinks=false;routeSupport=true;ResetCatalog();
         if(focus!=null){mapArea=focus.Area;mapBranch=focus.Branch;selectedTopic=focus.Id;roadTab=0;mapBack=backStack.Peek();}
         NavigateCore(tab);
     }
@@ -199,7 +199,7 @@ internal partial class MainWindow:Window {
         b.Padding=new Thickness(12,10,12,10);return U.Margin(b,0,1,0,1);
     }
     void Render(){
-        currentMap=currentRoute=null;refreshFeedLabel=null;side.Children.Clear();body.Children.Clear();top.Children.Clear();
+        currentMap=currentRoute=null;refreshFeedLabel=null;branchUp=overviewUp=null;side.Children.Clear();body.Children.Clear();top.Children.Clear();
         var brand=U.Row(Motion.Atom(36),U.Margin(U.Col(U.Number("OrbitAtlas",18,U.Ink),U.T("科学学习工作台",10,U.Aqua)),7,0,0,0));
         side.Children.Add(U.Margin(brand,sideWidth.Width.Value<180?8:19,25,4,27));var nav=U.Col();nav.Margin=new Thickness(12,0,12,0);side.Children.Add(nav);
         nav.Children.Add(U.Margin(U.T("工作空间",11,U.Muted,true),12,0,0,7));

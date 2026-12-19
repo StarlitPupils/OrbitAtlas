@@ -14,7 +14,7 @@ internal partial class MainWindow {
         "自测按知识点和本地日期汇总，取最近 5 个自测日，每天至多计 10 题。闭卷复述、独立解题、迁移应用的答对数分别乘 0.55、0.80、0.95，除以当天总题数。学习记录按 4 题的初始权重参与平均。最近一天正确率低于 70% 时建议次日复习。最近两天各至少 5 题且正确率均达到 85% 时建议 21 天后复习，其余为 7 天。\n\n"+
         "必要先修的缺口按完成进度与折减前掌握度中较高者的剩余比例计算。向前每多隔一层，影响减半。最强缺口占 60%，直接先修的平均缺口占 40%，合计最多下调 24% 的掌握度。辅助知识不扣分。\n\n"+
         "各分支和维度汇总全部知识点，未学无证据计 0。L1 至 L5 的基础权重从 1 到 3 等比递增，先修深度和多项直接先修分别再增加至多 15% 和 10% 的基础权重。难度加权平均后取 1.6 次幂，乘 100 得分。综合分为各维度等权平均。\n\n"+
-        "按自测方式分别使用折算题数估计 Wilson 95% 正确率参考区间。评分时保持阅读、先修和校准不变，分别代入区间两端，得到自测波动范围。它只反映已有自测的影响，不代表真实能力有 95% 的概率落在其中。未测内容、重复题和题目质量的不确定性未计入。自测计分覆盖按参与估分的知识点权重计算，综合页各维度等权。\n\n"+
+        "知识点详情按自测方式列出正确率和折算题量。Wilson 95% 参考区间只描述正确率。自测计分覆盖按参与估分的知识点权重计算，综合页各维度等权。分组按所含知识点计算，分组层数不会改变维度得分。\n\n"+
         "满分参照 "+Orbit.Measure.Standard+"。同题校准范围优先使用双方成绩之比，上限为 1。旧版本校准仅保留历史。学习权重、复习间隔和分数折算为经验设置。";
     void TopicDialog(Topic t){OpenTopic(t,false);}
     void OpenTopic(Topic t,bool showScoreFirst){
@@ -56,18 +56,17 @@ internal partial class MainWindow {
         var testButton=U.Button("知识点自测",()=>PracticeIndex(),true,"\uE9D5");testButton.IsEnabled=M.Topics.Count>0;
         Heading("能力评估","选择一个维度，查看分支得分与自测覆盖。",U.Row(U.Margin(testButton,0,0,8,0),U.Button("导出能力图",()=>Export("多维能力图",()=>Charts.Assessment(M)),false,"\uE74E")));
         ReviewReminder();
-        if(selectedArea==null||!M.Areas.Contains(selectedArea))selectedArea=M.Areas[0];
-        var details=U.Col();var selectors=new UniformGrid{Columns=4};Action<string,bool> select=null;
+        if(selectedArea==null||!M.Areas.Contains(selectedArea)){selectedArea=M.Areas[0];branchPath=null;}
+        var details=U.Col();var selectors=new UniformGrid{Columns=4};Action<string,string,bool> select=null;
         var overview=M.AbilityAxes();
-        var radar=new RadarView(new RadarChart(overview,false),axis=>select(axis.Name,true));
-        var view=new Viewbox{Child=Motion.Scope(radar,overview.Count>=3),Stretch=System.Windows.Media.Stretch.Uniform,MaxHeight=328};
+        var areas=overview.SelectMany(a=>a.Leaves()).ToList();
+        var charts=areas.ToDictionary(a=>a.Name,a=>M.AbilityAxes(a.Name));
+        var view=AbilityView(overview,null,(axis,fromChart)=>select(axis.Name,null,true));
         var overall=Model.Overall(overview);
         var headline=U.Col(U.T("综合能力分",14,U.Soft,true),U.Margin(U.Row(U.Number(Model.Points(overall.Score),48,U.Mint),U.Margin(U.T(" / 100",13,U.Soft),4,18,0,0)),0,1,0,4),
             U.T("满分参照  ·  "+Orbit.Measure.Standard,12,U.Soft),U.Margin(U.Line(),0,12,0,10),
-            U.T("自测波动范围",12,U.Lilac,true),
-            U.Margin(U.Number(AssessmentFormat.Range(overall),19,U.Ink),0,3,0,5),
             U.End(U.T("自测计分覆盖",12,U.Soft),U.T(AssessmentFormat.Percent(overall.SampleCoverage),12,U.Aqua)),
-            U.Margin(U.Bar(overall.SampleCoverage,U.Lilac,4),0,6,0,11),
+            U.Margin(U.Bar(overall.SampleCoverage,U.Mint,4),0,6,0,11),
             U.T("已学 "+overall.Completed+" / "+overall.Total+" 项    ·    自测 "+overall.Practiced+" 项",12,U.Soft),
             U.Margin(U.T("跨日复测 "+overall.Repeated+" 项    ·    先修缺口 "+overall.Gaps+" 项",12,U.Soft),0,5,0,4),
             U.T("跨学科计分 "+overall.Shared+" 项    ·    校准 "+M.Data.Measures.Count(v=>v.Current)+" / "+M.Areas.Length+" 维",12,U.Muted));
@@ -83,8 +82,7 @@ internal partial class MainWindow {
         };
         var explanation=U.Col(
             U.T("多教材增益 "+overall.Supplemented+" 项    ·    先修折减 "+overall.Discounted+" 项",13,U.Aqua,true),
-            U.Margin(U.T(overall.Sampled>0?"紫色线段表示已有自测带来的分数波动。覆盖较少时，范围窄也可能是因为缺少数据。":
-                "添加未校准知识点的自测后，可查看分数波动范围。",12,U.Muted),0,4,8,0));
+            U.Margin(U.T(overall.Sampled>0?"已有 "+overall.Sampled+" 个知识点的自测参与估分。":overall.Practiced>0?"自测项已校准":"暂无自测",12,U.Muted),0,4,8,0));
         var links=U.End(explanation,U.Button("查看计分明细",()=>AssessmentBreakdown(null)));
         body.Children.Add(U.Card(U.Col(U.End(U.T("多维能力图",16,U.Ink,true),U.Flat("评分口径  ↗",Sources,U.Aqua)),
             radarBody,U.Margin(U.Line(),0,8,0,12),links),16));
@@ -94,23 +92,34 @@ internal partial class MainWindow {
         }
         var unlinked=M.Data.Entries.Count(e=>e.Topics.Count==0&&e.State!=0);
         if(unlinked>0)body.Children.Add(U.Margin(U.T(unlinked+" 条已学或在学记录尚未关联知识点，可编辑记录补充。",12,U.Gold),0,9,0,0));
-        body.Children.Add(U.Margin(U.T("维度明细",17,U.Ink,true),0,19,0,9));body.Children.Add(selectors);body.Children.Add(U.Margin(details,0,8,0,0));
-        select=(area,scroll)=>{
-            selectedArea=area;selectors.Children.Clear();details.Children.Clear();
-            foreach(var axis in overview){string a=axis.Name;bool active=a==area;var btn=U.Button(a,()=>select(a,true));
+        body.Children.Add(U.Margin(U.T("维度明细",17,U.Ink,true),0,19,0,9));
+        body.Children.Add(selectors);
+        var highlights=new List<Action>();
+        foreach(var axis in areas){
+            var groups=charts[axis.Name].Where(a=>a.IsGroup).ToList();
+            if(groups.Count==0)continue;
+            var linksRow=GroupLinks(axis.Name,groups,name=>select(axis.Name,name,true),highlights);
+            body.Children.Add(U.Margin(linksRow,0,4,0,0));
+        }
+        body.Children.Add(U.Margin(details,0,8,0,0));
+        select=(area,group,scroll)=>{
+            if(scroll)branchPath=group==null?null:new[]{group};
+            branchUp=null;selectedArea=area;selectors.Children.Clear();details.Children.Clear();
+            foreach(var axis in areas){string a=axis.Name;bool active=a==area;var btn=U.Button(a,()=>select(a,null,true));
                 btn.Content=U.End(U.T(a,12,active?U.Mint:U.Soft,true),U.Margin(U.Number(Model.Points(axis.Score),13,active?U.Mint:U.Muted),5,0,0,0));btn.HorizontalContentAlignment=HorizontalAlignment.Stretch;
                 btn.Background=U.B(active?"#124058":U.Field);btn.BorderBrush=U.B(active?"#387C96":U.Edge);btn.Padding=new Thickness(9,8,9,8);
                 selectors.Children.Add(U.Margin(btn,0,0,6,5));}
-            details.Children.Add(BranchAssessment(area));
+            Action refresh=()=>highlights.ForEach(mark=>mark());
+            details.Children.Add(BranchAssessment(area,charts[area],refresh));
+            if(charts[area].Count==0)refresh();
             if(scroll){
                 details.UpdateLayout();
-                var target=scroller.ViewportHeight<670?(FrameworkElement)details:selectors;
+                var target=details.TranslatePoint(new Point(0,0),selectors).Y+590>scroller.ViewportHeight?(FrameworkElement)details:selectors;
                 scroller.ScrollToVerticalOffset(target.TranslatePoint(new Point(0,0),body).Y+body.Margin.Top-10);
             }
-        };select(selectedArea,false);
+        };select(selectedArea,null,false);
     }
-    FrameworkElement BranchAssessment(string area){
-        var axes=M.AbilityAxes(area);
+    FrameworkElement BranchAssessment(string area,List<AbilityAxis> axes,Action refresh){
         var group=M.Topics.Where(t=>t.Area==area).ToList();
         var dimension=M.Assess(group);
         var test=M.Data.CurrentMeasure(area);
@@ -128,38 +137,17 @@ internal partial class MainWindow {
         if(test!=null)status+="    ·    记录估分 "+Model.Points(dimension.Estimate);
         panel.Children.Add(U.Margin(U.T(status,12,U.Soft),0,6,0,4));
         if(test!=null)panel.Children.Add(U.Margin(U.T("同题校准覆盖 "+test.Topics.Count+" / "+group.Count+" 个知识点  ·  我的成绩 "+test.Own+"，"+Orbit.Measure.Standard+" 成绩 "+test.Reference+"。测评记录  "+test.Test,12,U.Muted),0,3,0,5));
-        var summary=U.T("自测波动范围   "+AssessmentFormat.Range(dimension)+"    ·    自测计分覆盖 "+
-            AssessmentFormat.Percent(dimension.SampleCoverage),12,U.Lilac);
+        var summary=U.T("自测计分覆盖  "+
+            AssessmentFormat.Percent(dimension.SampleCoverage),12,U.Soft);
         panel.Children.Add(U.Margin(U.End(summary,U.Flat("查看维度明细",()=>AssessmentBreakdown(area),U.Aqua)),0,3,0,0));
         var effects=U.T("多教材增益 "+dimension.Supplemented+" 项    ·    先修折减 "+dimension.Discounted+
             " 项    ·    跨科计分 "+dimension.Shared+" 项    ·    自测 "+dimension.Practiced+" / "+dimension.Total+" 项",12,U.Aqua);
         panel.Children.Add(U.End(effects,U.Flat("在此维度自测",()=>PracticeIndex(area),U.Aqua)));
-        var radar=new RadarView(new RadarChart(axes,true),axis=>MapTo(area,axis.Name,null));
-        var graph=new Viewbox{Child=Motion.Scope(radar,axes.Count>=3),Stretch=System.Windows.Media.Stretch.Uniform,MaxHeight=radar.Height,VerticalAlignment=VerticalAlignment.Center};
-        var rows=U.Col();
-        foreach(var axis in axes){
-            var item=U.Button("查看知识树 · "+axis.Name,()=>FocusTopic(axis.Next));
-            string info="已学 "+axis.Completed+" / "+axis.Total+"    ·    自测 "+axis.Practiced+"    ·    跨日 "+axis.Repeated;
-            if(axis.Shared>0)info+="    ·    跨学科计分 "+axis.Shared;
-            if(axis.Gaps>0||axis.Calibrated>0){
-                info+="\n"+(axis.Gaps>0?"先修缺口 "+axis.Gaps+"    ":"")+(axis.Calibrated>0?"校准 "+axis.Calibrated+"    ·    记录估分 "+Model.Points(axis.Estimate):"");
-            }
-            if(axis.Sampled>0)info+="\n自测波动 "+AssessmentFormat.Range(axis)+"    ·    计分覆盖 "+AssessmentFormat.Percent(axis.SampleCoverage);
-            var label=U.Col(U.T(axis.Name,13,U.Ink,true),U.Margin(U.T(info,11,U.Muted),0,3,0,0));
-            var value=U.Row(U.Number(Model.Points(axis.Score),16,U.Mint),U.Margin(U.Icon("\uE76C",10,U.Muted),7,0,0,0));
-            item.Content=U.End(label,U.Margin(value,6,0,0,0));item.HorizontalContentAlignment=HorizontalAlignment.Stretch;
-            item.Background=U.B(U.Field);item.BorderBrush=U.B(U.Edge);item.Padding=new Thickness(10,6,10,6);
-            rows.Children.Add(U.Margin(item,0,0,0,4));
-        }
-        var content=U.Parts(graph,rows,1.65,1,14);
-        content.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
-        content.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
-        content.SizeChanged+=(s,e)=>{
-            bool compact=e.NewSize.Width<795;
-            Grid.SetColumnSpan(graph,compact?3:1);
-            Grid.SetRow(rows,compact?1:0);Grid.SetColumn(rows,compact?0:2);Grid.SetColumnSpan(rows,compact?3:1);
-        };
-        panel.Children.Add(U.Margin(content,0,10,0,0));
+        var charts=AbilityView(axes,area,(axis,fromChart)=>{
+            if(fromChart)MapTo(area,axis.Name,null);
+            else FocusTopic(axis.Next);
+        },refresh);
+        panel.Children.Add(U.Margin(charts,0,10,0,0));
         return U.Card(panel,15);
     }
 }

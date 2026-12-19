@@ -76,6 +76,73 @@ class Regression {
             File.WriteAllText(path,"<broken>");Check(Frontier.Load(path).Items.Count==1,"Cache backup recovery");
         }finally{foreach(var file in Directory.GetFiles(dir))File.Delete(file);Directory.Delete(dir);}
     }
+    static void CheckAxisTree(List<AbilityAxis> axes){
+        Check(axes.Count<=8,"A chart exceeded eight axes");
+        foreach(var a in axes.Where(a=>a.IsGroup)){
+            Check(a.Children.Count>=2&&a.Children.Sum(b=>b.Total)==a.Total&&
+                a.Children.Sum(b=>b.Completed)==a.Completed&&a.Children.Sum(b=>b.Practiced)==a.Practiced,
+                "Invalid group or lost evidence "+a.Name);
+            CheckAxisTree(a.Children);
+        }
+    }
+    static void CheckBranchCoverage(Model m,string area){
+        var axes=m.AbilityAxes(area);CheckAxisTree(axes);
+        var leaves=axes.SelectMany(a=>a.Leaves()).ToList();
+        var groups=m.Topics.Where(t=>t.Area==area).ToLookup(t=>t.Branch);
+        Check(leaves.Count==groups.Count&&leaves.Select(a=>a.Name).Distinct().Count()==groups.Count,"Missing or repeated branch "+area);
+        foreach(var leaf in leaves)
+            Check(leaf.Next.Area==area&&leaf.Next.Branch==leaf.Name&&groups[leaf.Name].Count()==leaf.Total&&
+                m.Assess(groups[leaf.Name]).Score==leaf.Score,"Leaf changed "+leaf.Name);
+        foreach(var axis in axes.Where(a=>a.IsGroup)){
+            var direct=m.Assess(axis.Leaves().SelectMany(a=>groups[a.Name]));
+            Check(direct.Score==axis.Score&&direct.Estimate==axis.Estimate&&
+                  direct.SampleCoverage==axis.SampleCoverage&&direct.Calibrated==axis.Calibrated,"Group must use topic weights");
+        }
+    }
+    static void VerifyChartGroups(){
+        var lib=new Library();
+        lib.Entries.Add(new Entry{State=2,Total=5,Page=5,Evidence=3,Topics=new List<string>{"app_kotlin","d_rpc"}});
+        lib.Measures.Add(new Measure{Area="软件与信息系统",Test="A",Own=8,Reference=10,ReferenceModel=Measure.Standard,Topics=new List<string>{"app_nav"}});
+        lib.Practices.Add(new Practice{Utc=DateTime.UtcNow,TopicId="app_http",Mode=1,Correct=7,Total=10});
+        var snapshot=Feed(Item("2612.00091v1","Programming","cs.PL"),new FrontierSnapshot());
+        var cs=new Model(lib,Frontier.Topics(snapshot,new Model(lib)));
+        string area=cs.Index["appdev"].Area;
+        var software=cs.AbilityAxes(area);
+        Check(software.Count==6&&software.SelectMany(a=>a.Leaves()).Count()==17,"Software and frontier grouping");
+        var mobile=software.Single(a=>a.Name=="Android 开发");
+        Check(mobile.Children.Count==8&&mobile.Total==28&&mobile.Practiced==1&&mobile.Calibrated==1&&mobile.Completed==1&&
+            mobile.Leaves().All(a=>a.Next.Area==area),"Android stays separate from shared RPC");
+        Check(mobile.Score!=mobile.Children.Average(a=>a.Score),"Do not average compressed scores");
+        Check(cs.AbilityAxes(cs.Index["ml"].Area).Count==7,"AI groups");
+        CheckBranchCoverage(cs,area);
+        foreach(var data in new[]{new Library(),Library.Mathematics(),Library.Physics()}){
+            var initial=new Model(data);int n=0;
+            var papers=initial.Areas.Select(a=>new Topic{Area=a,Branch="前沿研读 · "+a,Id="paper"+(++n),
+                PaperId="2612.1000"+n,Level=5,Name="研读"}).ToList();
+            var live=new Model(data,papers);
+            foreach(var a in initial.Areas){
+                CheckBranchCoverage(initial,a);CheckBranchCoverage(live,a);
+                Check(live.AbilityAxes(a).Sum(axis=>axis.Total)==initial.AbilityAxes(a).Sum(axis=>axis.Total)+1,"New research missing");
+            }
+        }
+        foreach(int n in new[]{0,1,2,8,9,17,64,65,129}){
+            var custom=new Library{Custom=true,Dimensions=Enumerable.Range(0,11).Select(i=>"Area"+i).ToList()};
+            for(int i=0;i<n;i++)custom.Extra.Add(new Topic{Area="Area0",Branch="Branch "+i,Name="Test",Level=i%5+1,Id="item"+i});
+            custom.Entries.Add(new Entry{State=2,Total=10,Page=10,Evidence=3,Topics=new List<string>{"item0"}});
+            var m=new Model(custom);
+            CheckBranchCoverage(m,"Area0");
+            var top=m.AbilityAxes();CheckAxisTree(top);
+            Check(top.SelectMany(a=>a.Leaves()).Select(a=>a.Name).SequenceEqual(m.Areas)&&
+                Model.Overall(top).Score==m.Areas.Average(a=>m.Score(a)),"Equal area weights above the display limit");
+            if(n<=8)Check(m.AbilityAxes("Area0").Count==n,"Small charts should not be regrouped");
+            if(n>8){
+                for(int i=0;i<n-1;i++)custom.Extra[i].Branch="专题 / "+i;
+                var named=new Model(custom);CheckBranchCoverage(named,"Area0");
+                Check(named.AbilityAxes("Area0").Single(a=>a.Name=="专题").Leaves().Count()==n-1,"Named subgroup and nested overflow");
+            }
+        }
+        Console.WriteLine("PASS eight-axis limit, 17 software branches, live feeds, custom groups, recursive overflow and weighted scores.");
+    }
     static void VerifyAbilities(Model core){
         var main=core.AbilityAxes();
         Check(main.Select(a=>a.Name).SequenceEqual(core.Areas),"Overview order");
@@ -211,22 +278,21 @@ class Regression {
         lib.Practices.Add(test(0,1,8,10));
         var point=sample();var ci=point.Intervals.Single();
         Check(Math.Abs(ci.Low-.49016247)<1e-6&&Math.Abs(ci.High-.94331785)<1e-6,"Wilson reference limits for 8/10");
-        Check(point.Low<point.Value&&point.High>point.Value&&point.Low>=0&&point.High<=1,"Band includes the discounted point");
         lib.Practices.Add(test(0,1,8,10));
-        Check(sample().Intervals.Single().Count==10&&Math.Abs(sample().Low-point.Low)<1e-10,"Same day cap on precision");
+        Check(sample().Intervals.Single().Count==10&&Math.Abs(sample().Value-point.Value)<1e-10,"Same day cap on precision");
         lib.Practices.Add(test(1,1,8,10));var repeat=sample().Intervals.Single();
         Check(repeat.Low>ci.Low&&repeat.High<ci.High,"Cross-day evidence narrows accuracy limits");
         lib.Practices.Add(test(2,0,0,5));lib.Practices.Add(test(2,2,5,5));
         var mixed=sample();
         Check(mixed.Intervals.Length==3&&mixed.Intervals[0].Low==0&&mixed.Intervals[2].High==1&&
-            mixed.EffectiveCount==30&&mixed.Low<mixed.Value&&mixed.Value<mixed.High,"Separate modes and extreme outcomes");
+            mixed.EffectiveCount==30&&mixed.Value>0&&mixed.Value<1,"Separate modes and extreme outcomes");
         m=new Model(lib);var axes=m.AbilityAxes();var all=Model.Overall(axes);
-        Check(all.Low<=all.Score&&all.Score<=all.High&&all.Sampled==1&&axes[1].Sampled==0&&
-            all.SampleCoverage>0&&all.SampleCoverage==axes[0].SampleCoverage/2,"Coverage and nonlinear score bands");
+        Check(all.Sampled==1&&axes[1].Sampled==0&&
+            all.SampleCoverage>0&&all.SampleCoverage==axes[0].SampleCoverage/2,"Weighted coverage for local self-tests");
         Check(axes[0].Supplemented==1&&axes[0].Discounted>0&&axes[1].Discounted==0,"Count only active adjustments");
         lib.SetCalibration("A",new Measure{Topics=new List<string>{"join"},Own=60,Reference=80});
         var fixedScore=sample();
-        Check(fixedScore.Value==.75&&fixedScore.High==.75&&fixedScore.Low==.75&&fixedScore.Estimate==mixed.Estimate&&
+        Check(fixedScore.Value==.75&&fixedScore.Estimate==mixed.Estimate&&
             new Model(lib).AbilityAxes()[0].Sampled==0,"Benchmark remains fixed independent of the record estimate");
         Console.WriteLine("PASS book deduplication, diminishing returns, structural difficulty, direct and indirect gaps, Wilson intervals and calibration isolation.");
     }
@@ -815,7 +881,7 @@ class Regression {
         Check(empty.Topics.All(t=>t.Helpful.All(id=>empty.Index.ContainsKey(id)&&id!=t.Id&&!t.Needs.Contains(id))),"Support links");
         Check(empty.Areas.All(a=>Model.Stages.All(stage=>empty.Topics.Any(t=>t.Area==a&&t.Stage==stage))),"Four stages in each dimension");
         Check(empty.Topics.Select(t=>t.Area+"|"+t.Branch).Distinct().Count()==63,"Branch coverage");
-        VerifyLight();VerifyFeed(empty);VerifyAbilities(empty);VerifyMath(empty);VerifyPractice();VerifyAssessment();VerifyIndependent();VerifyBenchmark();VerifySharing();VerifyPhysics();VerifyRhythms();
+        VerifyLight();VerifyFeed(empty);VerifyChartGroups();VerifyAbilities(empty);VerifyMath(empty);VerifyPractice();VerifyAssessment();VerifyIndependent();VerifyBenchmark();VerifySharing();VerifyPhysics();VerifyRhythms();
         ValidateRoute(empty);var baseline=Board(empty);
         Check(baseline.All(d=>d.BeforeTenths==d.AfterTenths),"Cold baseline");
         data.FocusTopicId=baseline[2].Target.Id;

@@ -91,37 +91,62 @@ internal static class Charts {
         p.Text(32,y+26,normalized?"按本组候选归一化，每列合计 100.0%。":"各项独立计算，100% 为最高推荐。数值表示优先级，不代表成功概率。",13,U.Muted);
         return p;
     }
+    sealed class AssessmentPanel {
+        internal string Path;
+        internal AbilityAxis Summary;
+        internal RadarChart Chart;
+        internal double Height {get{return Chart.Height+111+Chart.Axes.Count*36;}}
+    }
+    static IEnumerable<AssessmentPanel> AssessmentPanels(List<AbilityAxis> axes,AbilityAxis summary,bool detail,string path){
+        yield return new AssessmentPanel{Path=path,Summary=summary,Chart=new RadarChart(axes,detail)};
+        foreach(var a in axes.Where(a=>a.IsGroup)){
+            string child=path.Length==0?a.Name:path+"  /  "+a.Name;
+            foreach(var section in AssessmentPanels(a.Children,a,detail,child))yield return section;
+        }
+    }
     public static Plot Assessment(Model m,string area=null){
         bool detail=area!=null;
         var axes=m.AbilityAxes(area);
-        var chart=new RadarChart(axes,detail);
-        double extra=Math.Max(0,axes.Select(t=>t.Name.Length*14-224).DefaultIfEmpty().Max());
-        double width=Math.Max(1390+extra,chart.Width+60);
-        double tableY=105+chart.Height, height=tableY+111+axes.Count*36;
+        var total=detail?m.Assess(m.Topics.Where(t=>t.Area==area)):Model.Overall(axes);
+        var panels=AssessmentPanels(axes,total,detail,"").ToList();
+        double extra=Math.Max(0,panels.SelectMany(b=>b.Chart.Axes).Select(t=>t.Name.Length*14-224).DefaultIfEmpty().Max());
+        double width=Math.Max(1240+extra,panels.Max(b=>b.Path.Length*16+120));
+        double band=panels.Count>1?44:0;
+        double top=105,height=top+panels.Sum(b=>b.Height+band);
         var p=new Plot(width,height);p.Rect(0,0,width,height,U.Bg);
         p.Header(detail?area+" · 分支能力图":"专业能力图谱",m.Data.Name,width);
-        chart.Draw(p,width/2,105+chart.Height/2);
-        p.Text(30,tableY,detail?"知识分支":"维度",14,U.Soft);p.Text(274+extra,tableY,"能力分 / 100",14,U.Soft);
+        foreach(var panel in panels){
+            if(band>0){
+                p.Rect(24,top,width-48,36,U.Surface,5);
+                p.Text(38,top+7,panel.Path.Length==0?(detail?"分支总览":"维度总览"):panel.Path,16,U.Aqua,"start",true);
+                top+=band;
+            }
+            panel.Chart.Draw(p,width/2,top+panel.Chart.Height/2);
+            DrawAssessmentTable(p,panel,detail,width,extra,top+panel.Chart.Height);
+            top+=panel.Height;
+        }
+        return p;
+    }
+    static void DrawAssessmentTable(Plot p,AssessmentPanel panel,bool detail,double width,double extra,double tableY){
+        var axes=panel.Chart.Axes;
+        p.Text(30,tableY,axes.Any(a=>a.IsGroup)?"能力分组与分支":detail?"知识分支":"维度",14,U.Soft);p.Text(274+extra,tableY,"能力分 / 100",14,U.Soft);
         p.Text(400+extra,tableY,"记录估分",14,U.Soft);p.Text(510+extra,tableY,"已学知识点",14,U.Soft);
         p.Text(643+extra,tableY,"自测覆盖",14,U.Soft);p.Text(757+extra,tableY,"跨日复测",14,U.Soft);
         p.Text(855+extra,tableY,"先修缺口",14,U.Soft);p.Text(953+extra,tableY,"依据",14,U.Soft);
-        p.Text(1090+extra,tableY,"自测波动范围",14,U.Lilac);p.Text(1255+extra,tableY,"计分覆盖",14,U.Lilac);
+        p.Text(1090+extra,tableY,"计分覆盖",14,U.Aqua);
         double y=tableY+36;
         foreach(var a in axes){
-            p.Line(28,y-5,width-32,y-5,U.Edge);p.Text(30,y,a.Name);p.Text(274+extra,y,Model.Points(a.Score),16,U.Mint);
+            p.Line(28,y-5,width-32,y-5,U.Edge);p.Text(30,y,a.Name,14,a.IsGroup?U.Aqua:U.Ink);p.Text(274+extra,y,Model.Points(a.Score),16,U.Mint);
             p.Text(400+extra,y,Model.Points(a.Estimate));p.Text(510+extra,y,a.Completed+" / "+a.Total);
             p.Text(643+extra,y,a.Practiced+" / "+a.Total);p.Text(757+extra,y,a.Repeated.ToString());p.Text(855+extra,y,a.Gaps.ToString());
             p.Text(953+extra,y,a.Calibrated>0?"同题校准 "+a.Calibrated+" 项":"学习记录估算",13,U.Soft);
-            p.Text(1090+extra,y,AssessmentFormat.Range(a),13,U.Lilac);
-            p.Text(1255+extra,y,AssessmentFormat.Percent(a.SampleCoverage),13,U.Lilac);y+=36;
+            p.Text(1090+extra,y,AssessmentFormat.Percent(a.SampleCoverage),13,U.Aqua);y+=36;
         }
-        var total=detail?m.Assess(m.Topics.Where(t=>t.Area==area)):Model.Overall(axes);
-        string score=(detail?"维度能力分 ":"综合分 ")+Model.Points(total.Score);
+        var total=panel.Summary;
+        string score=(panel.Path.Length>0?"分组能力分 ":detail?"维度能力分 ":"综合分 ")+Model.Points(total.Score);
         p.Text(30,y+3,score+" / 100    ·    多教材增益 "+total.Supplemented+" 项    ·    先修折减 "+total.Discounted+" 项    ·    跨学科计分 "+
             total.Shared+" 项    ·    100 分参照 "+Measure.Standard,13,U.Soft);
-        p.Text(30,y+30,"自测波动范围   "+AssessmentFormat.Range(total)+"    ·    自测计分覆盖 "+AssessmentFormat.Percent(total.SampleCoverage)+
-            "    ·    紫色线段只反映已有自测带来的波动，未测项目和校准值保持固定。",13,U.Lilac);
-        return p;
+        p.Text(30,y+30,"自测计分覆盖   "+AssessmentFormat.Percent(total.SampleCoverage)+"    ·    参与计分的自测知识点 "+total.Sampled+" 项",13,U.Aqua);
     }
     public static Plot Books(Model m,List<Entry> entries,int state) {
         var rows=entries.SelectMany(e=>new[]{e}.Concat(e.IsReadingPlan?m.BooksFor(e).AsEnumerable():Enumerable.Empty<Entry>())).ToList();

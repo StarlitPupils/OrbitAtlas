@@ -5,12 +5,6 @@ using System.Windows.Controls;
 
 namespace Orbit {
 internal static class AssessmentFormat {
-    // Round outwards so two close endpoints never look like exact certainty.
-    public static string Range(AbilityAxis a){
-        if(a.Sampled==0)return a.Practiced>0?"自测项已校准":"暂无自测";
-        return (Math.Floor(a.Low*100)/100).ToString("0.##")+" – "+
-               (Math.Ceiling(a.High*100)/100).ToString("0.##");
-    }
     public static string Percent(double value){
         return value>0&&value<.001?"<0.1%":(100*value).ToString("0.#")+"%";
     }
