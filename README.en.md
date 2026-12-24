@@ -1,6 +1,6 @@
 # OrbitAtlas
 
-[中文版](README.md) · [Windows installer](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.12/OrbitAtlas-v1.3.12-Setup.exe) · [Portable edition and checksums](https://github.com/StarlitPupils/OrbitAtlas/releases/latest) · [v1.3.12 release notes](releases/v1.3.12.md)
+[中文版](README.md) · [Windows installer](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.13/OrbitAtlas-v1.3.13-Setup.exe) · [Portable edition and checksums](https://github.com/StarlitPupils/OrbitAtlas/releases/latest) · [v1.3.13 release notes](releases/v1.3.13.md)
 
 OrbitAtlas is a Windows study planner with a Chinese interface. Track reading and practice, find missing prerequisites, and use skill charts to decide what to study next. **Cross-subject progress works offline. Your study records stay on your computer.**
 
@@ -14,7 +14,7 @@ The three built-in subjects cover 1,068 offline topics in 185 branches. Each has
 
 ![The three built-in subjects with sample records](subjects.png)
 
-**New in v1.3.12 · Up to eight axes per chart**　Open 能力评估 → 维度明细 and select Android 开发 or another group to jump directly to its third-level chart. [Grouped charts](assessment-groups.png) · [Release notes](releases/v1.3.12.md)
+**New in v1.3.13 · Smoother route navigation**　Drag with the left or middle mouse button to pan a route or a zoomed mind map. The app draws nearby connections and keeps completed paths highlighted during movement. [Release notes](releases/v1.3.13.md)
 
 **Subject illustrations**　Click a scene in the template library or a subject header to enlarge it. Press Esc or select 返回 to return to your work.
 
@@ -26,7 +26,7 @@ The three built-in subjects cover 1,068 offline topics in 185 branches. Each has
 
 OrbitAtlas requires Windows 10 or 11 with .NET Framework 4.8 or later. The interface is in Simplified Chinese.
 
-1. Run [OrbitAtlas-v1.3.12-Setup.exe](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.12/OrbitAtlas-v1.3.12-Setup.exe) and select 一键安装并启动. Use the default per-user folder `%LOCALAPPDATA%\Programs\OrbitAtlas`, type another writable path or select 浏览… to browse. The installer works offline.
+1. Run [OrbitAtlas-v1.3.13-Setup.exe](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.13/OrbitAtlas-v1.3.13-Setup.exe) and select 一键安装并启动. Use the default per-user folder `%LOCALAPPDATA%\Programs\OrbitAtlas`, type another writable path or select 浏览… to browse. The installer works offline.
 2. The desktop shortcut is optional. To create it later, open 设置 → 创建桌面快捷方式. The installer also creates a Start menu entry.
 3. Use 设置 → 检查新版本 for the latest stable GitHub release. Select 下载更新并重启 to download and restart. OrbitAtlas checks the source, size, SHA-256 digest and version before closing. The updated program starts from the same location. You may cancel the download.
 4. Select 一键卸载 in the installed app’s settings and confirm. Alternatively, close the application and use the same button in Setup, the 卸载 OrbitAtlas shortcut in the installation folder or Windows Installed apps. Study data and unrelated files remain on the computer.
@@ -35,9 +35,9 @@ OrbitAtlas requires Windows 10 or 11 with .NET Framework 4.8 or later. The inter
 
 **Returning to the app**　Normal minimize keeps the taskbar button. Right-click the OrbitAtlas notification icon to hide the app in the tray (最小化到托盘) or quit (完全退出). Double-clicking the tray icon, shortcut or executable restores the existing window and any open editor.
 
-**Portable edition**　Extract the [Windows ZIP](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.12/OrbitAtlas-v1.3.12-windows.zip) and run `OrbitAtlas.exe`. It can update in place in a writable folder. Its desktop shortcut points to that copy. To remove it, close the app and remove the portable files and their shortcut. Portable copies have no uninstall registration.
+**Portable edition**　Extract the [Windows ZIP](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.13/OrbitAtlas-v1.3.13-windows.zip) and run `OrbitAtlas.exe`. It can update in place in a writable folder. Its desktop shortcut points to that copy. To remove it, close the app and remove the portable files and their shortcut. Portable copies have no uninstall registration.
 
-The Windows binaries are unsigned. Compare the PowerShell output of `Get-FileHash .\OrbitAtlas-v1.3.12-Setup.exe -Algorithm SHA256` with [SHA256SUMS.txt](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.12/SHA256SUMS.txt).
+The Windows binaries are unsigned. Compare the PowerShell output of `Get-FileHash .\OrbitAtlas-v1.3.13-Setup.exe -Algorithm SHA256` with [SHA256SUMS.txt](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.13/SHA256SUMS.txt).
 
 ## Plan a subject with several books
 
@@ -133,7 +133,7 @@ Both tabs of 未学习 show up to six recommendations with the same independent 
 
 ## Choose a textbook for your next topic
 
-All **1,068 built-in topics** have reading recommendations. The [offline catalog](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.12/src/textbooks.txt) contains 359 textbooks, monographs and specialist readings with 1,626 topic links. Computing has 171 titles, mathematics 152 and physics 133. The counts overlap because one book may serve several subjects.
+All **1,068 built-in topics** have reading recommendations. The [offline catalog](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.13/src/textbooks.txt) contains 359 textbooks, monographs and specialist readings with 1,626 topic links. Computing has 171 titles, mathematics 152 and physics 133. The counts overlap because one book may serve several subjects.
 
 1. Open 知识点 (topics) or 路线图 → 下一步推荐 (next steps). Independent scores, normalized shares and personal goals show suggested reading. The recommendation explanation includes a book for the first missing prerequisite. SVG exports include the title and authors.
 2. Open 教材库 from any shelf. Search by title, author, university, course code or topic. Try `MIT 6.006`, `CMU` or `CLRS`. 教材详情 lists the authors, difficulty, source, covered topics and related topics in other subjects.
@@ -144,7 +144,7 @@ For example, *Introduction to Algorithms* covers eight computing topics. In manu
 
 ![Books and course references on a sample next-step board](textbooks.png)
 
-**Sources**　The selection draws from 20 universities in the [QS 2027 global top 100](https://www.topuniversities.com/student-info/choosing-university/worlds-top-100-universities) and a Boston University Android course. The [source index](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.12/src/book-sources.txt) links 76 entries to course materials, including [MIT 6.006](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/pages/readings/), [CMU 15-213](https://www.cs.cmu.edu/~213/textbook.html), [MIT 18.06](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/pages/syllabus/) and [MIT 8.04](https://ocw.mit.edu/courses/8-04-quantum-physics-i-spring-2016/pages/syllabus/). These include past syllabi and optional readings. A listing does not imply current adoption or endorsement. Other references link to author or publisher pages or a WorldCat search. OrbitAtlas maps themes to topics. Research-level recommendations provide background for independent verification.
+**Sources**　The selection draws from 20 universities in the [QS 2027 global top 100](https://www.topuniversities.com/student-info/choosing-university/worlds-top-100-universities) and a Boston University Android course. The [source index](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.13/src/book-sources.txt) links 76 entries to course materials, including [MIT 6.006](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/pages/readings/), [CMU 15-213](https://www.cs.cmu.edu/~213/textbook.html), [MIT 18.06](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/pages/syllabus/) and [MIT 8.04](https://ocw.mit.edu/courses/8-04-quantum-physics-i-spring-2016/pages/syllabus/). These include past syllabi and optional readings. A listing does not imply current adoption or endorsement. Other references link to author or publisher pages or a WorldCat search. OrbitAtlas maps themes to topics. Research-level recommendations provide background for independent verification.
 
 The app includes bibliographic metadata. It does not distribute textbook files. New preprints and custom topics receive background suggestions from prerequisites, related branches or a research methods book. Reading a background text does not complete a preprint. Opening a source is optional. WorldCat searches use only public book titles and authors.
 
@@ -152,7 +152,7 @@ The app includes bibliographic metadata. It does not distribute textbook files. 
 
 Open 物理学 → 正在学习, add *Quantum Mechanics* and review the suggested topics. Keep only what you actually studied. Set 量子纠错与稳定子 as a goal to see which quantum channels and entanglement concepts you still need. Mathematics can then recommend relevant coding theory.
 
-The [384 physics tasks](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.12/src/physics.txt) cover mechanics and continua, electromagnetism and optics, thermodynamics and statistical physics, quantum and atomic physics, condensed matter and materials, field theory and particle and nuclear physics, gravity and astrophysics, and experimental and computational physics. Each dimension contains eight branches and 48 topics. Open 来源与评分口径 → 查看物理学分支索引 to jump to a branch.
+The [384 physics tasks](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.13/src/physics.txt) cover mechanics and continua, electromagnetism and optics, thermodynamics and statistical physics, quantum and atomic physics, condensed matter and materials, field theory and particle and nuclear physics, gravity and astrophysics, and experimental and computational physics. Each dimension contains eight branches and 48 topics. Open 来源与评分口径 → 查看物理学分支索引 to jump to a branch.
 
 ## Cross-subject progress
 
@@ -167,7 +167,7 @@ In a legacy record that shares overall book progress, suppose you have read 192 
 5. Open 添加关联 to connect two subjects, including your own. By default the left topic supports the right one. Only choose 同一知识 for comparable learning tasks. The picker excludes research feed entries.
 6. Set 监督学习与泛化 as your computing goal. Mathematics can now suggest a foundation for that goal or an earlier prerequisite that you can start today. Open 目标依据 for source details. Assessments and exported skill charts count the topics whose scores actually use shared evidence.
 
-There are **790 linked pairs**. [Computing and mathematics](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.12/src/bridges.txt) share 316 pairs. The [physics table](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.12/src/physics-links.txt) covers 194 physics topics, with 342 links to mathematics and 132 to computing. The interface groups them by recipient and direction. Only original records from a direct source can contribute. A third subject cannot relay the same credit back.
+There are **790 linked pairs**. [Computing and mathematics](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.13/src/bridges.txt) share 316 pairs. The [physics table](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.13/src/physics-links.txt) covers 194 physics topics, with 342 links to mathematics and 132 to computing. The interface groups them by recipient and direction. Only original records from a direct source can contribute. A third subject cannot relay the same credit back.
 
 | Relationship | How it affects learning |
 | --- | --- |
@@ -194,6 +194,10 @@ Select 数学 in the template library. Its eight dimensions cover foundations an
 Try adding *Linear Algebra* to the active shelf. Review the suggested topics and keep only the chapters you studied. Open the algebra and representation theory axis to compare linear algebra, group theory and field theory. Set Galois correspondence as a goal to see which prerequisites you still need, including splitting fields and quotient groups.
 
 ## Horizontal routes and completion
+
+In 路线图 → 完整路线, drag with the left or middle mouse button to pan in any direction. This also works on a zoomed mind map. A click still opens the node. The scrollbars and 向左 / 向右 buttons remain available.
+
+The route view reuses nearby cards and draws connections in sections. Completed paths stay cyan while panning. Hover effects and laser pulses pause until movement stops. Smooth edges return at rest, and lasers resume if motion is enabled. Exports still contain all nodes and connections in the selected scope.
 
 The first column holds topics with no required prerequisites. Each subsequent topic sits one column beyond its deepest required parent. Solid lines show requirements and dashed lines show helpful links, including links between parallel fields. The overview highlights representative connections between neighboring columns and within a layer. Hover or focus a group to reveal its enabled connections, then open it to inspect the actual topics.
 

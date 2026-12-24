@@ -84,23 +84,24 @@ internal partial class MainWindow {
         var tools=U.Wrap(U.Margin(back,0,0,8,0),U.Flat("缩小",()=>{mapZoom=Math.Max(.6,mapZoom/1.2);resize();}),U.Flat("放大",()=>{mapZoom=Math.Min(3,mapZoom*1.2);resize();}),
             U.Flat("适应窗口",()=>{mapZoom=1;mapFitAll=true;oldZoom=-1;resize();}),U.Flat("导出此图",()=>Export("当前思维导图",()=>scene.Export("知识思维导图",M.Data.Name)),U.Aqua),
             U.Flat("导出全图",()=>Export("完整思维导图",()=>Charts.Tree(M)),U.Aqua));
-        var hint=selectedTopic==null?"点击节点查看下一层":"实线为必要先修或后续应用，虚线为辅助知识";
+        var hint=selectedTopic==null?"点击节点查看下一层，放大后可拖动画布。":"实线为必要先修或后续应用，虚线为辅助知识";
         body.Children.Add(U.Card(U.Col(U.Margin(tools,8,3,8,2),U.Margin(U.T(hint,11,U.Muted),12,0,8,4),viewport),4,U.Field));
         if(selectedTopic!=null&&M.Index.ContainsKey(selectedTopic)){
             var t=M.Index[selectedTopic];body.Children.Add(U.Margin(U.Card(TopicDetails(t,null),15),0,10,0,0));
         }else if(M.Topics.Count==0)body.Children.Add(U.Margin(U.T("选择维度后可添加第一个知识点。",13,U.Soft),0,10,0,0));
     }
-    ScrollViewer GraphViewport(double minimum=185){
-        var view=new ScrollViewer{Height=280,Background=U.B("#091B25"),HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,
+    GraphViewer GraphViewport(double minimum=185){
+        var view=new GraphViewer{Height=280,Background=U.B("#091B25"),HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalContentAlignment=HorizontalAlignment.Stretch};
-        EventHandler fit=null;
-        fit=(s,e)=>{
+        Action fit=()=>{
             if(!view.IsVisible||view.ActualWidth<1||!body.IsAncestorOf(view))return;
             double top=view.TranslatePoint(new Point(0,0),body).Y+body.Margin.Top;
             double available=Math.Max(minimum,Math.Floor(scroller.ActualHeight-top-body.Margin.Bottom-7));
             if(Math.Abs(available-view.Height)>1)view.Height=available;
         };
-        view.Loaded+=(s,e)=>{view.LayoutUpdated+=fit;fit(s,e);};view.Unloaded+=(s,e)=>view.LayoutUpdated-=fit;
+        SizeChangedEventHandler resize=(s,e)=>fit();
+        view.Loaded+=(s,e)=>{body.SizeChanged+=resize;scroller.SizeChanged+=resize;fit();};
+        view.Unloaded+=(s,e)=>{body.SizeChanged-=resize;scroller.SizeChanged-=resize;};
         return view;
     }
     void ShowRoute(){
@@ -116,7 +117,7 @@ internal partial class MainWindow {
         support.Click+=(s,e)=>{routeSupport=support.IsChecked==true;Render();};
         var full=new CheckBox{Content="全部连线",IsChecked=routeAllLinks,Foreground=U.B(U.Soft),VerticalAlignment=VerticalAlignment.Center};
         full.Click+=(s,e)=>{routeAllLinks=full.IsChecked==true;Render();};
-        var viewport=GraphViewport();currentRoute=viewport;viewport.Content=diagram.Draw(n=>{
+        var viewport=GraphViewport();currentRoute=viewport;viewport.Content=diagram.Draw(viewport,n=>{
             if(!diagram.Overview){TopicDialog(n.Topics[0]);return;}
             Remember();routeOverview=false;routeArea=n.Area;routeLayer=n.Layer;Render();scroller.ScrollToTop();
         });
@@ -130,7 +131,7 @@ internal partial class MainWindow {
             routeArea==null?"全部知识点按必要先修深度从左向右排列。":routeArea+(routeLayer<0?"":" · 先修层 "+routeLayer)+"，含直接相连的其他方向。";
         var legend=U.Wrap(U.Margin(U.T("━  必要先修",12,U.Soft),0,0,16,0),U.Margin(U.T("┄  辅助关联",12,"#BAAFDD"),0,0,16,0),
             U.Margin(U.T("━  连续完成",12,U.Mint,true),0,0,16,0),U.T("◇  已学但前序有缺口",12,U.Gold));
-        body.Children.Add(U.Card(U.Col(U.Margin(controls,8,5,8,6),U.Margin(U.T(hint,12,U.Soft),10,0,10,5),
+        body.Children.Add(U.Card(U.Col(U.Margin(controls,8,5,8,6),U.Margin(U.T("按住左键或中键拖动画布。"+hint,12,U.Soft),10,0,10,5),
             U.Margin(legend,10,0,10,9),viewport),4,U.Field));
     }
     async void ChooseGoal(Topic t,bool withoutBooks=false){

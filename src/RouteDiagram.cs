@@ -4,8 +4,6 @@ using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using System.Xml.Linq;
 
@@ -20,26 +18,34 @@ internal sealed class RouteLink {
     public RouteStation From,To;
     public bool Helpful,Preview;
     public int Count,Lit;
-    Geometry curve;
-    public Geometry Curve {
-        get{
-            if(curve==null){curve=Geometry.Parse(PathData(0));curve.Freeze();}
-            return curve;
-        }
-    }
-    public string Color {get{return Lit>0?"#4FF5FF":Helpful?"#968EBF":"#517787";}}
-    // A returning support link travels through the gutter above the destination.
-    public string PathData(double offset){
+    public int Style {get{return Lit==0?(Helpful?0:1):Lit<Count?2:3;}}
+    // The interactive drawing and the complete SVG share the same cubic
+    // controls, including the gutter used by a returning support link.
+    public Point[] Controls(double offset){
         bool forward=From.Layer<To.Layer;
         double sx=From.X+(forward?RouteDiagram.CardWidth:0), ex=To.X+(forward?0:RouteDiagram.CardWidth);
         double sy=From.Y+RouteDiagram.CardHeight/2+offset,ey=To.Y+RouteDiagram.CardHeight/2+offset;
         double mid=(sx+ex)/2;
-        if(forward)return string.Format(CultureInfo.InvariantCulture,"M {0} {1} C {2} {1} {2} {3} {4} {3}",sx,sy,mid,ey,ex);
+        if(forward)return new[]{new Point(sx,sy),new Point(mid,sy),new Point(mid,ey),new Point(ex,ey)};
         double ridge=To.Y-12+offset;
-        return string.Format(CultureInfo.InvariantCulture,"M {0} {1} C {2} {1} {2} {3} {0} {3} L {4} {3} C {5} {3} {5} {6} {4} {6}",sx,sy,sx-24,ridge,ex,ex+24,ey);
+        return new[]{new Point(sx,sy),new Point(sx-24,sy),new Point(sx-24,ridge),new Point(sx,ridge),
+            new Point(ex,ridge),new Point(ex+24,ridge),new Point(ex+24,ey),new Point(ex,ey)};
+    }
+    public string Color {get{return Lit>0?"#4FF5FF":Helpful?"#968EBF":"#517787";}}
+    public string PathData(double offset){
+        var points=Controls(offset);
+        var path=new System.Text.StringBuilder();
+        for(int i=0;i<points.Length;i++){
+            if(i>0)path.Append(' ');
+            if(i==0)path.Append("M ");
+            if(i==1||i==5)path.Append("C ");
+            if(i==4)path.Append("L ");
+            path.AppendFormat(CultureInfo.InvariantCulture,"{0} {1}",points[i].X,points[i].Y);
+        }
+        return path.ToString();
     }
 }
-internal sealed class RouteDiagram {
+internal sealed partial class RouteDiagram {
     public const double CardWidth=172,CardHeight=64;
     const int Column=244,Row=89;
     const string Background="#091B25",Laser="#4FF5FF";
@@ -105,78 +111,15 @@ internal sealed class RouteDiagram {
     }
     static string StageTitle(int depth){return depth==0?"起点":"先修层 "+depth.ToString("00");}
     static string BorderColor(RouteStation n){return n.Lit==n.Topics.Count?Laser:n.Lit>0?"#468F9B":n.Done>0?U.Gold:"#365563";}
-    // Connections share a small number of drawing layers. Keep each curve as
-    // a separate figure so dash patterns still start at each source.
-    static void WireLayer(Canvas layer,IEnumerable<RouteLink> links,AnimationClock clock){
-        foreach(var group in links.GroupBy(link=>link.Lit==0?(link.Helpful?0:1):link.Lit<link.Count?2:3)){
-            var sample=group.First();
-            var paths=new GeometryGroup();
-            foreach(var link in group)paths.Children.Add(link.Curve);
-            paths.Freeze();
-            Func<string,double,double,Path> stroke=(color,width,alpha)=>{
-                var p=new Path{Data=paths,Stroke=U.B(color),StrokeThickness=width,Opacity=alpha,IsHitTestVisible=false};
-                layer.Children.Add(p);return p;
-            };
-            bool lit=sample.Lit>0;
-            if(lit&&sample.Lit<sample.Count)stroke("#517787",1.4,.8).RenderTransform=new TranslateTransform(0,4);
-            if(lit)stroke(Laser,sample.Lit==sample.Count?8:4,.14);
-            var line=stroke(sample.Color,lit?2.4:1.2,lit?.9:sample.Helpful?.48:.68);
-            if(sample.Helpful)line.StrokeDashArray=new DoubleCollection{4,4};
-            if(lit&&clock!=null){
-                var pulse=stroke("#DBFEFF",2.6,1);pulse.StrokeDashArray=new DoubleCollection{3,17};
-                pulse.ApplyAnimationClock(Shape.StrokeDashOffsetProperty,clock);
-                pulse.Unloaded+=(s,e)=>pulse.BeginAnimation(Shape.StrokeDashOffsetProperty,null);
-            }
-        }
-    }
-    public Canvas Draw(Action<RouteStation> open){
+    public Canvas Draw(GraphViewer viewer,Action<RouteStation> open){
         var canvas=new Canvas{Width=Width,Height=Height,Background=U.B(Background)};
         foreach(var col in columns){
             var label=U.T(StageTitle(col.Key),12,U.Muted,true);Canvas.SetLeft(label,col.Value);Canvas.SetTop(label,10);canvas.Children.Add(label);
             canvas.Children.Add(new Line{X1=col.Value,Y1=35,X2=col.Value+CardWidth,Y2=35,Stroke=U.B(U.Edge),IsHitTestVisible=false});
         }
-        var animation=new DoubleAnimation(20,0,TimeSpan.FromSeconds(.30)){RepeatBehavior=RepeatBehavior.Forever};
-        var clock=Motion.Enabled?animation.CreateClock():null;
-        var wires=new Canvas{IsHitTestVisible=false};var completed=new Canvas{IsHitTestVisible=false};
-        var highlight=new Canvas{IsHitTestVisible=false};
-        canvas.Children.Add(wires);canvas.Children.Add(completed);canvas.Children.Add(highlight);
-        WireLayer(wires,links.Where(link=>link.Lit==0&&Visible(link)),null);
-        WireLayer(completed,links.Where(link=>link.Lit>0),clock);
-        var incident=links.SelectMany(link=>new[]{link.From,link.To},(link,node)=>new{link,node}).ToLookup(x=>x.node,x=>x.link);
-        var cards=new Dictionary<RouteStation,Button>();
-        RouteStation active=null;
-        Action<RouteStation> focus=node=>{
-            if(active==node)return;
-            active=node;
-            wires.Opacity=node==null?1:.09;completed.Opacity=node==null?1:.55;
-            highlight.Children.Clear();
-            if(node==null){
-                foreach(var card in cards.Values)card.Opacity=1;
-                return;
-            }
-            WireLayer(highlight,incident[node],clock);
-            var adjacent=new HashSet<RouteStation>{node};
-            foreach(var link in incident[node]){adjacent.Add(link.From);adjacent.Add(link.To);}
-            foreach(var pair in cards)pair.Value.Opacity=adjacent.Contains(pair.Key)?1:.4;
-        };
-        foreach(var node in stations){
-            var b=U.Button(node.Title,()=>open(node));var title=U.T(node.Title,13,U.Ink,true);
-            title.TextWrapping=TextWrapping.NoWrap;title.TextTrimming=TextTrimming.CharacterEllipsis;
-            var caption=U.T(node.Caption,10,node.Lit>0?U.Aqua:node.Done>0?U.Gold:U.Soft);
-            var labels=U.Col(title);
-            if(node.Sample!=null){
-                var sample=U.T(node.Sample,11,U.Soft);sample.TextWrapping=TextWrapping.NoWrap;sample.TextTrimming=TextTrimming.CharacterEllipsis;labels.Children.Add(sample);
-            }
-            labels.Children.Add(U.Margin(caption,0,2,0,0));b.Content=labels;b.Padding=new Thickness(9,4,9,4);b.HorizontalContentAlignment=HorizontalAlignment.Stretch;
-            if(Overview){
-                string preview=string.Join("、",node.Topics.Take(3).Select(t=>U.Short(t.Name,21)));
-                b.ToolTip=node.Area+" · "+StageTitle(node.Layer)+"\n"+preview+(node.Topics.Count>3?" 等 "+node.Topics.Count+" 项":"");
-            }else b.ToolTip=node.Title+"\n"+node.Area+" · "+node.Caption;
-            b.Width=CardWidth;b.Height=CardHeight;b.Background=U.B(node.Lit>0?"#123840":"#102731");b.BorderBrush=U.B(BorderColor(node));
-            cards.Add(node,b);b.MouseEnter+=(s,e)=>focus(node);b.MouseLeave+=(s,e)=>focus(null);
-            b.GotKeyboardFocus+=(s,e)=>focus(node);b.LostKeyboardFocus+=(s,e)=>focus(null);
-            Canvas.SetLeft(b,node.X);Canvas.SetTop(b,node.Y);canvas.Children.Add(b);
-        }
+        var ink=new RouteInk(viewer,links.Where(Visible)){Width=Width,Height=Height};
+        canvas.Children.Add(ink);
+        new Cards(this,viewer,canvas,ink,open);
         return canvas;
     }
     bool Visible(RouteLink link){return allLinks||link.Lit>0||link.Preview;}

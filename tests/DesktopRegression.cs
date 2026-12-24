@@ -32,7 +32,8 @@ static class DesktopRegression {
     }
     static Button Button(string text){return Body<Button>().First(b=>AutomationProperties.GetName(b)==text);}
     static void Click(string text){
-        var button=Button(text);
+        var button=Body<Button>().FirstOrDefault(b=>AutomationProperties.GetName(b)==text);
+        Check(button!=null,"Missing button "+text);
         Check(button.IsEnabled,"Disabled "+text);
         button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
     }
@@ -109,6 +110,72 @@ static class DesktopRegression {
         Check(!cards.Any(playing)&&kind(scenes().Single())==CurriculumKind.Computing,"Subject banner and card cleanup");
         Call("GoBack");await Idle();
         Console.WriteLine("PASS subject art, enlarged views, rendered frames, motion preference and scene lifetime.");
+    }
+    // Exercise the real presenter and render queue without taking control of
+    // the desktop cursor. Test bounded work and final positions, not FPS.
+    static async Task Pan(ScrollViewer view,double x,double y){
+        var type=view.GetType();
+        var limit=type.GetMethod("Destination",Flags);
+        var point=(Point)limit.Invoke(null,new object[]{new Point(30,40),new Vector(85,-1e6),view.ScrollableWidth,view.ScrollableHeight});
+        Check(point.X==0&&point.Y==view.ScrollableHeight,"Pan bounds");
+        var queue=type.GetMethod("QueuePan",Flags);
+        for(int i=0;i<=100;i++)queue.Invoke(view,new object[]{new Point(x*i/100,y*i/100)});
+        for(int i=0;i<60;i++){
+            await Task.Delay(15);window.UpdateLayout();
+            if(Math.Abs(view.HorizontalOffset-x)<1&&Math.Abs(view.VerticalOffset-y)<1)return;
+        }
+        throw new Exception("Lost last pan sample "+view.HorizontalOffset+","+view.VerticalOffset+" expected "+x+","+y);
+    }
+    static async Task CheckGraphPanning(){
+        Click("打开学习模块");Call("Navigate","路线图");await Idle();
+        var main=(ScrollViewer)Field("currentRoute");
+        var area=Find<Button>(main.Content as DependencyObject).First();
+        area.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+        await Idle();Check(!(bool)Field("routeOverview"),"Open route layer from a card");
+        Call("GoBack");await Idle();
+        Body<ComboBox>().Single(b=>b.Items.Cast<object>().Any(i=>i.ToString().Contains("全部知识点"))).SelectedIndex=1;
+        await Idle();
+        var viewer=(ScrollViewer)Field("currentRoute");
+        var canvas=(Canvas)viewer.Content;
+        var model=(Model)window.GetType().GetProperty("M",Flags).GetValue(window,null);
+        Func<Button[]> cards=()=>Find<Button>(canvas).Where(b=>b.Visibility==Visibility.Visible).ToArray();
+        var first=cards();double initial=viewer.ActualHeight;
+        Check(first.Length>0&&first.Length<model.Topics.Count,"Only visible route slots should be materialized");
+        string entry=AutomationProperties.GetName(first.First());
+        int changes=0;
+        viewer.ScrollChanged+=(s,e)=>{if(e.HorizontalChange!=0||e.VerticalChange!=0)changes++;};
+        await Pan(viewer,0,viewer.ScrollableHeight);
+        Check(changes==1,"Pan samples were not coalesced");
+        var last=cards();
+        Check(last.Length>0&&last.Any(first.Contains)&&last.All(b=>Canvas.GetTop(b)+180>viewer.VerticalOffset),
+            "Recycle cards at the last row");
+        var row=last.First(b=>Canvas.GetTop(b)>=viewer.VerticalOffset);
+        string name=AutomationProperties.GetName(row);
+        Check(Find<TextBlock>(row).First().Text==name,"Stale label on a recycled card");
+        InDialog(name,(d,press)=>{
+            Check(Find<TextBlock>(d).Any(t=>t.Text==name),"Recycled card opened a stale topic");
+            press("关闭");
+        });
+        await Pan(viewer,viewer.ScrollableWidth*.45,viewer.ScrollableHeight*.4);
+        double left=viewer.HorizontalOffset,top=viewer.VerticalOffset;
+        Click("思维导图");await Idle();
+        var map=(ScrollViewer)Field("currentMap");
+        Click("放大");Click("放大");await Idle();
+        Check(map.ScrollableWidth>0&&map.ScrollableHeight>0,"Mind map zoom");
+        await Pan(map,map.ScrollableWidth*.55,map.ScrollableHeight*.5);
+        Click("适应窗口");await Idle();
+        Check(map.ScrollableWidth<1&&map.ScrollableHeight<1,"Fit after panning");
+        Call("GoBack");await Idle();viewer=(ScrollViewer)Field("currentRoute");canvas=(Canvas)viewer.Content;
+        Check(Math.Abs(viewer.HorizontalOffset-left)<1&&Math.Abs(viewer.VerticalOffset-top)<1,"Restore both route offsets");
+        await Pan(viewer,0,0);await Task.Delay(200);await Idle();
+        Check(cards().Any(b=>AutomationProperties.GetName(b)==entry)&&
+              !(bool)viewer.GetType().GetProperty("Moving",Flags).GetValue(viewer,null),"Recover after a pan");
+        double height=window.Height;
+        window.Height=height+96;await Idle();
+        Check(viewer.ActualHeight>initial+50,"Fit route after resizing");
+        window.Height=height;await Idle();
+        Call("Navigate","模板库");await Idle();
+        Console.WriteLine("PASS virtual route cards, click targets, 101 coalesced samples, two-axis scrolling, mind map fit, back and resize.");
     }
     static async Task CheckAssessment(){
         Click("打开学习模块");Call("Navigate","能力评估");await Idle();
@@ -521,7 +588,7 @@ static class DesktopRegression {
             window=(Window)Activator.CreateInstance(assembly.GetType("Orbit.MainWindow"),Flags,null,new object[]{folder,false},null);
             window.Opacity=0;window.ShowActivated=false;window.ShowInTaskbar=false;
             app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(async ()=>{
-                try{await CheckSubjectScenes();await CheckAssessment();await CheckProbabilityDirectory();await CheckAndroidDirectory();await CheckPlanRecommendations();await CheckPages();await CheckSaves(file);await CheckReadingPlan(file);await CheckDesktopSession();app.Shutdown(0);}
+                try{await CheckSubjectScenes();await CheckGraphPanning();await CheckAssessment();await CheckProbabilityDirectory();await CheckAndroidDirectory();await CheckPlanRecommendations();await CheckPages();await CheckSaves(file);await CheckReadingPlan(file);await CheckDesktopSession();app.Shutdown(0);}
                 catch(Exception error){Console.Error.WriteLine(error);app.Shutdown(1);}
             }));
             return app.Run(window);
