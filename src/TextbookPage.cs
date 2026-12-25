@@ -113,6 +113,7 @@ internal partial class MainWindow {
             }
         }
         d.Fields.Children.Add(U.Margin(actions,0,15,0,4));
+        if(entry!=null)AddReadingEstimate(d.Fields,entry);
         d.Fields.Children.Add(U.T((book.Id=="dsmit"?"按讲次或实验填写进度，逐项勾选已学内容。":"页数按实际版本填写。新书可按页推算或逐项勾选。手动取消的项目在读完后仍会保留为未学。")+"独立解题和研究能力需另行验证。",12,U.Soft));
         foreach(var root in scope.Where(t=>t.Scope!=null)){
             var track=root.Scope;

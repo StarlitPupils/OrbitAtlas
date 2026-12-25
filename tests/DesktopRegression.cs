@@ -450,6 +450,43 @@ static class DesktopRegression {
         Check(task.Status==DispatcherOperationStatus.Completed,"Missing dialog "+trigger);
         if(failure!=null)throw new Exception(trigger,failure);
     }
+    static async Task CheckBookTiming(string file){
+        var now=DateTime.UtcNow;
+        var sample=new Entry{Title="阅读时间示例",Total=180,Page=60,State=1};
+        sample.History.Add(new ProgressUpdate{State=1,Total=180,Page=20,Unit="页",Utc=now.AddHours(-4)});
+        sample.History.Add(new ProgressUpdate{State=1,Total=180,Page=60,Unit="页",Utc=now});
+        Action<Library> add=l=>l.Entries.Add(sample);
+        Check(await (Task<bool>)Call("CommitAsync",add,"saved",null),"Book with existing page logs");
+        Call("Navigate","正在学习");await Idle();
+        Body<TextBox>().Single().Text=sample.Title;await Idle();
+        var expected=ReadingEstimate.For(sample,now);
+        Check(Body<TextBlock>().Any(t=>t.Text=="预计还需 12 小时")&&Body<TextBlock>().Any(t=>t.Text==expected.Timing),"Single book forecast");
+        InDialog("更新进度",(d,press)=>{
+            var at=Find<TextBox>(d).Single();
+            at.Text="180";
+            Check(Find<TextBlock>(d).Any(t=>t.Text.Contains("剩余 0 小时")),"Completion preview");
+            at.Text="40";
+            Check(Find<TextBlock>(d).Any(t=>t.Text.Contains("暂无估算")),"Rollback preview");
+            at.Text="181";
+            Check(!Find<TextBlock>(d).Any(t=>t.Text.Contains("预计")),"Out of range value retains a prediction");
+            press("取消");
+        });
+        var restored=Repository.Load(file).Entries.Single(e=>e.Id==sample.Id);
+        Check(restored.Page==60&&restored.History.Count==2&&ReadingEstimate.For(restored,now).Summary==expected.Summary,
+            "Reading forecasts are recomputed after reload, and cancelled edits leave no trace");
+        InDialog("更新历史",(d,press)=>{
+            Check(Find<TextBlock>(d).Any(t=>t.Text.Contains("平均 10 页/小时"))&&
+                Find<TextBlock>(d).Any(t=>t.Text.Contains("休息")),"History explains elapsed pace");
+            press("关闭");
+        });
+        var export=typeof(Model).Assembly.GetType("Orbit.Charts",true).GetMethod("Books",Flags);
+        var m=new Model(Repository.Load(file));
+        var plot=export.Invoke(null,new object[]{m,m.Data.Entries,1});
+        var svg=plot.GetType().GetField("Svg",Flags).GetValue(plot).ToString();
+        Check(svg.Contains(expected.Duration)&&svg.Contains(expected.Timing),"Export includes duration and local finish hour");
+        Body<TextBox>().Single().Clear();await Idle();
+        Console.WriteLine("PASS book forecast on shelf, preview, cancel, history, XML round trip and SVG.");
+    }
     static async Task CheckReadingPlan(string file){
         Call("Navigate","未学习");await Idle();
         var profile=(Model)window.GetType().GetProperty("M",Flags).GetValue(window,null);
@@ -473,6 +510,7 @@ static class DesktopRegression {
         InDialog("更新进度",(dialog,press)=>{
             var input=Find<TextBox>(dialog).ToList();
             input[0].Text="150";input[1].Text="100";
+            Check(Find<TextBlock>(dialog).Any(t=>t.Text.Contains("不足 1 小时")),"Plan forecast preview");
             var topic=Find<CheckBox>(dialog).First();
             Check(topic.IsChecked==true,"Chapter preview");
             topic.IsChecked=false;topic.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
@@ -483,6 +521,9 @@ static class DesktopRegression {
         var plan=updated.Data.Entries.Single(e=>e.IsReadingPlan);
         var first=updated.Data.Entries.Single(e=>e.Id==plan.BookIds.First());
         Check(plan.Page==150&&plan.Total==400&&first.Schedule.Ends.Single().Page==100&&!first.TopicDone(first.Topics.First()),"Persist override and recompute total");
+        var remaining=ReadingEstimate.For(first,DateTime.UtcNow);
+        Check(remaining.Hours==1&&Body<TextBlock>().Any(t=>t.Text==remaining.Duration)&&
+            Body<TextBlock>().Any(t=>t.Text=="暂无估算"),"Separate estimates for started books in one plan");
         Console.WriteLine("PASS recommendations, multi-book selection, shelf totals, search, endpoint preview and manual correction.");
     }
     static async Task CheckSaves(string file){
@@ -588,7 +629,7 @@ static class DesktopRegression {
             window=(Window)Activator.CreateInstance(assembly.GetType("Orbit.MainWindow"),Flags,null,new object[]{folder,false},null);
             window.Opacity=0;window.ShowActivated=false;window.ShowInTaskbar=false;
             app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(async ()=>{
-                try{await CheckSubjectScenes();await CheckGraphPanning();await CheckAssessment();await CheckProbabilityDirectory();await CheckAndroidDirectory();await CheckPlanRecommendations();await CheckPages();await CheckSaves(file);await CheckReadingPlan(file);await CheckDesktopSession();app.Shutdown(0);}
+                try{await CheckSubjectScenes();await CheckGraphPanning();await CheckAssessment();await CheckProbabilityDirectory();await CheckAndroidDirectory();await CheckPlanRecommendations();await CheckPages();await CheckSaves(file);await CheckBookTiming(file);await CheckReadingPlan(file);await CheckDesktopSession();app.Shutdown(0);}
                 catch(Exception error){Console.Error.WriteLine(error);app.Shutdown(1);}
             }));
             return app.Run(window);

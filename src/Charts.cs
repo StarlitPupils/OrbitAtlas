@@ -161,6 +161,11 @@ internal static class Charts {
             if(state!=0&&e.Total>0){p.Rect(610,y+20,240,7,U.Edge,3);p.Rect(610,y+20,240*e.Progress,7,U.Mint,3);p.Text(959,y+6,Model.Percent(e.Progress),16,U.Mint,"end");
                 p.Text(610,y+36,e.Page+" / "+e.Total+" "+e.Unit,12,U.Soft);}
             else {p.Text(600,y+12,state==0?"学习计划":"掌握证据",12,U.Muted);p.Text(600,y+36,U.Short(state==0?e.Plan:Model.Evidence[e.Evidence],23),13,U.Soft);}
+            var estimate=ReadingEstimate.For(e,DateTime.UtcNow);
+            if(estimate!=null){
+                p.Text(959,y+36,estimate.Duration,12,U.Aqua,"end",true);
+                p.Text(610,y+60,estimate.Timing,12,U.Soft);
+            }
             var latest=e.History.LastOrDefault();
             if(e.IsReadingPlan)p.Text(30,y+60,"书单总进度    ·    "+e.BookIds.Count+" 本",12,U.Mint);
             else if(latest!=null)p.Text(30,y+60,"最近更新   "+latest.LocalTime,12,U.Muted);

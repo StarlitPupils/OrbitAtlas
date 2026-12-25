@@ -120,9 +120,15 @@ internal partial class MainWindow {
             string unit=kind.SelectedIndex==0?"页":kind.SelectedIndex==1?"节":"项";
             ((TextBlock)totalWrap.Children[0]).Text="总量（"+unit+"）"+(stateBox.SelectedIndex==1?"":" · 可稍后填写");
             ((TextBlock)pageWrap.Children[0]).Text="当前进度（"+unit+"）";current.IsEnabled=stateBox.SelectedIndex!=0;
-            int n,at;
-            string fraction=int.TryParse(total.Text,out n)&&n>0&&int.TryParse(current.Text,out at)&&at>=0&&at<=n ? "当前 "+Model.Percent((double)at/n)+"。":"";
-            pageHint.Text=stateBox.SelectedIndex==1?fraction+"达到总量后自动归档，保存时记录日期和时间。":stateBox.SelectedIndex==2?fraction+"可以归档已学章节，填写实际页数。当前页留空表示读完。":"未学习记录的当前进度为零。";};
+            int n,at=0;
+            bool valid=int.TryParse(total.Text,out n)&&n>0&&int.TryParse(current.Text,out at)&&at>=0&&at<=n;
+            string fraction=valid?"当前 "+Model.Percent((double)at/n)+"。":"";
+            pageHint.Text=stateBox.SelectedIndex==1?fraction+"达到总量后自动归档，保存时记录日期和时间。":stateBox.SelectedIndex==2?fraction+"可以归档已学章节，填写实际页数。当前页留空表示读完。":"未学习记录的当前进度为零。";
+            if(valid&&existing!=null&&kind.SelectedIndex==0&&stateBox.SelectedIndex!=0&&existing.Total==n){
+                var estimate=ReadingEstimate.For(existing,DateTime.UtcNow,at);
+                if(estimate!=null)pageHint.Text+="\n"+estimate.Summary;
+            }
+        };
         if(state==2&&(existing==null||group!=null||original.IsTextbook&&original.Total==0))current.Clear();
         kind.SelectionChanged+=(s,e)=>updateUnits();stateBox.SelectionChanged+=(s,e)=>{updateUnits();};
         if(original.IsTextbook)stateBox.SelectionChanged+=(s,e)=>{
@@ -241,10 +247,18 @@ internal partial class MainWindow {
     void ProgressDialog(Entry e){
         if(e.Total<=0){EditEntry(e.State,e);return;}
         bool tracked=e.Kind=="书籍"&&e.Topics.Count>0;
-        var d=new FormWindow(this,"更新进度",e.Title,tracked?675:e.IsTextbook?575:470,tracked?740:e.IsTextbook?655:360,"保存进度");
+        var d=new FormWindow(this,"更新进度",e.Title,tracked?675:e.IsTextbook?575:470,tracked?740:e.IsTextbook?655:e.Kind=="书籍"?410:360,"保存进度");
         var field=U.Input(e.Page.ToString(),9);d.Fields.Children.Add(U.FieldBox("当前"+e.Unit+"数  /  总共 "+e.Total+" "+e.Unit,field));
         var preview=U.T("",14,U.Mint,true);d.Fields.Children.Add(preview);
-        Action refresh=()=>{int v;preview.Text=int.TryParse(field.Text,out v)&&v>=0&&v<=e.Total?"完成 "+Model.Percent((double)v/e.Total)+(v==e.Total?"  ·  将归入已学习":""):"请输入有效进度";};
+        var forecast=U.T("",13,U.Aqua);d.Fields.Children.Add(U.Margin(forecast,0,6,0,0));
+        Action refresh=()=>{
+            int v;
+            bool valid=int.TryParse(field.Text,out v)&&v>=0&&v<=e.Total;
+            preview.Text=valid?"完成 "+Model.Percent((double)v/e.Total)+(v==e.Total?"  ·  将归入已学习":""):"请输入有效进度";
+            var estimate=valid?ReadingEstimate.For(e,DateTime.UtcNow,v):null;
+            forecast.Visibility=estimate==null?Visibility.Collapsed:Visibility.Visible;
+            forecast.Text=estimate==null?"":estimate.Summary;
+        };
         field.TextChanged+=(s,a)=>refresh();refresh();
         var learned=new HashSet<string>(e.ReadTopics);
         ReadingProgress checks=null;
@@ -268,6 +282,13 @@ internal partial class MainWindow {
     }
     void ProgressHistory(Entry entry){
         var d=new FormWindow(this,"页数更新记录",entry.Title+"  ·  本机当地时间",550,490,"关闭");
+        var estimate=ReadingEstimate.For(entry,DateTime.UtcNow);
+        if(estimate!=null&&estimate.Hours!=0){
+            var info=U.Col(U.T(estimate.Summary,14,U.Aqua,true));
+            if(estimate.PagesRead>0)info.Children.Add(U.Margin(U.T(estimate.Basis,13,U.Soft),0,6,0,0));
+            info.Children.Add(U.Margin(U.T(ReadingEstimate.Method,12,U.Muted),0,6,0,0));
+            d.Fields.Children.Add(U.Margin(U.Card(info,13,"#0D283B","#245469"),0,0,0,12));
+        }
         if(entry.History.Count==0)d.Fields.Children.Add(U.T("尚无带时间的更新记录。下次修改页数时将自动记录。",13,U.Soft));
         foreach(var log in entry.History.AsEnumerable().Reverse()){
             string value=log.Total>0?log.Page+" / "+log.Total+" "+log.Unit+"    ·    "+Model.Percent((double)log.Page/log.Total):"未登记总量";

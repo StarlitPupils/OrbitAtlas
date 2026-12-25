@@ -55,6 +55,7 @@ internal partial class MainWindow {
             var detail=U.T(method+"    ·    已学 "+book.ReadCount+" / "+book.Topics.Count+" 项"+stamp,12,U.Muted);
             row.Children.Add(U.Margin(U.End(detail,ratio),0,6,0,6));
             row.Children.Add(U.Bar(book.Progress,book.Finished?U.Mint:U.Aqua,4));
+            AddReadingEstimate(row,book);
             var links=U.Wrap();
             if(book.State!=0)links.Children.Add(U.Flat("知识点进度",()=>ProgressDialog(book),U.Mint));
             var source=ReadingList.Find(book.TextbookId);

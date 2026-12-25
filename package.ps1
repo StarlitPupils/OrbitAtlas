@@ -24,7 +24,7 @@ try {
         if ($embedded -ne (Get-FileHash -LiteralPath $program.FullName -Algorithm SHA256).Hash) { throw 'Installer payload mismatch' }
     } finally { $stream.Dispose() }
     # Keep each deliverable within 5 MB of the v1.3.8 baseline.
-    if ($tag -in @('v1.3.10', 'v1.3.11', 'v1.3.12', 'v1.3.13')) {
+    if ($tag -in @('v1.3.10', 'v1.3.11', 'v1.3.12', 'v1.3.13', 'v1.3.14')) {
         $baseline = @{ 'dist\OrbitAtlas.exe' = 835584; 'dist\OrbitAtlas-Setup.exe' = 922624; $zipPath = 4752875 }
         foreach ($file in $baseline.Keys) {
             $delta = (Get-Item -LiteralPath $file).Length - $baseline[$file]

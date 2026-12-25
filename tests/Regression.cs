@@ -873,7 +873,67 @@ class Regression {
         }
         Console.WriteLine("PASS multi-book plans, edition endpoints, manual overrides, reading credit, rollback and local XML.");
     }
+    static void VerifyReadingEstimate(){
+        var start=new DateTime(2026,1,2,20,15,0,DateTimeKind.Utc);
+        var now=start.AddHours(4);
+        var book=new Entry{State=1,Total=100,Page=20};
+        Func<int,int,ProgressUpdate> log=(hour,page)=>new ProgressUpdate{
+            Utc=start.AddHours(hour),Page=page,Total=100,State=1,Unit="页"};
+        Check(ReadingEstimate.For(book,now).Hours==null,"Legacy record lacks a time anchor");
+        book.History.Add(log(0,20));
+        Check(ReadingEstimate.For(book,now).Hours==null,"One log cannot establish speed");
+        var preview=ReadingEstimate.For(book,now,40);
+        Check(preview.Hours==12&&preview.FinishUtc==now.AddHours(12)&&preview.PagesRead==20&&preview.ElapsedHours==4,
+            "Forecast from initial nonzero page and elapsed UTC time");
+        Check(book.Page==20&&book.History.Count==1&&ReadingEstimate.For(book,now,10).Hours==null,
+            "Preview must not edit history or extrapolate a rollback");
+        book.Page=40;
+        book.History.Add(log(1,35));book.History.Add(log(4,40));
+        book.History.Add(log(5,40));book.History.Last().ReadCount=2;
+        var result=ReadingEstimate.For(book,now.AddHours(1));
+        Check(result.Hours==12&&result.FinishUtc==preview.FinishUtc&&result.Timing.Contains(
+            now.AddHours(12).ToLocalTime().ToString("yyyy-MM-dd HH 时")),"Time-weighted pace and local finish hour");
+        Check(ReadingEstimate.For(book,now.AddHours(13)).Timing.Contains("请更新页码"),"Expired forecast must be labeled");
+        Check(ReadingEstimate.For(book,now.AddHours(1),40).FinishUtc==preview.FinishUtc,
+            "Topic-only edits cannot move the anchor");
+        var done=ReadingEstimate.For(book,now.AddHours(1),100);
+        Check(done.Hours==0&&done.FinishUtc==null,"Finished book has zero time left");
+        book.Page=30;book.History.Add(log(6,30));
+        Check(ReadingEstimate.For(book,start.AddHours(6)).Hours==null,"Correction resets the pace");
+        book.Page=60;book.History.Add(log(7,60));
+        result=ReadingEstimate.For(book,start.AddHours(7));
+        Check(result.Hours==2&&result.FinishUtc==start.AddHours(7).AddMinutes(80),
+            "Round up hours without rounding the actual projected finish");
+        book.Page=99;book.History.Add(log(8,99));
+        result=ReadingEstimate.For(book,start.AddHours(8));
+        Check(result.Hours==1&&result.Duration.Contains("不足 1 小时"),"Positive sub-hour estimate is not completion");
+        book.Total=120;book.History.Add(new ProgressUpdate{Utc=start.AddHours(9),Unit="页",Page=99,Total=120,State=1});
+        Check(ReadingEstimate.For(book,start.AddHours(9)).Hours==null,"Do not mix different editions");
+        book.Total=100;book.Page=40;
+        var unstarted=log(1,10);unstarted.State=0;
+        var course=log(1,10);course.Unit="节";
+        var missing=log(1,10);missing.Utc=default(DateTime);
+        foreach(var invalid in new[]{log(4,10),log(5,10),log(1,55),unstarted,course,missing}){
+            book.History=new List<ProgressUpdate>{invalid,log(4,40)};
+            Check(ReadingEstimate.For(book,now).Hours==null,"Invalid page/time interval");
+        }
+        book.History=new List<ProgressUpdate>{log(0,0)};
+        for(int i=1;i<=9;i++)book.History.Add(log(9+i,i*10));
+        book.Page=90;
+        result=ReadingEstimate.For(book,start.AddHours(18));
+        Check(result.PagesRead==80&&result.ElapsedHours==8&&result.Hours==1,"Bounded recent pace ignores older pauses");
+        Check(ReadingEstimate.For(book,start.AddHours(17)).Hours==null,"No forecast from future activity");
+        book.History=new List<ProgressUpdate>{log(0,0),log(1,1)};
+        book.Page=1;book.Total=int.MaxValue;book.History.ForEach(h=>h.Total=book.Total);
+        Check(ReadingEstimate.For(book,now).Hours==null,"Extreme projections cannot overflow");
+        book.Kind="课程";Check(ReadingEstimate.For(book,now)==null,"No page forecast for courses");
+        book.Kind="书籍";book.BookIds.Add("other");
+        Check(ReadingEstimate.For(book,now)==null,"No pooled speed across plan books");
+        book.BookIds.Clear();book.State=0;Check(ReadingEstimate.For(book,now)==null,"Unstarted book");
+        Console.WriteLine("PASS book finish forecasts, elapsed time, preview, rounding, resets and clock anomalies.");
+    }
     static void Run(){
+        VerifyReadingEstimate();
         VerifyTextbooks();VerifyDirections();VerifyAndroid();VerifyProbability();VerifyReadingPlans();
         var data=new Library();var empty=new Model(data);
         Check(empty.Areas.Length==8&&empty.Topics.Count==341,"Curriculum size");

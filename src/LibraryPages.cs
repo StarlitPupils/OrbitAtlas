@@ -39,7 +39,7 @@ internal partial class MainWindow {
             e.IsReadingPlan&&M.BooksFor(e).Any(b=>MatchesRecord(b,key));
     }
     void LibraryPage(int state){
-        string[] intros={"规划待学内容，按难度和先修条件安排下一步。","按当前页数更新阅读进度，读完后自动归档。","整理已学书籍和章节，保留页数、总结与掌握证据。"};
+        string[] intros={"规划待学内容，按难度和先修条件安排下一步。","更新页码后按阅读节奏估算剩余时间，读完后自动归档。","整理已学书籍和章节，保留页数、总结与掌握证据。"};
         Heading(Model.States[state],intros[state],U.Wrap(state==0?U.Margin(U.Button("新建书单",NewPlan),0,0,7,0):null,U.Margin(U.Button("教材库",()=>BrowseBooks(state),false,"\uE82D"),0,0,7,0),U.Button("添加记录",()=>EditEntry(state),true,"\uE710")));
         var list=M.Shelf(state);
         var recommendations=state==0?U.Col():null;
@@ -107,6 +107,15 @@ internal partial class MainWindow {
         q.TextChanged+=(s,e)=>refresh();catBox.SelectionChanged+=(s,e)=>refresh();levels.SelectionChanged+=(s,e)=>refresh();order.SelectionChanged+=(s,e)=>refresh();renderRows();
         if(state==0)AddPlanRecommendations(recommendations);
     }
+    static void AddReadingEstimate(Panel host,Entry book){
+        var estimate=ReadingEstimate.For(book,DateTime.UtcNow);
+        if(estimate==null)return;
+        bool ready=estimate.Hours.HasValue;
+        string color=ready?U.Aqua:U.Muted;
+        var line=U.Wrap(U.Margin(U.Row(U.Margin(U.Icon("\uE823",13,color),0,0,6,0),
+            U.T(estimate.Duration,13,color,ready)),0,0,12,0),U.T(estimate.Timing,12,ready?U.Soft:U.Muted));
+        host.Children.Add(U.Margin(line,0,8,0,0));
+    }
     FrameworkElement BookRow(Entry e){
         if(e.IsReadingPlan)return PlanCard(e);
         bool placeholder=CanChooseBooks(e)&&!M.InPlan(e);
@@ -126,6 +135,7 @@ internal partial class MainWindow {
             else if(e.Total>0){
                 panel.Children.Add(U.Margin(U.End(U.T(e.Page+" / "+e.Total+" "+e.Unit,12,U.Soft),U.Number(Model.Percent(e.Progress),16,U.Mint)),0,12,0,5));
                 panel.Children.Add(U.Bar(e.Progress));
+                AddReadingEstimate(panel,e);
             }
             var latest=e.History.LastOrDefault();
             panel.Children.Add(U.Margin(U.End(U.T(latest==null?"早期记录 · 尚无更新时间":"最近更新  "+latest.LocalTime,12,U.Muted),
