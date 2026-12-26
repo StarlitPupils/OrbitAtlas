@@ -2,9 +2,9 @@
 using System.Reflection;
 
 [assembly: AssemblyProduct("OrbitAtlas")]
-[assembly: AssemblyVersion("1.4.2.0")]
-[assembly: AssemblyFileVersion("1.4.2.0")]
-[assembly: AssemblyInformationalVersion("v1.4.2")]
+[assembly: AssemblyVersion("1.4.3.0")]
+[assembly: AssemblyFileVersion("1.4.3.0")]
+[assembly: AssemblyInformationalVersion("v1.4.3")]
 
 namespace Orbit {
 internal static class ReleaseInfo {

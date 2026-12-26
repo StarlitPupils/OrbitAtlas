@@ -42,7 +42,25 @@ internal static partial class Checks {
         var reply=Request("ui",label=="BACK"?"0":ActionId(db,label).ToString(),"",fields);
         Check(reply.ContainsKey("sheet")||reply.ContainsKey("closeSheet")||reply.ContainsKey("openSubject"),label+" "+db.Message);
     }
+    static void CheckCommandSharing(string dir){
+        var path=Path.Combine(dir,"command.json");
+        const string edit="{\"serial\":1,\"value\":\"更新进度\"}";
+        string payload;
+        File.WriteAllText(path,edit);
+        foreach(var mode in new[]{FileShare.None,FileShare.Read}){
+            using(var held=new FileStream(path,FileMode.Open,FileAccess.Read,mode)){
+                Check(!Session.TryConsumeCommand(path,out payload)&&payload==null,"Dispatched while command was locked");
+            }
+            Check(File.Exists(path),"Lost command during sharing conflict");
+        }
+        Check(Session.TryConsumeCommand(path,out payload)&&payload==edit,"Lost edit after unlock");
+        Check(!Session.TryConsumeCommand(path,out payload),"Command was read twice");
+        File.WriteAllBytes(path,new byte[512*1024+1]);
+        Check(!Session.TryConsumeCommand(path,out payload)&&!File.Exists(path),"Oversize command not discarded");
+        Console.WriteLine("PASS command read and delete contention, recovery and single delivery");
+    }
     static int Studio(string dir){
+        CheckCommandSharing(dir);
         Seed(dir);db=new Workspace(dir,true);
         Check(!typeof(Model).Assembly.GetReferencedAssemblies().Any(x=>x.Name.StartsWith("Presentation")),"Shipped a WPF workbench");
         foreach(string action in new[]{"template","pending","learned","work","catalog","topics","route","sharing","settings","assessment","add"}){

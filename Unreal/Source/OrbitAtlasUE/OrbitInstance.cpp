@@ -94,7 +94,7 @@ void UOrbitInstance::OnStart(){
             PC->SetInputMode(FInputModeUIOnly().SetWidgetToFocus(Desk).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
         }
         if(auto Window=View->GetWindow()){
-            Window->SetTitle(FText::FromString(TEXT("OrbitAtlas   /   v1.4.2")));
+            Window->SetTitle(FText::FromString(TEXT("OrbitAtlas   /   v1.4.3")));
             if(!Directory.IsEmpty()){
                 TWeakPtr<SOrbitDesk> weak=Desk;
                 Window->SetRequestDestroyWindowOverride(FRequestDestroyWindowOverride::CreateLambda([weak](const TSharedRef<SWindow>&){

@@ -16,11 +16,14 @@ inline P Orbit(float a,float rx,float ry,float twist=0.f){
     const float x=rx*FMath::Cos(a),y=ry*FMath::Sin(a);
     return P(x*FMath::Cos(twist)-y*FMath::Sin(twist),x*FMath::Sin(twist)+y*FMath::Cos(twist));
 }
-constexpr uint32 White=0xf1f8ff, Soft=0xb8cee7, Muted=0x86a4c8, Cyan=0x4ce5fc, Violet=0xb599ff, Gold=0xf9c37b;
+constexpr uint32 White=0xf1f8ff, Soft=0xc3d6eb, Muted=0x9db8d7, Cyan=0x4ce5fc, Violet=0xb599ff, Gold=0xf9c37b;
+FSlateFontInfo Typeface(float pixels,bool bold=false);
 struct Layout {
-    float S;
+    float S,Dpi;
+    float PixelScale()const{return S*Dpi;}
     P Shift;
     Layout(const FGeometry& G){
+        Dpi=FMath::Max(.01f,G.GetAccumulatedLayoutTransform().GetScale());
         auto Size=G.GetLocalSize();
         S=FMath::Max(.05f,FMath::Min(float(Size.X/1480),float(Size.Y/900)));
         Shift=P((Size.X-1480*S)*.5,(Size.Y-900*S)*.5);
@@ -121,39 +124,7 @@ struct Paint : Layout {
             Line(prev,p,col,alpha,w);prev=p;
         }
     }
-    FSlateFontInfo Font(float size,bool bold){
-        return FCoreStyle::GetDefaultFontStyle(bold?"Bold":"Regular",FMath::Max(7,FMath::RoundToInt(size*S*.75f)));
-    }
-    void Text(float x,float y,FString text,float size=16,uint32 color=White,bool bold=false,float limit=0,float align=0){
-        if(text.IsEmpty())return;
-        // The design canvas always fits. Scale type within its hit box rather than cropping controls.
-        float factor=UiScale;
-        if(factor>1&&limit>0){
-            const float width=Measures->Measure(text,Font(size,bold)).X;
-            factor=FMath::Clamp(limit*S/FMath::Max(width,1.f),1.f,UiScale);
-        }
-        y-=size*(factor-1.f)*.48f;
-        auto font=Font(size*factor,bold);
-        // Integer font sizes can round a fitted label just over its bounds.
-        // Prefer the last size that fits before shortening the actual text.
-        if(limit>0&&factor>1.f){
-            const int base=Font(size,bold).Size;
-            while(font.Size>base&&Measures->Measure(text,font).X>limit*S)--font.Size;
-        }
-        if(limit>0&&Measures->Measure(text,font).X>limit*S){
-            int a=0,b=text.Len();
-            while(b-a>1){
-                int mid=(a+b)/2;
-                if(Measures->Measure(text.Left(mid)+TEXT("…"),font).X>limit*S)b=mid;
-                else a=mid;
-            }
-            text=text.Left(a)+TEXT("…");
-        }
-        if(align>0)x-=Measures->Measure(text,font).X*align/S;
-        auto pos=ToLocal(P(x,y));
-        FSlateDrawElement::MakeText(Out,Layer+1,Geo.ToPaintGeometry(P(1480*S,90*S),FSlateLayoutTransform(pos)),
-            text,font,ESlateDrawEffect::None,FLinearColor::FromSRGBColor(Ink(color)));
-    }
+    void Text(float x,float y,FString text,float size=16,uint32 color=White,bool bold=false,float limit=0,float align=0);
     void Center(float x,float y,const FString& s,float size=16,uint32 c=White,bool bold=false,float width=0){
         Text(x,y,s,size,c,bold,width,.5f);
     }

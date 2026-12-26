@@ -42,6 +42,22 @@ internal static partial class Checks {
         },"Unable to render "+command);
         await Task.Delay(after);
     }
+    // Check actual output pixels in the "正在学习" navigation label. Exclude the
+    // icon and count. Require multiple foreground pixels per scanline to ignore
+    // antialiasing fringes, without tying the test to a particular font file.
+    static void CheckSmallText(System.Drawing.Bitmap image){
+        double scale=Math.Min(image.Width/1480.0,image.Height/900.0);
+        double x=(image.Width-1480*scale)/2,y=(image.Height-900*scale)/2;
+        int first=image.Height,last=-1,ink=0;
+        for(int j=(int)(y+398*scale);j<y+445*scale;j++){
+            int row=0;
+            for(int i=(int)(x+75*scale);i<x+194*scale;i++)
+                if(image.GetPixel(i,j).G>120)row++;
+            if(row>=2){first=Math.Min(first,j);last=j;ink+=row;}
+        }
+        Console.WriteLine("Navigation ink at {0} px: {1} rows, {2} bright pixels",image.Width,last-first+1,ink);
+        Check(last-first+1>=12&&ink>=135,"Undersized or missing CJK navigation text");
+    }
     static async Task Snap(string name){
         await Frame("snap",180);
         var file=run.FileAt("screen.png");
@@ -55,6 +71,11 @@ internal static partial class Checks {
             if(name=="4k")Check(bitmap.Width==3840&&bitmap.Height==2160,"4K output size");
             if(name=="fullscreen")Check(bitmap.Size==Screen.PrimaryScreen.Bounds.Size,"Native fullscreen failed");
             if(name=="windowed")Check(bitmap.Width<Screen.PrimaryScreen.Bounds.Width&&bitmap.Height<Screen.PrimaryScreen.Bounds.Height,"Window restore");
+            if(name=="compact"||name=="compact80"||name=="compact150"){
+                Check(bitmap.Width==960&&bitmap.Height==540,"Compact output size");
+                CheckSmallText(bitmap);
+            }
+            if(name=="resized"||name=="fractional")CheckSmallText(bitmap);
             if(name=="resized")Check(bitmap.Width==1280&&bitmap.Height==720,"Resize failed");
         }
         Check(!run.engine.HasExited&&pid==run.engine.Id&&Application.OpenForms.Count==0,"Unexpected workbench window");
@@ -142,6 +163,18 @@ internal static partial class Checks {
         await Task.Delay(500);await Frame("do-"+ActionId(run.db,"确认"),680);
         Check(!run.db.Editing,"Discarded draft is still open");
         await Select("go-107","显示与设置");await Snap("settings");
+        await Frame("set-width=960");await Frame("set-height=540");await Press("应用分辨率","显示与设置");
+        await Task.Delay(1050);await Snap("compact");
+        await Press("80%","显示与设置");await Snap("compact80");
+        await Press("150%","显示与设置");await Snap("compact150");
+        await Press("100%","显示与设置");
+        await Select("go-106","正在学习");await Snap("compactShelf");
+        await Press("更新进度","更新进度");await Frame("set-page=271");await Frame("go-22",1500);
+        await Frame("do-"+ActionId(run.db,"保存记录"));await Until(()=>run.db.Title=="正在学习","Resized edit");
+        Check(Repository.Load(Path.Combine(folder,"library.xml")).Entries[0].Page==271,"Reflow lost draft");
+        await Select("go-107","显示与设置");
+        await Frame("set-width=1366");await Frame("set-height=768");await Press("应用分辨率","显示与设置");
+        await Task.Delay(1050);await Snap("fractional");
         await Press("1280 × 720","显示与设置");await Task.Delay(700);await Snap("resized");
         await Press("节能   24","显示与设置");await Measure("settings");
         await Frame("math");await Snap("math");

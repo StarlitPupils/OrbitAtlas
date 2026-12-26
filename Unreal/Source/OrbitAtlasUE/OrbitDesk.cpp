@@ -19,7 +19,7 @@ void SOrbitDesk::Construct(const FArguments& args){
     else Data=Read(TEXT("atlas.json"));
     if(Data){Revision=Num(Data,TEXT("rev"));Play=Data->GetBoolField(TEXT("motion"));}
     SetCanTick(true);
-    InitializeStudio();ApplySettings();
+    InitializeStudio();
     ChildSlot[SNew(SConstraintCanvas)
         +SConstraintCanvas::Slot().Anchors(FAnchors(0,0)).Alignment(FVector2D(0,0))
         .Offset_Lambda([this]{
@@ -36,7 +36,7 @@ void SOrbitDesk::Construct(const FArguments& args){
             SNew(SScaleBox).Stretch(EStretch::ScaleToFit)
             [SNew(SBox).WidthOverride_Lambda([this]{return FOptionalSize(Tab==2?918.f:230.f);}).HeightOverride(48)
             [SAssignNew(Input,SEditableTextBox).Style(&TextField)
-            .Font(FCoreStyle::GetDefaultFontStyle("Regular",13))
+            .Font(Typeface(17))
             .Padding(FMargin(12,6))
             .BackgroundColor(FLinearColor::White)
             .ForegroundColor(FLinearColor::White)
@@ -44,7 +44,7 @@ void SOrbitDesk::Construct(const FArguments& args){
             .OnTextCommitted_Lambda([this](const FText&,ETextCommit::Type How){if(How==ETextCommit::OnEnter)Submit();})]]
         ]
     ];
-    UpdateInput();
+    ApplySettings();UpdateInput();
 }
 SOrbitDesk::Obj SOrbitDesk::Read(const FString& name)const{
     FString content;Obj result;
@@ -244,6 +244,7 @@ void SOrbitDesk::RequestClose(){
 }
 void SOrbitDesk::Tick(const FGeometry& g,double now,float dt){
     SCompoundWidget::Tick(g,now,dt);
+    ResizeType(g,now);
     const bool active=FSlateApplication::Get().IsActive();
     Idle+=dt;
     if(Sheet&&Num(Sheet,TEXT("poll"))>0&&!Pending&&(AutoRefresh-=dt)<0){

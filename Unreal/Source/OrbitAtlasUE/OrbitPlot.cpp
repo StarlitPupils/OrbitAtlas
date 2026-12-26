@@ -89,10 +89,13 @@ void SOrbitDesk::DrawChart(Paint& p)const{
         bool hot=Over(x,y,w,h);
         uint32 hue=node.Style==1?Cyan:node.Style==2?Gold:node.Style==3?c:0x96bbd3;
         if(node.Style!=4)p.Panel(x,y,w,h,hot?0x164660:node.Style==1?0x0e3d4c:0x10263c,hot?c:node.Style?hue:0x305272,7);
-        if(GraphScale<.39f)continue;
+        // At overview zoom sacrifice secondary lines before they collide.
+        const float heightPx=h*p.PixelScale();
+        if(GraphScale<.39f||heightPx<13.f||(w-8)*p.PixelScale()<22.f)continue;
+        const bool twoLines=!node.Sub.IsEmpty()&&heightPx>=32.f*p.UiScale;
         float font=FMath::Min(23.f,16.f*GraphScale);
-        p.Center(x+w/2,y+h*(node.Sub.IsEmpty()?.5f:.31f)-font*.64f,node.Title,font,node.Style==4?Muted:White,true,w-8);
-        if(!node.Sub.IsEmpty())p.Center(x+w/2,y+h*.69f-font*.5f,node.Sub,font*.8f,hue,true,w-8);
+        p.Center(x+w/2,y+h*(twoLines?.28f:.5f)-font*.64f,node.Title,font,node.Style==4?Muted:White,true,w-8);
+        if(twoLines)p.Center(x+w/2,y+h*.72f-font*.5f,node.Sub,font*.8f,hue,true,w-8);
         if(ChartType==TEXT("radar")&&Nodes.Num()<3)p.Meter(x+12,y+h-10,w-24,node.Score/100,c,4);
     }
     p.Flush();p.Out.PopClip();p.Layer+=2;

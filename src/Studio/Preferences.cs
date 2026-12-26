@@ -60,7 +60,7 @@ internal sealed partial class Workspace {
             Help("窗口可自由拖动边缘调整大小。按 F11 或 Alt + Enter 在桌面原生分辨率全屏与窗口之间切换。");
             Card(new[]{Tag("界面缩放    "+Scale+"%",181)}.Concat(new[]{80,90,100,110,125,150}.Select(z=>
                 B(z+"%",()=>DisplayScale(z),Scale==z?"main":"button"))).ToArray());
-            Help("Ctrl + / Ctrl − 调整文字、按钮和表单，Ctrl 0 恢复 100%。画布保持适应窗口。");
+            Help("Ctrl + / Ctrl − 调整界面，Ctrl 0 恢复 100%。小窗口会自动调整字号并换行。");
             Card(Tag("前台动效上限"),B("节能   24",()=>ScreenMode(Width,Height,24,true),Fps==24?"main":"button"),
                 B("均衡   45",()=>ScreenMode(Width,Height,45,true),Fps==45?"main":"button"),B("流畅   60",()=>ScreenMode(Width,Height,60,true),Fps==60?"main":"button"),
                 B("高刷新   90",()=>ScreenMode(Width,Height,90,true),Fps==90?"main":"button"));

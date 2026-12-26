@@ -56,28 +56,63 @@ void SOrbitDesk::ApplySettings(){
     float next=FMath::Clamp(float(Num(Data,TEXT("scale")))*.01f,.8f,1.5f);
     if(!FMath::IsNearlyEqual(next,UiScale)){
         UiScale=next;
-        if(Input)Input->SetFont(FCoreStyle::GetDefaultFontStyle("Regular",FMath::RoundToInt(13.f*UiScale)));
-        if(Sheet){
-            if(Rows)Offsets.Add(Str(Sheet,TEXT("key")),Rows->GetScrollOffset());
-            for(int i=0;i<Count(Sheet,TEXT("rows"));i++){
-                auto row=Item(Sheet,TEXT("rows"),i);
-                for(int j=0;j<Count(row,TEXT("cells"));j++){
-                    auto field=Item(row,TEXT("cells"),j);
-                    if(auto val=Values.Find(Str(field,TEXT("key"))))field->SetStringField(TEXT("text"),*val);
-                }
-            }
-            SetSheetSize();if(Graph)ReadChart();BuildRows();
-        }
-        Invalidate(EInvalidateWidgetReason::Layout);
+        RefreshType();
     }
+}
+void SOrbitDesk::ResizeType(const FGeometry& geometry,double now){
+    if(geometry.GetLocalSize().X<1||geometry.GetLocalSize().Y<1)return;
+    // Only reflow at stable breakpoints. Slate handles fractional zoom within
+    // each band without rebuilding the document during every resize frame.
+    const float unit=Layout(geometry).PixelScale();
+    const float next=FMath::Clamp(FMath::RoundToFloat(8.f*.93f/unit)/8.f,1.f,1.5f);
+    if(next!=PendingBoost){PendingBoost=next;LastResize=now;}
+    if(next==ReadBoost||(Started&&now-LastResize<.14))return;
+    ReadBoost=next;
+    RefreshType();
+}
+void SOrbitDesk::RefreshType(){
+    if(Input)Input->SetFont(Typeface(17.f*FMath::Min(1.5f,UiScale*ReadBoost)));
+    if(Sheet){
+        FString activeField;
+        for(const auto& pair:Editors){
+            auto editor=pair.Value.Pin();
+            if(editor&&(editor->HasKeyboardFocus()||editor->HasFocusedDescendants())){
+                activeField=pair.Key;
+                break;
+            }
+        }
+        const float offset=Rows->GetScrollOffset();
+        // The command view stays live. Carry values from the current editors,
+        // not the last values saved to disk, into the new row layout.
+        for(int i=0;i<Count(Sheet,TEXT("rows"));i++){
+            auto row=Item(Sheet,TEXT("rows"),i);
+            for(int j=0;j<Count(row,TEXT("cells"));j++){
+                auto field=Item(row,TEXT("cells"),j);
+                if(auto val=Values.Find(Str(field,TEXT("key"))))field->SetStringField(TEXT("text"),*val);
+            }
+        }
+        float old=ToolbarHeight;
+        SetSheetSize();
+        if(Graph)GraphPan.Y+=(ToolbarHeight-old)*.5f;
+        BuildRows();
+        Rows->SetScrollOffset(offset);
+        if(!activeField.IsEmpty()){
+            if(auto editor=Editors.FindRef(activeField).Pin())
+                FSlateApplication::Get().SetKeyboardFocus(editor,EFocusCause::SetDirectly);
+        }
+    }
+    Invalidate(EInvalidateWidgetReason::Layout);
 }
 void SOrbitDesk::ChangeScale(int percent){
     if(!Pending)Send(TEXT("scale"),TEXT(""),FString::FromInt(FMath::Clamp(percent,80,150)));
 }
-float SOrbitDesk::PaperZoom()const{return Graph?FMath::Min(UiScale,1.20f):UiScale;}
+float SOrbitDesk::PaperZoom()const{
+    const float zoom=UiScale+(ReadBoost-1.f)*(.5f+.5f*UiScale);
+    return Graph?FMath::Min(zoom,FMath::Max(ReadBoost,1.20f)):zoom;
+}
 void SOrbitDesk::SetSheetSize(){
     const float scale=PaperZoom();
-    ToolbarHeight=Graph?FMath::Max(108.f,108.f*scale):108.f;
+    ToolbarHeight=Graph?FMath::Max(112.f,116.f*scale):108.f;
     Paper->SetWidthOverride(1136.f/scale);
     Paper->SetHeightOverride((Graph?ToolbarHeight:681.f)/scale);
 }
@@ -154,7 +189,7 @@ void SOrbitDesk::ReturnFromSheet(){
 }
 void SOrbitDesk::ClearSheet(){
     Panning=false;HasDraft=false;
-    Edges.Reset();Nodes.Reset();Graph.Reset();Sheet.Reset();Values.Reset();Offsets.Reset();
+    Edges.Reset();Nodes.Reset();Graph.Reset();Sheet.Reset();Values.Reset();Editors.Reset();Offsets.Reset();
     Rows->ClearChildren();Scale->SetVisibility(EVisibility::Collapsed);
 }
 void SOrbitDesk::ReplaceSheet(const Obj& next){
@@ -176,9 +211,15 @@ void SOrbitDesk::ReplaceSheet(const Obj& next){
 void SOrbitDesk::BuildRows(){
     static const FSlateRoundedBoxBrush tile(Colour(0x0c1d32),11.f,Colour(0x1e3952),1.f);
     static const FSlateRoundedBoxBrush header(Colour(0x102940),11.f,Colour(0x26516a),1.f);
-    Values.Reset();
+    Values.Reset();Editors.Reset();
     Rows->ClearChildren();
     const int submit=Num(Sheet,TEXT("enter"));
+    const float renderScale=FMath::Max(.5f,Layout(GetCachedGeometry()).PixelScale()*PaperZoom());
+    const float gap=Graph?6.f:10.f;
+    const float padding=Graph?7.f:11.f;
+    const auto measure=FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+    const auto buttonFace=Typeface(16,true),bodyFace=Typeface(18),mutedFace=Typeface(16);
+    const auto titleFace=Typeface(22,true),tagFace=Typeface(17,true);
     for(int i=0;i<Count(Sheet,TEXT("rows"));++i){
         auto row=Item(Sheet,TEXT("rows"),i);
         int tone=Num(row,TEXT("tone"));
@@ -186,25 +227,27 @@ void SOrbitDesk::BuildRows(){
         auto lines=SNew(SVerticalBox);
         auto bar=SNew(SHorizontalBox);
         float used=0;
-        const auto measure=FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
         const float available=1136.f/PaperZoom()-(tone?66.f:32.f);
         for(int j=0;j<Count(row,TEXT("cells"));++j){
             auto field=Item(row,TEXT("cells"),j);
             auto kind=Str(field,TEXT("kind")),text=Str(field,TEXT("text")),key=Str(field,TEXT("key"));
-            float width=Num(field,TEXT("w"));
+            float width=FMath::Min(float(Num(field,TEXT("w"))),available);
             int id=Num(field,TEXT("id"));
             TSharedPtr<SWidget> child;
             if(kind==TEXT("input")||kind==TEXT("memo")){
                 Values.Add(key,text);
                 auto changed=[this,key](const FText& value){Values.Add(key,value.ToString().Left(6000));};
-                auto font=FCoreStyle::GetDefaultFontStyle("Regular",13);
+                auto font=bodyFace;
                 if(kind==TEXT("memo")){
-                    child=SNew(SBox).HeightOverride(110)[SNew(SMultiLineEditableTextBox).Style(&TextField)
+                    TSharedPtr<SMultiLineEditableTextBox> memo;
+                    child=SNew(SBox).HeightOverride(110)[SAssignNew(memo,SMultiLineEditableTextBox).Style(&TextField)
                         .Text(FText::FromString(text)).AutoWrapText(true).Font(font)
                         .Padding(FMargin(12,8)).ForegroundColor(Colour(White)).BackgroundColor(FLinearColor::White)
                         .HintText(FText::FromString(Str(field,TEXT("hint")))).OnTextChanged_Lambda(changed)];
+                    Editors.Add(key,memo);
                 }else{
-                    child=SNew(SBox).HeightOverride(41)[SNew(SEditableTextBox).Style(&TextField)
+                    TSharedPtr<SEditableTextBox> entry;
+                    child=SNew(SBox).MinDesiredHeight(42)[SAssignNew(entry,SEditableTextBox).Style(&TextField)
                         .Text(FText::FromString(text)).Font(font).Padding(FMargin(12,7))
                         .ForegroundColor(Colour(White)).FocusedForegroundColor(Colour(White))
                         .BackgroundColor(FLinearColor::White).SelectAllTextWhenFocused(true)
@@ -212,41 +255,46 @@ void SOrbitDesk::BuildRows(){
                         .OnTextChanged_Lambda(changed).OnTextCommitted_Lambda([this,submit](const FText&,ETextCommit::Type how){
                             if(how==ETextCommit::OnEnter&&submit>0)SubmitSheet(submit);
                         })];
+                    Editors.Add(key,entry);
                 }
             }else if(id>0){
                 bool main=kind==TEXT("main"),warning=kind==TEXT("warn");
-                auto label=SNew(STextBlock).Text(FText::FromString(text)).Font(FCoreStyle::GetDefaultFontStyle("Bold",12))
+                // Match the line's actual Slate layout scale. After rasterization
+                // a four-glyph caption can be wider than its unscaled estimate.
+                const float labelWidth=measure->Measure(text,buttonFace,renderScale).X/renderScale;
+                const float desired=FMath::CeilToFloat(labelWidth)+2*padding+5.f;
+                width=FMath::Min(available,FMath::Max(width,desired));
+                auto label=SNew(STextBlock).Text(FText::FromString(text)).Font(buttonFace)
                     .ColorAndOpacity(Colour(main?0x051929:warning?0xffadac:Tone())).Justification(ETextJustify::Center)
-                    .AutoWrapText(false);
+                    .AutoWrapText(desired>available).WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping);
                 child=SNew(SBox).MinDesiredHeight(39)[SNew(SButton)
                     .ButtonStyle(main?&Primary:warning?&Warning:&Secondary)
-                    .HAlign(HAlign_Center).VAlign(VAlign_Center).ContentPadding(FMargin(12,7))
+                    .HAlign(HAlign_Center).VAlign(VAlign_Center).ContentPadding(FMargin(padding,6))
                     .OnClicked_Lambda([this,id](){SubmitSheet(id);return FReply::Handled();})[label]];
             }else if(kind==TEXT("meter")){
                 float q=FMath::Clamp(float(Num(field,TEXT("value"))),0.f,1.f);
                 child=SNew(SBox).HeightOverride(7)[SNew(SProgressBar).Percent(q).FillColorAndOpacity(Colour(Tone()))];
             }else{
                 bool large=kind==TEXT("title"),small=kind==TEXT("muted"),accent=kind==TEXT("tag");
-                child=SNew(STextBlock).Text(FText::FromString(text)).AutoWrapText(true)
-                    .Font(FCoreStyle::GetDefaultFontStyle(large||accent?"Bold":"Regular",large?16:small?11:13))
+                child=SNew(STextBlock).Text(FText::FromString(text)).AutoWrapText(true).WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping)
+                    .Font(large?titleFace:small?mutedFace:accent?tagFace:bodyFace)
                     .LineHeightPercentage(1.14f).ColorAndOpacity(Colour(large?White:small?Muted:accent?Tone():Soft));
             }
-            const float needed=width>0?width:id>0?measure->Measure(text,FCoreStyle::GetDefaultFontStyle("Bold",12)).X+30.f:
+            const float needed=width>0?width:
                 kind==TEXT("input")?160.f:kind==TEXT("meter")?72.f:kind==TEXT("title")?192.f:142.f;
-            if(used>0&&used+12+needed>available){
+            if(used>0&&used+gap+needed>available){
                 lines->AddSlot().AutoHeight().Padding(0,0,0,7)[bar];
                 bar=SNew(SHorizontalBox);used=0;
             }
-            const float pad=used>0?10.f:0.f;
+            const float pad=used>0?gap:0.f;
             used+=needed+pad;
             if(width>0)bar->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(pad,0,0,0)
                 [SNew(SBox).WidthOverride(width)[child.ToSharedRef()]];
-            else if(id)bar->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(pad,0,0,0)[child.ToSharedRef()];
             else bar->AddSlot().FillWidth(1).VAlign(VAlign_Center).Padding(pad,0,0,0)[child.ToSharedRef()];
         }
         lines->AddSlot().AutoHeight()[bar];
-        if(tone)Rows->AddSlot().Padding(0,0,4,9)[SNew(SBorder).BorderImage(tone==2?&header:&tile).Padding(FMargin(18,13))[lines]];
-        else Rows->AddSlot().Padding(1,2,4,Graph?7:11)[lines];
+        if(tone)Rows->AddSlot().Padding(0,0,4,Graph?4:9)[SNew(SBorder).BorderImage(tone==2?&header:&tile).Padding(FMargin(18,13))[lines]];
+        else Rows->AddSlot().Padding(1,2,4,Graph?4:11)[lines];
     }
     Rows->SetScrollOffset(Num(Sheet,TEXT("reset"))?0:Offsets.FindRef(Str(Sheet,TEXT("key"))));
 }

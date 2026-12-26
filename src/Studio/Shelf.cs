@@ -17,7 +17,7 @@ internal sealed partial class Workspace {
             if(due.Count>0)Card(T("到期复习   "+due.Count+" 项     /     "+due[0].Name),B("查看复习清单",()=>Practices(null,true)));
             var books=M.ExpandBooks(all).Where(x=>x.Kind=="书籍").ToList();
             long done=books.Sum(e=>(long)e.Page),total=books.Sum(e=>(long)e.Total);
-            Header(all.Count+" 项记录    /    "+books.Count+" 本书     ·     "+done+" / "+total+" 页",
+            Header(all.Count+" 项记录  /  "+books.Count+" 本书  ·  "+done+" / "+total+"\u00a0页",
                 B("教材库",()=>Books(null,state)),B("新建书单",()=>Pick("选择学习主题",t=>ChoosePlan(t,false))),
                 B("添加记录",()=>Edit(new Entry{State=state}),"main"));
             if(total>0)Row(Bar((double)done/total),Tag(Model.Percent((double)done/total),88));

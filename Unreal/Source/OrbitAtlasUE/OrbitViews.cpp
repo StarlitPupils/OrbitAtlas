@@ -27,7 +27,9 @@ void SOrbitDesk::Reader(Paint& p)const{
         float y=211+i*97;bool hot=Zone(307,y,664,87,400+i);
         p.Panel(307,y,664,87,index==Selected?0x102b45:0x0b192c,index==Selected||hot?c:0x223953);
         p.Text(327,y+12,Str(book,TEXT("name")),18,White,true,438);
-        p.Text(948,y+14,Str(book,TEXT("duration")),15,c,true,175,1);
+        FString duration=Str(book,TEXT("duration"));
+        if(p.PixelScale()<.95f)duration.RemoveFromStart(TEXT("预计还需 "));
+        p.Text(948,y+14,duration,15,c,true,175,1);
         float f=Ratio(Num(book,TEXT("page")),Num(book,TEXT("total")));
         p.Meter(328,y+52,432,f,c,6);p.Text(944,y+42,Percent(f*100),18,White,true,0,1);
     }
@@ -41,13 +43,19 @@ void SOrbitDesk::Reader(Paint& p)const{
     p.Text(1024,333,NumText(Num(book,TEXT("page")))+TEXT(" / ")+NumText(Num(book,TEXT("total")))+TEXT(" ")+Str(book,TEXT("unit")),19,Soft,true);
     p.Text(1024,391,Str(book,TEXT("duration")),26,c,true,386);
     p.Text(1024,435,Str(book,TEXT("timing")),16,Soft,false,382);
-    p.Text(1024,472,Str(book,TEXT("basis")),14,Muted,false,389);
+    FString basis=Str(book,TEXT("basis"));
+    int32 split;
+    const bool wrap=basis.FindLastChar(TCHAR(0x00B7),split);
+    if(wrap){
+        p.Text(1024,471,basis.Left(split).TrimEnd(),14,Muted,false,389);
+        p.Text(1024,660,basis.Mid(split+1).TrimStart(),14,Soft,false,389);
+    }else p.Text(1024,471,basis,14,Muted,false,389);
     if(Input->GetVisibility()==EVisibility::Visible){
         p.Text(1024,511,TEXT("当前页码"),16,White,true);
         Button(p,1265,545,148,48,TEXT("保存页码"),6,true);
     }
     p.Text(1024,623,TEXT("最近更新   ")+Str(book,TEXT("stamp")),15,Muted,false,383);
-    p.Text(1024,682,TEXT("估算包含两次记录之间的休息时间。"),15,Soft);
+    p.Text(1024,701,TEXT("估算含两次记录间的休息时间。"),15,Soft,false,390);
     Button(p,1024,762,185,48,TEXT("知识点与进度"),111);
     Button(p,1220,762,194,48,TEXT("更新历史"),112);
 }
@@ -63,8 +71,9 @@ void SOrbitDesk::Detail(Paint& p,const Obj& f,float x,float y,float w,float h)co
     p.Rect(left,y+190,limit,1,0x224362);
     p.Text(left,y+211,TEXT("学习任务"),15,c,true);
     FString task=Str(f,TEXT("task"));
-    int wrap=FMath::Max(12,int(limit/17.f));
-    for(int i=0;i<3&&i*wrap<task.Len();i++)p.Text(left,y+244+24*i,task.Mid(i*wrap,wrap),16,White,false,limit);
+    const float glyph=FMath::Max(16.f*p.PixelScale(),14.f)*p.UiScale;
+    int wrap=FMath::Max(10,int(limit*p.PixelScale()/(glyph+1.f)));
+    for(int i=0;i<3&&i*wrap<task.Len();i++)p.Text(left,y+241+29*i,task.Mid(i*wrap,wrap),16,White,false,limit);
     p.Text(left,y+332,TEXT("推荐教材"),15,c,true);
     p.Text(left,y+362,Str(f,TEXT("book")),17,White,true,limit);
     p.Text(left,y+395,Str(f,TEXT("source")),14,Soft,false,limit);
@@ -113,9 +122,9 @@ void SOrbitDesk::Assessment(Paint& p)const{
         auto axis=Item(m,TEXT("areas"),i);
         for(int j=1;j<=5;j++)p.Line(v(i,j*39),v(i+1,j*39),c,.22f);
         p.Line(center,v(i,195),c,.26f);edges.Add(v(i,Num(axis,TEXT("score"))*1.95f));
-        P label=v(i,233);bool hot=Zone(label.X-83,label.Y-19,166,44,300+i);
-        p.Center(label.X,label.Y-18,Str(axis,TEXT("name")),15,hot||Axis==i?c:White,true,162);
-        p.Center(label.X,label.Y+4,Decimal(Num(axis,TEXT("score"))),15,c,true);
+        P label=v(i,233);bool hot=Zone(label.X-86,label.Y-24,172,51,300+i);
+        p.Center(label.X,label.Y-23,Str(axis,TEXT("name")),15,hot||Axis==i?c:White,true,172);
+        p.Center(label.X,label.Y+6,Decimal(Num(axis,TEXT("score"))),15,c,true);
     }
     for(int i=0;i<n;i++){
         int idx=p.Base();p.Vertex(center,Ink(c,.03f));p.Vertex(edges[i],Ink(c,.32f));p.Vertex(edges[(i+1)%n],Ink(c,.32f));
@@ -139,7 +148,7 @@ void SOrbitDesk::Assessment(Paint& p)const{
 int32 SOrbitDesk::OnPaint(const FPaintArgs& args,const FGeometry& g,const FSlateRect& clip,
     FSlateWindowElementList& list,int32 layer,const FWidgetStyle& style,bool enabled)const{
     Hits.Reset();Paint p(g,list,layer,Mesh);
-    p.UiScale=FMath::Min(UiScale,1.32f);
+    p.UiScale=FMath::Min(UiScale,FMath::Clamp(p.PixelScale()+.51f,1.08f,1.32f));
     if(Tab==5){
         p.Rect(-2000,-1500,6000,4000,0x040918);
         const auto c=Tone();
@@ -224,8 +233,8 @@ void SOrbitDesk::Frame(Paint& p)const{
     p.Glow(emblem,5,c);p.Glow(emblem+Orbit(Phase,24,9,Phase*.11f),2.6f,c);
     const float requested=p.UiScale;
     p.UiScale=1.f;
-    p.Text(86,24,TEXT("OrbitAtlas"),24,White,true,131);
-    p.Text(220,34,TEXT("1.4.2"),13,c,true,46);
+    p.Text(83,24,TEXT("OrbitAtlas"),23,White,true,134);
+    p.Text(220,34,TEXT("1.4.3"),12,c,true,51);
     p.UiScale=requested;
     int n=Count(Data,TEXT("subjects"));
     float x=306;
@@ -271,20 +280,21 @@ void SOrbitDesk::Frame(Paint& p)const{
     nav(1,706,201,tabs[1],Tab==1);
     nav(2,756,202,tabs[2],Tab==2);
     nav(1,806,105,TEXT("教材库"),section==105);
-    p.Center(132,866,TEXT("本地档案    ·    v1.4.2"),13,Muted,true);
+    p.Center(132,866,TEXT("本地档案    ·    v1.4.3"),13,Muted,true);
     if(!m){p.Center(860,403,TEXT("请从 OrbitAtlas.exe 启动以载入本地档案"),24);return;}
     if(Tab==4&&Sheet){
         Button(p,310,117,105,46,TEXT("←  返回"),16);
         p.Text(436,106,Str(Sheet,TEXT("title")),29,White,true,560);
-        p.Text(437,148,Str(Sheet,TEXT("caption")),15,Muted,false,Graph?562:970);
+        const bool display=Num(Sheet,TEXT("nav"))==107&&Str(Sheet,TEXT("title"))==TEXT("显示与设置");
+        p.Text(437,148,Str(Sheet,TEXT("caption")),15,Muted,false,Graph?562:display?292:970);
         if(Graph){
             Button(p,1023,117,91,42,TEXT("适应"),20);Button(p,1124,117,68,42,TEXT("－"),19);Button(p,1201,117,68,42,TEXT("＋"),18);
             Button(p,1278,117,163,42,TEXT("还原视图"),17);
-        }else if(Num(Sheet,TEXT("nav"))==107&&Str(Sheet,TEXT("title"))==TEXT("显示与设置")){
+        }else if(display){
             const auto size=GEngine->GameViewport->GetWindow();
             if(size){
                 const auto bounds=size->GetClientSizeInScreen();
-                p.Text(1241,125,FString::Printf(TEXT("当前   %d × %d"),int(bounds.X),int(bounds.Y)),16,c,true,200,1);
+                p.Text(1241,125,FString::Printf(TEXT("%d × %d"),int(bounds.X),int(bounds.Y)),16,c,true,239,1);
             }
             Button(p,1256,117,181,42,TEXT("恢复窗口大小"),22);
             Button(p,744,117,56,39,TEXT("－"),24);
@@ -321,11 +331,11 @@ void SOrbitDesk::Galaxy(Paint& p)const{
         if(Axis==j||hot){p.Light(v,74,74,c,.23f);p.Ring(center,266,266,0,c,1,3,u-.22f,.44f);}
         bool all=Num(area,TEXT("done"))>0&&Num(area,TEXT("done"))==Num(area,TEXT("total"));
         p.Panel(a.X-78,a.Y-27,156,54,hot||Axis==j?0x12405a:0x0b1c30,hot||Axis==j?c:0x29506c,12);
-        p.Center(a.X,a.Y-19,Str(area,TEXT("name")),16,Axis==j?c:White,true,147);
-        p.Center(a.X,a.Y+3,NumText(Num(area,TEXT("done")))+TEXT(" / ")+NumText(Num(area,TEXT("total"))),13,all?0x4ce8bf:Muted,true);
+        p.Center(a.X,a.Y-21,Str(area,TEXT("name")),16,Axis==j?c:White,true,147);
+        p.Center(a.X,a.Y+5,NumText(Num(area,TEXT("done")))+TEXT(" / ")+NumText(Num(area,TEXT("total"))),13,all?0x4ce8bf:Muted,true);
         p.Glow(a-Orbit(u,78,27),Axis==j?4:2.2f,c);
     }
-    p.Text(313,784,TEXT("拖动旋转   /   滚轮缩放   /   选择维度查看推荐"),14,Muted);
+    p.Text(313,784,TEXT("拖动旋转   /   滚轮缩放   /   选择维度查看推荐"),14,Muted,false,596);
     Button(p,920,774,115,38,TEXT("复位星图"),2);
     p.Panel(308,824,738,54,0x0a1b31,0x1a3852);
     p.Text(330,840,TEXT("已学知识点"),15,Soft);
@@ -350,7 +360,10 @@ void SOrbitDesk::Galaxy(Paint& p)const{
         p.Text(1106,514,Normalized?TEXT("归一化占比"):TEXT("独立推荐度"),15,Soft);
         p.Text(1417,502,Rating(f),28,c,true,145,1);
         p.Meter(1106,551,313,Num(f,Normalized?TEXT("share"):TEXT("fit"))*.01f,c,5);
-        p.Text(1106,583,Str(f,TEXT("advice")),15,Soft,false,310);
+        const auto advice=Str(f,TEXT("advice"));
+        int adviceChars=FMath::Max(8,FMath::FloorToInt(308*p.PixelScale()/(FMath::Max(15.f*p.PixelScale(),14.f)*p.UiScale+.6f)));
+        p.Text(1106,571,advice.Left(adviceChars),15,Soft,false,310);
+        if(advice.Len()>adviceChars)p.Text(1106,601,advice.Mid(adviceChars),15,Soft,false,310);
         p.Text(1106,640,TEXT("推荐教材"),14,Muted,true);
         p.Text(1106,667,Str(f,TEXT("book")),16,White,true,309);
         p.Text(1106,693,Str(f,TEXT("source")),14,Muted,false,309);

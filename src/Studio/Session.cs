@@ -148,6 +148,27 @@ internal sealed class Session:ApplicationContext {
             });
         }
     }
+    // Windows may deliver the rename event before the publisher releases
+    // command.json. Defer to the next timer tick, never block the UI thread.
+    // Consume before dispatch so a locked delete cannot replay a saved edit.
+    internal static bool TryConsumeCommand(string path,out string content){
+        content=null;
+        try{
+            string payload=null;
+            using(var file=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete)){
+                if(file.Length<=512*1024)
+                    using(var reader=new StreamReader(file,Encoding.UTF8))payload=reader.ReadToEnd();
+            }
+            File.Delete(path);
+            content=payload;
+            return payload!=null;
+        }catch(FileNotFoundException){return false;}
+        catch(IOException error){
+            int code=error.HResult&0xffff;
+            if(code==32||code==33)return false;
+            throw;
+        }
+    }
     void Tick(object sender,EventArgs args0){
         if(busy||done)return;
         busy=true;
@@ -183,10 +204,10 @@ internal sealed class Session:ApplicationContext {
             if(!parking&&now>=check){check=now.AddSeconds(1);db.Pump(now>=nextFeed&&!db.Test);if(now>=nextFeed)nextFeed=now.AddMinutes(15);}
             var path=FileAt("command.json");
             if(File.Exists(path)){
-                if(new FileInfo(path).Length>512*1024){Desktop.TryDelete(path);return;}
+                string payload;
+                if(!TryConsumeCommand(path,out payload))return;
                 Command cmd;
-                try{cmd=json.Deserialize<Command>(File.ReadAllText(path));}catch(ArgumentException){cmd=null;}
-                Desktop.TryDelete(path);
+                try{cmd=json.Deserialize<Command>(payload);}catch(ArgumentException){cmd=null;}
                 if(cmd!=null){
                     db.DisplayHandle=hwnd;
                     var reply=db.Dispatch(cmd);

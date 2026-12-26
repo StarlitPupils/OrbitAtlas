@@ -18,6 +18,10 @@ public:
     void SetSheetSize();
     void PresentationMode(bool on);
     float PaperZoom()const;
+    void ResizeType(const FGeometry& geometry,double now);
+    void RefreshType();
+    float ReadBoost=1.f,PendingBoost=1.f;
+    double LastResize=0;
     bool Normalized=false,PlayingLinks=false;
     float UiScale=1;
     double LastInteraction=0;
@@ -46,6 +50,7 @@ private:
     TSharedPtr<class SBox> Paper;
     TSharedPtr<class SScaleBox> Scale;
     TMap<FString,FString> Values;
+    TMap<FString,TWeakPtr<SWidget>> Editors;
     TMap<FString,float> Offsets;
     FButtonStyle Secondary,Primary,Warning;
     FEditableTextBoxStyle TextField;
