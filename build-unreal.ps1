@@ -18,7 +18,18 @@ try {
     $uat=Join-Path $Engine 'Engine\Build\BatchFiles\RunUAT.bat'
     if(!(Test-Path -LiteralPath $uat)){throw 'Set UE_57_ROOT to the UE_5.7 directory.'}
     New-Item -ItemType Directory -Path 'Unreal\Content' -Force | Out-Null
-    & $uat BuildCookRun "-project=$project" -targetplatform=Win64 -clientconfig=Shipping -noP4 -unattended -utf8output -build -cook -stage -package -pak -iostore -compressed -nodebuginfo -nocompileuat -map=/Engine/Maps/Entry -NoBootstrapExe
+    # A multi-target UAT call can forward -WaitMutex only to the inner game
+    # target. Retry the outer UBT invocation only on confirmed contention.
+    for ($attempt=1; $attempt -le 8; $attempt++) {
+        $contended=$false
+        & $uat BuildCookRun "-project=$project" -targetplatform=Win64 -clientconfig=Shipping -noP4 -unattended -utf8output -build -cook -stage -package -pak -iostore -compressed -nodebuginfo -nocompileuat -map=/Engine/Maps/Entry -NoBootstrapExe -WaitForUATMutex "-ubtargs=-WaitMutex" | ForEach-Object {
+            if ($_ -match 'Failed \(ConflictingInstance\)|A conflicting instance of Global\\UnrealBuildTool_Mutex') { $contended=$true }
+            Write-Output $_
+        }
+        if (!$LASTEXITCODE -or !$contended -or $attempt -eq 8) { break }
+        Write-Output 'Waiting for another Unreal build to finish...'
+        Start-Sleep -Seconds 12
+    }
     if($LASTEXITCODE){throw 'UE Shipping build failed'}
     $stage=(Resolve-Path 'Unreal\Saved\StagedBuilds\Windows').Path
     if(!(Test-Path -LiteralPath "$stage\OrbitAtlasUE\Binaries\Win64\OrbitAtlasUE-Win64-Shipping.exe")){throw 'Missing staged application'}

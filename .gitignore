@@ -32,6 +32,7 @@
 !/src/Studio/*.cs
 !/tests/StudioRegression.cs
 !/tests/SlateRegression.cs
+!/tests/ResourceProbe.cs
 !/src/theme.xaml
 !/src/app.manifest
 !/src/orbit.ico
@@ -81,3 +82,4 @@
 !/orbitatlas-settings.png
 !/orbitatlas-studio.png
 !/orbitatlas-route.png
+!/orbitatlas-ratings.png

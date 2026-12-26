@@ -39,6 +39,7 @@ struct Paint : Layout {
     TArray<FSlateVertex>& V;
     TArray<SlateIndex>& I;
     const FSlateBrush* WhiteBrush;
+    float UiScale=1;
     TSharedRef<FSlateFontMeasure> Measures;
     Paint(const FGeometry& g,FSlateWindowElementList& o,int32 l,VertexBuffer& buffer):
         Layout(g),Geo(g),Out(o),Layer(l),V(buffer.Vertices),I(buffer.Indices),WhiteBrush(FCoreStyle::Get().GetBrush("WhiteBrush")),
@@ -84,13 +85,27 @@ struct Paint : Layout {
         auto e=width>1.5f?n*(width-.75f/S):n*.12f;
         auto f=n*(FMath::Max(width,1.f/S)+.65f/S);
         auto blank=c;blank.A=0;
-        Quad(a-f,b-f,b-e,a-e,blank,c);Quad(a-e,b-e,b+e,a+e,c,c);Quad(a+e,b+e,b+f,a+f,c,blank);
+        // Share the two inner rails. Keep the same six triangles and antialiased falloff.
+        const int t=Base();
+        Vertex(a-f,blank);Vertex(b-f,blank);Vertex(a-e,c);Vertex(b-e,c);
+        Vertex(a+e,c);Vertex(b+e,c);Vertex(a+f,blank);Vertex(b+f,blank);
+        for(int k=t;k<t+6;k+=2){Tri(k,k+1,k+3);Tri(k,k+3,k+2);}
     }
     void Light(P at,float rx,float ry,uint32 color,float alpha,bool solid=false,int count=20){
         int t=Base();const auto c=Ink(color,alpha);auto edge=c;
         if(!solid)edge.A=0;
         Vertex(at,c);
-        for(int k=0;k<count;k++)Vertex(at+Orbit(TWO_PI*k/count,rx,ry),edge);
+        // Cache unit circles for the repeated particle/glow sizes.
+        struct UnitCircles {
+            P V[21][20];
+            UnitCircles(){
+                for(int n=3;n<=20;n++)for(int k=0;k<n;k++)V[n][k]=Orbit(TWO_PI*k/n,1,1);
+            }
+        };
+        static const UnitCircles circles;
+        if(count>=3&&count<=20){
+            for(int k=0;k<count;k++)Vertex(at+circles.V[count][k]*P(rx,ry),edge);
+        }else for(int k=0;k<count;k++)Vertex(at+Orbit(TWO_PI*k/count,rx,ry),edge);
         for(int k=0;k<count;k++)Tri(t,t+k+1,t+(k+1)%count+1);
     }
     void Glow(P v,float radius,uint32 color,float alpha=1.f){
@@ -111,7 +126,20 @@ struct Paint : Layout {
     }
     void Text(float x,float y,FString text,float size=16,uint32 color=White,bool bold=false,float limit=0,float align=0){
         if(text.IsEmpty())return;
-        auto font=Font(size,bold);
+        // The design canvas always fits. Scale type within its hit box rather than cropping controls.
+        float factor=UiScale;
+        if(factor>1&&limit>0){
+            const float width=Measures->Measure(text,Font(size,bold)).X;
+            factor=FMath::Clamp(limit*S/FMath::Max(width,1.f),1.f,UiScale);
+        }
+        y-=size*(factor-1.f)*.48f;
+        auto font=Font(size*factor,bold);
+        // Integer font sizes can round a fitted label just over its bounds.
+        // Prefer the last size that fits before shortening the actual text.
+        if(limit>0&&factor>1.f){
+            const int base=Font(size,bold).Size;
+            while(font.Size>base&&Measures->Measure(text,font).X>limit*S)--font.Size;
+        }
         if(limit>0&&Measures->Measure(text,font).X>limit*S){
             int a=0,b=text.Len();
             while(b-a>1){

@@ -51,7 +51,8 @@ internal sealed partial class Workspace {
     string syncError;
     internal int Subject,Revision=1;
     internal bool Changed=true,Motion=true,Quit,Test;
-    internal int Width,Height,Fps=45;
+    internal int Width,Height,Fps=45,Scale=100;
+    internal bool Relative;
     internal Profile P {get{return Profiles[Subject];}}
     internal Model M {get{return P.M;}}
     internal string DisplayPath {get{return Path.Combine(Folder,"display.settings");}}
@@ -90,12 +91,17 @@ internal sealed partial class Workspace {
             Motion=!File.Exists(DisplayPath)||File.ReadAllText(DisplayPath).Trim()!="reduced";
             if(File.Exists(ScreenPath)){
                 var v=File.ReadAllText(ScreenPath).Trim().Split(' ').Select(int.Parse).ToArray();
-                if(v.Length==3&&DisplayValid(v[0],v[1],v[2])){Width=v[0];Height=v[1];Fps=v[2];}
+                if(v.Length>=3&&DisplayValid(v[0],v[1],v[2])){
+                    Width=v[0];Height=v[1];Fps=v[2];
+                    if(v.Length>=4&&v[3]>=80&&v[3]<=150)Scale=v[3];
+                    Relative=v.Length>=5&&v[4]==1;
+                }
             }
         }catch(Exception){Width=Height=0;Fps=45;}
     }
     static void ApplyFeed(Profile p,FrontierSnapshot latest){
         var topics=Frontier.Topics(latest,p.M).ToList();
+        if(topics.Count==0&&p.Papers.Count==0){p.Bulletin=latest;return;}
         var candidate=new Model(p.M.Data.Copy(),topics);
         p.Papers=topics;p.M=candidate;p.Bulletin=latest;
     }
@@ -117,7 +123,7 @@ internal sealed partial class Workspace {
     static void Require(bool test,string reason){if(!test)throw new InvalidDataException(reason);}
     internal object Snapshot(){
         var now=DateTime.UtcNow;
-        return new{rev=Revision,motion=Motion,fps=Fps,subjects=Profiles.Select(p=>LocalGuide.Snapshot(p.M,p.Name,now)).ToArray()};
+        return new{rev=Revision,motion=Motion,fps=Fps,scale=Scale,relative=Relative?1:0,subjects=Profiles.Select(p=>LocalGuide.Snapshot(p.M,p.Name,now)).ToArray()};
     }
     internal string Message="";
     // A frame holds its local drafts and filters. Only IDs bound on the most recent
@@ -246,7 +252,14 @@ internal sealed partial class Workspace {
         try{
             Require(cmd.subject>=0&&cmd.subject<Profiles.Count&&cmd.rev==Revision,"本地记录已更新，请重试");
             if(cmd.action=="motion"){
-                bool value=cmd.value=="on";File.WriteAllText(DisplayPath,value?"animated":"reduced");Motion=value;Invalidate();
+                bool value=cmd.value=="on";File.WriteAllText(DisplayPath,value?"animated":"reduced");Motion=value;Changed=true;
+            }else if(cmd.action=="scale"){
+                if(cmd.view==generation)AcceptFields(cmd);
+                int scale;
+                Require(int.TryParse(cmd.value,out scale),"无效的缩放比例");
+                DisplayScale(scale);response["scale"]=Scale;
+            }else if(cmd.action=="rating"){
+                RatingMode(cmd.value=="relative");response["normalized"]=Relative;
             }else if(cmd.action=="exit"){
                 if(cmd.view==generation)AcceptFields(cmd);
                 if(Editing)Confirm("完全退出","还有未保存的编辑，是否放弃修改并退出？",()=>Quit=true);
@@ -262,7 +275,8 @@ internal sealed partial class Workspace {
                     if(result.Length==0)Message="没有匹配结果，请调整问题或切换学科。";
                 }else Launch(cmd);
             }
-            if(frame!=null&&cmd.action!="motion")response["sheet"]=Render();
+            if(frame!=null&&cmd.action!="motion"&&cmd.action!="rating"&&
+               (cmd.action!="scale"||(cmd.view==generation&&frame.Title=="显示与设置")))response["sheet"]=Render();
             if(close)response["closeSheet"]=true;
             if(changeSubject>=0)response["openSubject"]=changeSubject;
             if(resize){var size=ScreenSize();response["width"]=size[0];response["height"]=size[1];}
@@ -287,6 +301,7 @@ internal sealed partial class Workspace {
             case "topics":Catalog();break;
             case "catalog":Books();break;
             case "route":Route();break;
+            case "recommend":Recommendations();break;
             case "settings":Settings();break;
             case "add":Edit(new Entry{State=1});break;
             case "topic":Require(topic!=null,"找不到该知识点");TopicPage(topic);break;

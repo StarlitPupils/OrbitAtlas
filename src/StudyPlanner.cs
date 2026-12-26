@@ -201,7 +201,7 @@ public sealed class StudyPlanner {
         return result.OrderByDescending(d=>d.PlanFit).ThenBy(d=>d.Target.Id,StringComparer.Ordinal).ToList();
     }
     // Largest-remainder allocation keeps each displayed column at exactly 100.0%.
-    static void Normalize(List<Direction> board,bool selected){
+    internal static void Normalize(List<Direction> board,bool selected){
         if(board.Count==0)return;
         var weights=board.Select(d=>Math.Exp((selected?d.PlanFit:d.BaseFit)/16.0)).ToArray();
         double sum=weights.Sum();

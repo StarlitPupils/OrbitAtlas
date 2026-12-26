@@ -12,6 +12,18 @@ public:
     SLATE_END_ARGS()
     void Construct(const FArguments& Args);
     void RequestClose();
+    bool ParkForTray();
+    void ResumeView();
+    void ChangeScale(int percent);
+    void SetSheetSize();
+    void PresentationMode(bool on);
+    float PaperZoom()const;
+    bool Normalized=false,PlayingLinks=false;
+    float UiScale=1;
+    double LastInteraction=0;
+    float Quiet=0;
+    float ToolbarHeight=108;
+    FString Rating(const TSharedPtr<FJsonObject>& Item)const;
     virtual bool SupportsKeyboardFocus() const override{return true;}
     virtual void Tick(const FGeometry&,double,float) override;
     virtual int32 OnPaint(const FPaintArgs&,const FGeometry&,const FSlateRect&,FSlateWindowElementList&,int32,const FWidgetStyle&,bool) const override;
@@ -19,6 +31,7 @@ public:
     virtual FReply OnMouseButtonUp(const FGeometry&,const FPointerEvent&) override;
     virtual FReply OnMouseMove(const FGeometry&,const FPointerEvent&) override;
     virtual FReply OnMouseWheel(const FGeometry&,const FPointerEvent&) override;
+    virtual FReply OnPreviewKeyDown(const FGeometry&,const FKeyEvent&) override;
     virtual FReply OnKeyDown(const FGeometry&,const FKeyEvent&) override;
     virtual void OnMouseLeave(const FPointerEvent&) override;
     virtual void OnMouseCaptureLost(const FCaptureLostEvent&) override{Dragging=false;Panning=false;}
@@ -54,6 +67,7 @@ private:
     void DrawChart(Paint& Brush)const;
     FIntPoint RestoredSize=FIntPoint(0,0);
     bool IsBorderless()const;
+    void Windowed();
     void ToggleBorderless();
     void ChangeResolution(int Width,int Height);
     void SubmitSheet(int ID);

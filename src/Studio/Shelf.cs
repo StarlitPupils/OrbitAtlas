@@ -5,15 +5,17 @@ using System.Collections.Generic;
 namespace Orbit {
 internal sealed partial class Workspace {
     void Shelf(int state){
-        Open(state==1?"书架与阅读计划":Model.States[state],()=>{
+        Open(Model.States[state],()=>{
+            var all=M.Shelf(state);
             if(state==0){
                 Row(B("待学知识点",Pool),B("按方向学习",Groups),B("下一步推荐",Recommendations,"main"));
                 var featured=M.Groups.Where(g=>g.Root!=null).Select(g=>B(g.Name,()=>Group(g))).ToArray();
                 if(featured.Length>0)Header("专业方向",featured);
+                if(all.Count>2)Row(Tag("推荐显示",142),RatingChoice(false),RatingChoice(true));
             }
             var due=M.Reviews();
             if(due.Count>0)Card(T("到期复习   "+due.Count+" 项     /     "+due[0].Name),B("查看复习清单",()=>Practices(null,true)));
-            var all=M.Shelf(state);var books=M.ExpandBooks(all).Where(x=>x.Kind=="书籍").ToList();
+            var books=M.ExpandBooks(all).Where(x=>x.Kind=="书籍").ToList();
             long done=books.Sum(e=>(long)e.Page),total=books.Sum(e=>(long)e.Total);
             Header(all.Count+" 项记录    /    "+books.Count+" 本书     ·     "+done+" / "+total+" 页",
                 B("教材库",()=>Books(null,state)),B("新建书单",()=>Pick("选择学习主题",t=>ChoosePlan(t,false))),
@@ -31,8 +33,8 @@ internal sealed partial class Workspace {
                 if(item.IsReadingPlan)foreach(var b in M.BooksFor(item))BookRow(b,true);
             }
             if(state==0){
-                Header("建议下一步",B("全部推荐",Recommendations),B("路线图",()=>Route()));
-                foreach(var d in M.Planner.Board())Suggestion(d,false);
+                Header("建议下一步",RatingChoice(false),RatingChoice(true),B("全部推荐",Recommendations),B("路线图",()=>Route()));
+                foreach(var d in M.Planner.Board())Suggestion(d,Relative);
             }
         },state==0?100:state==1?106:101,"LIBRARY     /     书单按总页数汇总，每本书独立更新");
     }

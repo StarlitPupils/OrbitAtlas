@@ -68,8 +68,8 @@ internal sealed partial class Workspace {
     }
     void Recommendations(){
         Open("下一步推荐",()=>{
-            var board=M.Planner.Board();bool relative=Flag("norm");
-            Row(Switch("归一化百分比","norm"),B("调整权重",Weights),B("自选目标",()=>Pick("自选目标",t=>ChoosePlan(t,true))),
+            var board=M.Planner.Board();bool relative=Relative;
+            Row(RatingChoice(false),RatingChoice(true),B("调整权重",Weights),B("自选目标",()=>Pick("自选目标",t=>ChoosePlan(t,true))),
                 B("导出推荐",()=>Export("学习推荐",Charts.Recommendations(M,board,relative))),B("查看导出",ExternalCharts));
             string goal=M.Planner.FocusId;
             var current=board.FirstOrDefault(d=>d.Target.Id==goal);
@@ -89,7 +89,7 @@ internal sealed partial class Workspace {
     }
     void Explain(Direction d){
         Open(d.Target.Name,()=>{
-            Header("学习推荐度    "+d.Percent(false,true),B("知识点详情",()=>TopicPage(d.Target)),B("选择书籍",()=>ChoosePlan(d.Target,true),"main"));
+            Header("独立推荐度    "+d.Percent(false,true),B("知识点详情",()=>TopicPage(d.Target)),B("选择书籍",()=>ChoosePlan(d.Target,true),"main"));
             var shared=M.Shared(d.Target);
             Row(T("相关先修   "+d.RequiredCount+" 项    /    目标关联   "+Model.Percent(d.Affinity)),
                 B("跨学科依据",()=>Sharing(d.Target)));

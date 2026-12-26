@@ -80,7 +80,7 @@ internal sealed class LocalGuide {
         bool done=m.Done(t);
         return new {
             id=t.Id,name=t.Name,area=t.Area,branch=t.Branch,level=t.Level,task=t.Outcome??"",
-            fit=d==null?0:Math.Round(d.PlanFit,1),done,
+            fit=d==null?0:Math.Round(d.PlanFit,1),share=d==null?0:d.AfterTenths/10.0,done,
             book=book==null?"":book.Title,source=book==null?"":book.Authors,
             first=d==null||d.FirstStep==null?t.Id:d.FirstStep.Id,
             advice=done?"已经学过，可用闭卷自测检查掌握情况":
@@ -91,17 +91,26 @@ internal sealed class LocalGuide {
         };
     }
     internal static object[] Describe(Model m,IEnumerable<Topic> topics){
-        var scores=m.Planner.Scores.ToDictionary(d=>d.Target.Id);
-        return topics.Select(t=>Describe(m,t,scores.ContainsKey(t.Id)?scores[t.Id]:null)).ToArray();
+        var items=topics.ToList();
+        var ids=new HashSet<string>(items.Select(t=>t.Id));
+        var group=m.Planner.Scores.Where(d=>ids.Contains(d.Target.Id)&&!m.Done(d.Target)).Select(d=>d.Snapshot()).ToList();
+        StudyPlanner.Normalize(group,true);
+        var scores=group.ToDictionary(d=>d.Target.Id);
+        return items.Select(t=>Describe(m,t,scores.ContainsKey(t.Id)?scores[t.Id]:null)).ToArray();
     }
     internal static object Snapshot(Model m,string name,DateTime now){
         var axes=m.AbilityAxes();
         var board=m.Planner.Board();
         var active=m.Data.Entries.Where(e=>!e.IsReadingPlan&&e.State==1).OrderByDescending(e=>
             e.History.Count>0?e.History.Last().Utc:DateTime.MinValue).ToList();
-        var areas=axes.Select(axis=>{
+        var perArea=axes.Select(axis=>{
             var names=new HashSet<string>(axis.Leaves().Select(a=>a.Name));
             var pick=m.Planner.Scores.Where(d=>names.Contains(d.Target.Area)).OrderByDescending(d=>d.Ready).ThenByDescending(d=>d.PlanFit).FirstOrDefault();
+            return pick==null?null:pick.Snapshot();
+        }).ToList();
+        StudyPlanner.Normalize(perArea.Where(d=>d!=null).ToList(),true);
+        var areas=axes.Select((axis,i)=>{
+            var pick=perArea[i];
             return new {name=axis.Name,score=Math.Round(axis.Score,1),done=axis.Completed,total=axis.Total,
                 pick=pick==null?null:Describe(m,pick.Target,pick)};
         }).ToArray();
@@ -112,7 +121,7 @@ internal sealed class LocalGuide {
                 basis=estimate==null?"":estimate.Basis,
                 stamp=e.History.Count==0?"":e.History.Last().LocalTime};
         }).ToArray();
-        return new {name,areas,books,total=m.Topics.Count,done=m.Topics.Count(m.Done),active=m.Topics.Count(m.Active),
+        return new {name,areas,books,planned=m.Shelf(0).Count(),reading=m.Shelf(1).Count(),finished=m.Shelf(2).Count(),total=m.Topics.Count,done=m.Topics.Count(m.Done),active=m.Topics.Count(m.Active),
             score=Math.Round(Model.Overall(axes).Score,1),picks=board.Select(d=>Describe(m,d.Target,d)).ToArray()};
     }
 }

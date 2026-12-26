@@ -147,6 +147,19 @@ internal static partial class Checks {
         Request("add");Click("按名称建议","name","算法导论");Click("保存记录","total","800","page","30");
         Check(db.M.Data.Entries.Any(b=>b.Title=="算法导论"&&b.Topics.Contains("alg")),"Title suggestions "+db.Message);
         Console.WriteLine("PASS direction shortcut and suggestions from current input");
+        Request("recommend");Click("归一化百分比");Check(db.Relative,"Missing normalized ratings");
+        Request("pending");Click("独立推荐度");Check(!db.Relative,"Rating toggle in planned books");
+        Request("settings");Click("125%");Click("归一化百分比");
+        var another=new Workspace(dir,true);
+        Check(another.Scale==125&&another.Relative&&another.Width==1920&&another.Fps==60,"Preferences not persisted");
+        Request("scale","","900");Check(db.Scale==125,"Accepted out-of-range scale");
+        Request("assessment");Click("维度明细");Click("查看第三级");Check(db.Title!="维度明细","Nested chart");
+        var results=LocalGuide.Describe(db.M,db.M.Topics.Where(t=>!db.M.Done(t)).Take(6).ToList());
+        Check(results.Sum(v=>Convert.ToInt32(Math.Round((double)v.GetType().GetProperty("share").GetValue(v,null)*10)))==1000,"Normalized search results");
+        File.WriteAllText(Path.Combine(dir,"graphics.settings"),"1280 720 45");
+        var legacy=new Workspace(dir,true);
+        Check(legacy.Width==1280&&legacy.Height==720&&legacy.Scale==100&&!legacy.Relative,"Legacy settings");
+        Console.WriteLine("PASS independent and normalized ratings, third-level chart, screen preferences and migration");
         return 0;
     }
 }

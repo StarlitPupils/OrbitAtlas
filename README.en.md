@@ -1,6 +1,6 @@
 # OrbitAtlas
 
-[中文版](README.md) · [Windows installer](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.1/OrbitAtlas-v1.4.1-Setup.exe) · [Portable edition and checksums](https://github.com/StarlitPupils/OrbitAtlas/releases/latest) · [v1.4.1 release notes](releases/v1.4.1.md)
+[中文版](README.md) · [Windows installer](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.2/OrbitAtlas-v1.4.2-Setup.exe) · [Portable edition and checksums](https://github.com/StarlitPupils/OrbitAtlas/releases/latest) · [v1.4.2 release notes](releases/v1.4.2.md)
 
 OrbitAtlas is a Windows study planner with a Chinese interface. Track reading and practice, find missing prerequisites, and use skill charts to decide what to study next. **Cross-subject progress works offline. Your study records stay on your computer.**
 
@@ -14,14 +14,15 @@ The three built-in subjects cover 1,068 offline topics in 185 branches. Each has
 
 ![Computer science and AI star map with a suggested next step and textbook](orbitatlas-ue.png)
 
-## v1.4.1 · One UE5 workspace
+## v1.4.2 · Window controls, UI scale and reading performance
 
-The star map, shelves, recommendations, routes, assessment details, subject sharing and settings now share one UE5 window. Use the top bar for subjects and the left rail for tools. Go back with 返回, Esc or Alt + Left. Leaving an editor prompts you to discard or resume the draft.
+Switch subjects at the top. The sidebar groups workspace shortcuts, the six subject modules and study tools. Completed, planned and in-progress shelves show record counts. Choose 返回, Esc or Alt + Left to go back one step. Leaving an editor prompts you to keep editing or discard changes.
 
 - **Explore a subject.** Drag the model to rotate it, scroll to zoom and select a dimension to see a study recommendation. Computing uses a neural mesh, [mathematics](orbitatlas-math.png) a trefoil knot and [physics](orbitatlas-physics.png) a set of atomic orbits. Press Space to pause motion.
 - **Find a starting point.** Press F1 for [AI 导学](orbitatlas-guide.png). Try 我想学分布式系统，应该先学什么？ to find the prerequisites for distributed systems. Choose a result to see a task and textbook, then use 加入计划 to select books. The two shortcuts suggest what to study next or review weak topics.
 - **Track reading.** Press F2 to open [阅读进度](reading-plan.png). Select a book, enter the current page and press Enter or 保存页码. Completed books move to 已学习.
-- **Review progress.** Open 能力评估, choose the detailed chart, then click a dimension to explore its branches. 维度明细 lists scores, evidence and next steps.
+- **Inspect an ability.** In 能力评估, click a radar label or a score row to open its subchart and supporting evidence. For larger groups, use 维度明细 for third-level charts.
+- **Switch ratings.** Open 未学习, 路线图 → 下一步推荐, AI 导学 or 设置. Choose [independent scores or normalized shares](orbitatlas-ratings.png). Independent ratings are the default. Normalized shares total 100.0% per nonempty candidate group. The choice is saved locally across views.
 
 The guide uses a local multinomial Naive Bayes classifier to identify the subject area. It retrieves topics and books from the current curriculum and uses prerequisites and progress to rank suggestions. Percentages indicate study suitability. The guide is designed for curriculum queries and has no general-purpose generative chat. Questions and study records stay on this PC.
 
@@ -29,7 +30,9 @@ The guide uses a local multinomial Naive Bayes classifier to identify the subjec
 
 ### Display and performance
 
-Open 设置 in the upper right. **F11** switches to borderless fullscreen at the native desktop resolution and back. Use automatic sizing, a 720p to 4K preset, or a custom window from 960 × 540 to 7680 × 4320. The window fits the available work area. Its actual pixel dimensions appear at the top right. Window preferences and the frame cap persist locally.
+Use the top-right 全屏 / 窗口化 button, **F11** or **Alt + Enter** to toggle fullscreen. 设置 → 恢复窗口大小 restores a movable window. Fullscreen uses the current desktop resolution, including 3840 × 2160 on a 4K desktop. Drag the edges to resize, select auto-fit or a 720p–4K preset, or enter a size from 960 × 540 to 7680 × 4320. A window leaves room for the title bar and taskbar.
+
+**UI scale**　Select 80–150% in settings, use Ctrl + plus or minus to adjust, or Ctrl + 0 to reset. Form fields and buttons reflow. Chart toolbars cap their scale to stay within the available width. Use the wheel to zoom charts independently. Size, scale and foreground frame preferences are saved locally.
 
 | Setting | Animation cap | Suggested use |
 | --- | ---: | --- |
@@ -38,9 +41,11 @@ Open 设置 in the upper right. **F11** switches to borderless fullscreen at the
 | 流畅 | 60 FPS | Rotating models and panning routes |
 | 高刷新 | 90 FPS | High-refresh displays |
 
-After about a second of inactivity, static pages run at up to 12 FPS and animated charts at up to 24 FPS. The background cap is 4 FPS. Actual frame rates depend on hardware. UE5 reuses scene buffers and culls off-screen route geometry. Slate renders all learning views. A windowless local .NET process handles the learning model, writes, tray and updates. Setup runs separately.
+Static pages target 1 Hz once input and notifications settle. Keyboard and mouse input can wake the renderer earlier. Star maps keep their selected animation cap. Active paths run at up to 24 FPS when idle. The renderer reuses geometry, precomputes curves and releases temporary buffers during reading. Pixel resolution, antialiasing and particle counts are retained. Actual frame rates depend on hardware. UE5 Slate draws the workspace. A windowless .NET process handles local data, scoring, tray actions and updates.
 
-In a local comparison using the same sample books and 1520 × 908 star map, the combined UE5 and host working set at the end of an eight-second sample after warm-up was about 490 MiB in v1.4.0 and 442 MiB in v1.4.1. This single-machine snapshot includes test-host overhead and excludes video memory. Window focus affected CPU samples, so the comparison gives no general CPU improvement estimate.
+**Local measurements**　The same two books, 1520 × 908 window and 45 FPS cap were used in v1.4.1 and v1.4.2. Each eight-second sample followed about three seconds of warm-up. On first launch, the reading view’s combined working set went from 437 to 377 MiB. The host now reads the bundled engine through a bounded file stream. With the engine already cached, the reading view measured 377 MiB in the foreground on the older version and 362 MiB without focus on the new one. Those two readings have different focus conditions. In the tray the renderer exited, leaving about 50 MiB in the test host. Resuming took about 1.0–1.7 seconds.
+
+With the window open, working sets include UE5 and the local test host and exclude VRAM. Neither first-launch reading window had foreground focus. CPU time went from about 152 to 42 ms per second. Mean Windows GPU 3D engine use went from 0.218% to 0.046%. Shelf CPU time and star-map GPU utilization increased in the same run. Results vary with foreground focus, hardware and background work.
 
 ![Fullscreen and window settings](orbitatlas-settings.png)
 
@@ -54,25 +59,25 @@ Use 64-bit Windows 10 or 11 with .NET Framework 4.8 or later. The interface is i
 
 **Storage**　The installer is about 58 MiB. First launch verifies and extracts about 137 MiB to `%LOCALAPPDATA%\OrbitAtlas\UE5`. Allow extra space for temporary files. The study app requires the UE5 graphics runtime. The previous Shift and `--classic` shortcuts have been removed.
 
-1. Run [OrbitAtlas-v1.4.1-Setup.exe](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.1/OrbitAtlas-v1.4.1-Setup.exe) and select 一键安装并启动. Use the default per-user folder `%LOCALAPPDATA%\Programs\OrbitAtlas`, type another writable path or select 浏览… to browse. The installer works offline.
+1. Run [OrbitAtlas-v1.4.2-Setup.exe](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.2/OrbitAtlas-v1.4.2-Setup.exe) and select 一键安装并启动. Use the default per-user folder `%LOCALAPPDATA%\Programs\OrbitAtlas`, type another writable path or select 浏览… to browse. The installer works offline.
 2. The desktop shortcut is optional. To create it later, open 设置 → 创建桌面快捷方式. The installer also creates a Start menu entry.
 3. Use 设置 → 检查新版本 for the latest stable GitHub release. Select 下载更新并重启 to download and restart. OrbitAtlas checks the source, size, SHA-256 digest and version before closing. The updated program starts from the same location. You may cancel the download.
 4. Select 一键卸载 in the installed app’s settings and confirm. Alternatively, close the application and use the same button in Setup, the 卸载 OrbitAtlas shortcut in the installation folder or Windows Installed apps. Study data and unrelated files remain on the computer.
 
 **Upgrading from v1.3.0 or earlier**　Close the previous version and run the new installer once. OrbitAtlas opens your existing local files. Subsequent versions support in-app updates.
 
-**Restore**　Minimize normally to keep a taskbar button. Right-click the notification icon to hide the window or exit. Double-click the tray icon, shortcut or program to bring back the same window and editor.
+**Restore**　Regular minimize keeps the taskbar button and renderer. Right-click the notification icon and select 最小化到托盘 to release UE5. Double-click the tray icon, shortcut or executable to reload the same view. Drafts are temporary and last only for the current session. Save important edits before choosing 完全退出 to exit.
 
-**Portable edition**　Extract the [Windows ZIP](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.1/OrbitAtlas-v1.4.1-windows.zip) and run `OrbitAtlas.exe`. It can update in place in a writable folder. Its desktop shortcut points to that copy. To remove it, close the app and remove the portable files and their shortcut. Portable copies have no uninstall registration.
+**Portable edition**　Extract the [Windows ZIP](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.2/OrbitAtlas-v1.4.2-windows.zip) and run `OrbitAtlas.exe`. It can update in place in a writable folder. Its desktop shortcut points to that copy. To remove it, close the app and remove the portable files and their shortcut. Portable copies have no uninstall registration.
 
-The Windows binaries are unsigned. Compare the PowerShell output of `Get-FileHash .\OrbitAtlas-v1.4.1-Setup.exe -Algorithm SHA256` with [SHA256SUMS.txt](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.1/SHA256SUMS.txt).
+The Windows binaries are unsigned. Compare the PowerShell output of `Get-FileHash .\OrbitAtlas-v1.4.2-Setup.exe -Algorithm SHA256` with [SHA256SUMS.txt](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.2/SHA256SUMS.txt).
 
 ## Plan a subject with several books
 
 1. Select 设为下一步 under 未学习 or 路线图 → 下一步推荐. Pick books or choose 仅设目标 to save just the goal.
 2. Choose recommendations, existing books or the full catalog. Use 自定义书籍 for a personal title. Enter the page count for your edition, review topic coverage under 调整范围 and select 保存书单. Track courses measured in lessons separately in the catalog.
 3. Use 立即开始 or start later with 开始学习. 管理书单 adds or removes books. Reusing a book keeps its existing progress. Dissolving a plan leaves the books intact.
-4. Update books separately from 书架与阅读计划. **Overall progress equals total pages read divided by total pages in the plan.** 阅读进度 also offers quick page updates.
+4. Update books separately from 正在学习. **Overall progress equals total pages read divided by total pages in the plan.** 阅读进度 also offers quick page updates.
 
 ![Separate progress and time estimates](reading-plan.png)
 
@@ -158,18 +163,18 @@ Scroll down in 未学习 for suggested next steps. 下一步推荐 lets you chan
 
 ## Choose a textbook for your next topic
 
-All **1,068 built-in topics** have reading recommendations. The [offline catalog](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.1/src/textbooks.txt) contains 359 textbooks, monographs and specialist readings with 1,626 topic links. Computing has 171 titles, mathematics 152 and physics 133. The counts overlap because one book may serve several subjects.
+All **1,068 built-in topics** have reading recommendations. The [offline catalog](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.2/src/textbooks.txt) contains 359 textbooks, monographs and specialist readings with 1,626 topic links. Computing has 171 titles, mathematics 152 and physics 133. The counts overlap because one book may serve several subjects.
 
 1. Open 知识点 (topics) or 路线图 → 下一步推荐 (next steps). Independent scores, normalized shares and personal goals show suggested reading. The recommendation explanation includes a book for the first missing prerequisite. SVG exports include the title and authors.
 2. Open 教材库 from any shelf. Search by title, author, university, course code or topic. Try `MIT 6.006`, `CMU` or `CLRS`. 教材详情 lists the authors, difficulty, source, covered topics and related topics in other subjects.
 3. Add the book to the planned, active or completed shelf. Enter the page count for your edition when you start reading. Use 选择知识点 to adjust its scope. Selecting the same catalog title again in one subject opens the existing record.
-4. Confirm the topics in 书架与阅读计划 → 更新进度 → 终页与手动勾选. Saving refreshes routes, recommendations, skill estimates and enabled cross-subject links. Problem solving and research skills require separate evidence.
+4. Confirm the topics in 正在学习 → 更新进度 → 终页与手动勾选. Saving refreshes routes, recommendations, skill estimates and enabled cross-subject links. Problem solving and research skills require separate evidence.
 
 For example, *Introduction to Algorithms* covers eight computing topics. In manual mode at 50% page progress, checking off graph algorithms and network flows alone gives reading credit to that one topic. Edition coverage can vary.
 
 ![Catalog and book selection](textbooks.png)
 
-**Sources**　The selection draws from 20 universities in the [QS 2027 global top 100](https://www.topuniversities.com/student-info/choosing-university/worlds-top-100-universities) and a Boston University Android course. The [source index](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.1/src/book-sources.txt) links 76 entries to course materials, including [MIT 6.006](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/pages/readings/), [CMU 15-213](https://www.cs.cmu.edu/~213/textbook.html), [MIT 18.06](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/pages/syllabus/) and [MIT 8.04](https://ocw.mit.edu/courses/8-04-quantum-physics-i-spring-2016/pages/syllabus/). These include past syllabi and optional readings. A listing does not imply current adoption or endorsement. Other references link to author or publisher pages or a WorldCat search. OrbitAtlas maps themes to topics. Research-level recommendations provide background for independent verification.
+**Sources**　The selection draws from 20 universities in the [QS 2027 global top 100](https://www.topuniversities.com/student-info/choosing-university/worlds-top-100-universities) and a Boston University Android course. The [source index](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.2/src/book-sources.txt) links 76 entries to course materials, including [MIT 6.006](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/pages/readings/), [CMU 15-213](https://www.cs.cmu.edu/~213/textbook.html), [MIT 18.06](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/pages/syllabus/) and [MIT 8.04](https://ocw.mit.edu/courses/8-04-quantum-physics-i-spring-2016/pages/syllabus/). These include past syllabi and optional readings. A listing does not imply current adoption or endorsement. Other references link to author or publisher pages or a WorldCat search. OrbitAtlas maps themes to topics. Research-level recommendations provide background for independent verification.
 
 The app includes bibliographic metadata. It does not distribute textbook files. New preprints and custom topics receive background suggestions from prerequisites, related branches or a research methods book. Reading a background text does not complete a preprint. Opening a source is optional. WorldCat searches use only public book titles and authors.
 
@@ -177,7 +182,7 @@ The app includes bibliographic metadata. It does not distribute textbook files. 
 
 Open 物理学 → 正在学习, add *Quantum Mechanics* and review the suggested topics. Keep only what you actually studied. Set 量子纠错与稳定子 as a goal to see which quantum channels and entanglement concepts you still need. Mathematics can then recommend relevant coding theory.
 
-The [384 physics tasks](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.1/src/physics.txt) cover mechanics and continua, electromagnetism and optics, thermodynamics and statistical physics, quantum and atomic physics, condensed matter and materials, field theory and particle and nuclear physics, gravity and astrophysics, and experimental and computational physics. Each dimension contains eight branches and 48 topics. Open 来源与评分口径 → 查看物理学分支索引 to jump to a branch.
+The [384 physics tasks](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.2/src/physics.txt) cover mechanics and continua, electromagnetism and optics, thermodynamics and statistical physics, quantum and atomic physics, condensed matter and materials, field theory and particle and nuclear physics, gravity and astrophysics, and experimental and computational physics. Each dimension contains eight branches and 48 topics. Open 来源与评分口径 → 查看物理学分支索引 to jump to a branch.
 
 ## Cross-subject progress
 
@@ -192,7 +197,7 @@ In a legacy record that shares overall book progress, suppose you have read 192 
 5. Open 添加关联 to connect two subjects, including your own. By default the left topic supports the right one. Only choose 同一知识 for comparable learning tasks. The picker excludes research feed entries.
 6. Set 监督学习与泛化 as a goal in 路线图 → 下一步推荐. Check Mathematics for useful foundations. Choose 依据 on a recommendation to inspect its factors.
 
-There are **790 linked pairs**. [Computing and mathematics](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.1/src/bridges.txt) share 316 pairs. The [physics table](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.1/src/physics-links.txt) covers 194 physics topics, with 342 links to mathematics and 132 to computing. The interface groups them by recipient and direction. Only original records from a direct source can contribute. A third subject cannot relay the same credit back.
+There are **790 linked pairs**. [Computing and mathematics](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.2/src/bridges.txt) share 316 pairs. The [physics table](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.2/src/physics-links.txt) covers 194 physics topics, with 342 links to mathematics and 132 to computing. The interface groups them by recipient and direction. Only original records from a direct source can contribute. A third subject cannot relay the same credit back.
 
 | Relationship | How it affects learning |
 | --- | --- |
@@ -203,7 +208,7 @@ There are **790 linked pairs**. [Computing and mathematics](https://github.com/S
 ## Get started
 
 1. Open OrbitAtlas from the Start menu, its desktop shortcut or an extracted portable folder.
-2. Switch subjects at the top or create one under 模板库. Add an entry from 书架与阅读计划, 未学习 or 已学习. Select 按名称建议 and check which topics apply.
+2. Switch subjects at the top or create one under 模板库. Add an entry from 正在学习, 未学习 or 已学习. Select 按名称建议 and check which topics apply.
 3. 路线图 arranges prerequisites from left to right. Click a group to drill down. 逐项展开, 全部连线 and 知识点定位 control detail, connections and search.
 4. 下一步推荐 defaults to independent ratings. Switch to 归一化百分比 for normalized shares. Set a goal to compare the two ratings, then choose 依据 to inspect prerequisites and the first step.
 5. In 思维导图, explore a subject, a dimension and its branches. 返回 moves back one step and 适应 fits the graph to the view.
@@ -357,7 +362,7 @@ On Windows x64, install UE 5.7 (this release uses 5.7.4), Visual Studio 2022 C++
 .\package.ps1
 ```
 
-On a Windows desktop, run `.\test.ps1 -Desktop -Unreal` to cover cross-subject evidence, writes, conflicts, chart exports, single-window UE5 navigation, fullscreen round trips, resizing and exit while minimized. Packaging checks the engine payload, notices and the 64 MiB installer limit enforced by older updaters.
+On a Windows desktop run `.\test.ps1 -Desktop -Unreal` to exercise storage, conflict protection, shared evidence, exports, 4K output, fullscreen transitions, scaling, rating modes and chart navigation. Run `.\test.ps1 -Resources` separately to sample the combined working set, private bytes and CPU time on a temporary bookshelf and check tray restore with an unsaved page edit. Packaging verifies the engine payload, notices and the 64 MiB installer limit used by older updaters.
 
 Outputs are written to `dist`. Packaging reads the executable's version, requires the corresponding bilingual release notes and produces a standalone installer, a portable ZIP and SHA-256 checksums for both.
 

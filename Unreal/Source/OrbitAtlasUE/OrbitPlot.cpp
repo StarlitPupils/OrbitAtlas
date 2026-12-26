@@ -1,16 +1,17 @@
 #include "OrbitDesk.h"
 using namespace Atlas;
 namespace {
-constexpr float Left=312,Top=303,Width=1128,Height=561;
+constexpr float Left=312,Width=1128;
 }
-bool SOrbitDesk::OverChart()const{return Tab==4&&Graph&&Over(Left,Top,Width,Height);}
+bool SOrbitDesk::OverChart()const{return Tab==4&&Graph&&Over(Left,195+ToolbarHeight,Width,669-ToolbarHeight);}
 void SOrbitDesk::ChartZoom(float factor){
     if(!Graph)return;
     float next=FMath::Clamp(GraphScale*factor,.14f,3.f);
     GraphPan=Pointer+(GraphPan-Pointer)*(next/GraphScale);GraphScale=next;
 }
 void SOrbitDesk::ReadChart(){
-    Edges.Reset();Nodes.Reset();
+    const float Top=195+ToolbarHeight,Height=864-Top;
+    PlayingLinks=false;Edges.Reset();Nodes.Reset();
     if(!Graph)return;
     ChartType=Str(Graph,TEXT("type"));
     float w=FMath::Max(1.,Num(Graph,TEXT("width"))),h=FMath::Max(1.,Num(Graph,TEXT("height")));
@@ -30,6 +31,7 @@ void SOrbitDesk::ReadChart(){
         auto& v=line->GetArrayField(TEXT("points"));
         auto at=[&](int j){return P(v[2*j]->AsNumber(),v[2*j+1]->AsNumber());};
         int type=Num(line,TEXT("style"));
+        if(type>1)PlayingLinks=true;
         if(v.Num()>=8)Edges.Add({at(0),at(1),at(2),at(3),type});
         if(v.Num()==16){
             Edges.Add({at(3),at(3),at(4),at(4),type});
@@ -38,6 +40,7 @@ void SOrbitDesk::ReadChart(){
     }
 }
 void SOrbitDesk::DrawChart(Paint& p)const{
+    const float Top=195+ToolbarHeight,Height=864-Top;
     const auto c=Tone();
     p.Panel(Left,Top,Width,Height,0x081525,0x23445f);
     auto point=[&](P v){return v*GraphScale+GraphPan;};

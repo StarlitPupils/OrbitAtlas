@@ -7,6 +7,8 @@
 #include "Widgets/Layout/SScaleBox.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Widgets/SWindow.h"
 #include "Framework/Application/SlateApplication.h"
 
 using namespace Atlas;
@@ -22,7 +24,7 @@ void SOrbitDesk::Construct(const FArguments& args){
         +SConstraintCanvas::Slot().Anchors(FAnchors(0,0)).Alignment(FVector2D(0,0))
         .Offset_Lambda([this]{
             Layout L(GetCachedGeometry());P A=L.ToLocal(P(310,191));
-            return FMargin(A.X,A.Y,1136*L.S,(Graph?108:681)*L.S);
+            return FMargin(A.X,A.Y,1136*L.S,(Graph?ToolbarHeight:681.f)*L.S);
         })[Scale.ToSharedRef()]
         +SConstraintCanvas::Slot().Anchors(FAnchors(0,0)).Alignment(FVector2D(0,0))
         .Offset_Lambda([this]{
@@ -31,13 +33,15 @@ void SOrbitDesk::Construct(const FArguments& args){
             P A=L.ToLocal(Ask?P(326,219):P(1024,545));
             return FMargin(A.X,A.Y,(Ask?918:230)*L.S,48*L.S);
         })[
-            SAssignNew(Input,SEditableTextBox).Style(&TextField)
+            SNew(SScaleBox).Stretch(EStretch::ScaleToFit)
+            [SNew(SBox).WidthOverride_Lambda([this]{return FOptionalSize(Tab==2?918.f:230.f);}).HeightOverride(48)
+            [SAssignNew(Input,SEditableTextBox).Style(&TextField)
             .Font(FCoreStyle::GetDefaultFontStyle("Regular",13))
             .Padding(FMargin(12,6))
             .BackgroundColor(FLinearColor::White)
             .ForegroundColor(FLinearColor::White)
             .FocusedForegroundColor(FLinearColor::White)
-            .OnTextCommitted_Lambda([this](const FText&,ETextCommit::Type How){if(How==ETextCommit::OnEnter)Submit();})
+            .OnTextCommitted_Lambda([this](const FText&,ETextCommit::Type How){if(How==ETextCommit::OnEnter)Submit();})]]
         ]
     ];
     UpdateInput();
@@ -88,7 +92,7 @@ void SOrbitDesk::Send(const FString& action,const FString& id,const FString& val
     request->SetNumberField(TEXT("subject"),Subject);
     request->SetNumberField(TEXT("rev"),Revision);
     request->SetNumberField(TEXT("serial"),++Serial);
-    if((action==TEXT("ui")||action==TEXT("exit"))&&Sheet){
+    if((action==TEXT("ui")||action==TEXT("exit")||action==TEXT("scale"))&&Sheet){
         auto fields=MakeShared<FJsonObject>();
         for(const auto& kv:Values)fields->SetStringField(kv.Key,kv.Value);
         request->SetObjectField(TEXT("fields"),fields);
@@ -127,9 +131,16 @@ void SOrbitDesk::OpenTab(int index){
 void SOrbitDesk::Act(int code){
     Idle=0;
     if(code==21){ToggleBorderless();return;}
+    if(code==22){Windowed();return;}
+    if(code==23){PresentationMode(true);return;}
+    if(code==24||code==25||code==26){ChangeScale(code==26?100:FMath::RoundToInt(UiScale*100)+(code==24?-10:10));return;}
+    if(code==27||code==28){
+        if(!Pending)Send(TEXT("rating"),TEXT(""),code==28?TEXT("relative"):TEXT("absolute"));
+        return;
+    }
     if(code==20&&Graph){
         float w=FMath::Max(1.,Num(Graph,TEXT("width"))),h=FMath::Max(1.,Num(Graph,TEXT("height")));
-        GraphScale=FMath::Min(1128/w,561/h);GraphPan=P(876-w*GraphScale*.5f,583-h*GraphScale*.5f);return;
+        GraphScale=FMath::Min(1128/w,(669-ToolbarHeight)/h);GraphPan=P(876-w*GraphScale*.5f,(1059+ToolbarHeight-h*GraphScale)*.5f);return;
     }
     if(code==16){ReturnFromSheet();return;}
     if(code==17){ReadChart();return;}
@@ -139,11 +150,19 @@ void SOrbitDesk::Act(int code){
     if(code>=1000){Subject=code-1000;OpenTab(0);Yaw=.46f;Pitch=.14f;Zoom=1;return;}
     if(code>=500){Pick=code-500;return;}
     if(code>=400){Selected=Page*6+code-400;UpdateInput();return;}
-    if(code>=300){Axis=Axis==code-300?-1:code-300;return;}
+    if(code>=300){
+        const int selected=code-300;
+        if(Tab==3){
+            const auto area=Item(Profile(),TEXT("areas"),selected);
+            if(area)Send(TEXT("assessment"),Str(area,TEXT("name")));
+        }else Axis=Axis==selected?-1:selected;
+        return;
+    }
     if(code>=200){OpenTab(code-200);return;}
     if(code>=100){
         static const TCHAR* actions[]={TEXT("pending"),TEXT("learned"),TEXT("topics"),TEXT("route"),TEXT("sharing"),TEXT("catalog"),
             TEXT("work"),TEXT("settings"),TEXT("assessment"),TEXT("add"),TEXT("template"),TEXT("progress"),TEXT("history")};
+        if(code==113){Send(TEXT("recommend"));return;}
         if(code<113)Send(actions[code-100],Str(Item(Profile(),TEXT("books"),Selected),TEXT("id")));
         return;
     }
@@ -175,6 +194,7 @@ void SOrbitDesk::PollFiles(){
     auto has=[&](const TCHAR* file){return FPaths::FileExists(Directory/file);};
     auto remove=[&](const TCHAR* file){IFileManager::Get().Delete(*(Directory/file));};
     if(!Started){
+        if(has(TEXT("resume.json")))ResumeView();
         Started=FFileHelper::SaveStringToFile(TEXT("ready"),*(Directory/TEXT("ready")));
     }
     if(!Pending&&has(TEXT("exit-request"))){remove(TEXT("exit-request"));RequestClose();}
@@ -183,7 +203,6 @@ void SOrbitDesk::PollFiles(){
         if(next){
             const auto prior=Item(Profile(),TEXT("books"),Selected);
             FString selectedId=Str(prior,TEXT("id"));
-            const bool editing=Input->HasKeyboardFocus()||Input->HasFocusedDescendants();
             // Time-only refreshes update deadlines without interrupting the current question or selection.
             bool changed=Revision!=Num(next,TEXT("rev"));
             Data=next;Revision=Num(Data,TEXT("rev"));ApplySettings();
@@ -194,7 +213,7 @@ void SOrbitDesk::PollFiles(){
             }
             if(changed){Axis=-1;Pick=0;Answer.Reset();}
             auto current=Item(Profile(),TEXT("books"),Selected);
-            if(Tab==1&&(!editing||Str(current,TEXT("id"))!=selectedId||
+            if(Tab==1&&(Str(current,TEXT("id"))!=selectedId||
                 Num(current,TEXT("page"))!=Num(prior,TEXT("page"))||Num(current,TEXT("total"))!=Num(prior,TEXT("total"))))UpdateInput();
             Invalidate(EInvalidateWidgetReason::Paint);
         }
@@ -210,6 +229,8 @@ void SOrbitDesk::PollFiles(){
             if(reply->TryGetObjectField(TEXT("sheet"),page))ReplaceSheet(*page);
             if(reply->HasField(TEXT("closeSheet"))){ClearSheet();Tab=PreviousTab;UpdateInput();}
             if(reply->HasField(TEXT("openSubject"))){Subject=Num(reply,TEXT("openSubject"));OpenTab(0);}
+            if(reply->HasField(TEXT("normalized")))Normalized=reply->GetBoolField(TEXT("normalized"));
+            if(reply->HasField(TEXT("scale")))ApplySettings();
             if(reply->HasField(TEXT("width")))ChangeResolution(Num(reply,TEXT("width")),Num(reply,TEXT("height")));
             FString msg=Str(reply,TEXT("message"));if(!msg.IsEmpty())Show(msg);
             if(Tab==2&&reply->HasField(TEXT("items"))){Pick=0;Answer=reply;}
@@ -229,15 +250,31 @@ void SOrbitDesk::Tick(const FGeometry& g,double now,float dt){
         AutoRefresh=1.f;SubmitSheet(Num(Sheet,TEXT("poll")));
     }
     const bool animate=Play&&(Tab==0||Tab==5||(Tab==1&&!Count(Profile(),TEXT("books"))));
-    const bool interacting=Dragging||Panning||Pending||Idle<1;
-    const int rate=active?(animate||interacting?MaxFPS:FMath::Min(MaxFPS,Play&&Graph?24:12)):4;
+    auto& app=FSlateApplication::Get();
+    const double interaction=app.GetLastUserInteractionTime();
+    if(LastInteraction!=interaction){if(active)Idle=0;LastInteraction=interaction;}
+    const bool interacting=Dragging||Panning||Pending||Idle<1.25f;
+    const bool movingPath=Graph&&PlayingLinks&&Play;
+    const bool dim=!active&&Started;
+    const bool quiet=!interacting&&!animate&&!movingPath&&NoticeTTL<=0;
+    const int rate=dim?(Pending?12:quiet?1:2):animate||interacting?MaxFPS:movingPath?FMath::Min(MaxFPS,24):quiet?1:12;
+    if(quiet){
+        if(Quiet>=0.f&&(Quiet+=dt)>2.f){
+            // Discard geometry scratch from the last animated scene only once on entry.
+            Mesh.Vertices.Empty();Mesh.Indices.Empty();
+            Field=Atlas::Scene();
+            FMemory::Trim();
+            Quiet=-1;
+        }
+    }else Quiet=0;
     if(Pending&&(Waiting+=dt)>30){Pending=0;Show(TEXT("处理超时，请核对记录后重试"));}
     if(GEngine&&rate!=MaxRate){MaxRate=rate;GEngine->SetMaxFPS(rate);}
-    if(Play&&!Dragging)Phase+=FMath::Min(dt,.06f);
+    if(Play&&!Dragging&&(interacting||animate||movingPath))Phase+=FMath::Min(dt,.06f);
     Elapsed+=dt;NoticeTTL-=dt;Poll-=dt;
     if(Poll<=0){Poll=Pending?.035f:active?.28f:.48f;PollFiles();}
-    if((active&&(animate||(Play&&Graph)))||Pending||NoticeTTL>-.2f)Invalidate(EInvalidateWidgetReason::Paint);
-    if(Elapsed>1.2f&&!Directory.IsEmpty()&&FParse::Param(FCommandLine::Get(),TEXT("AtlasCapture"))&&FPaths::FileExists(Directory/TEXT("frame"))){
+    if((active&&(animate||movingPath))||Pending||NoticeTTL>-.2f)Invalidate(EInvalidateWidgetReason::Paint);
+    static const bool testing=FParse::Param(FCommandLine::Get(),TEXT("AtlasCapture"));
+    if(Elapsed>1.2f&&testing&&!Directory.IsEmpty()&&FPaths::FileExists(Directory/TEXT("frame"))){
         Capture();Invalidate(EInvalidateWidgetReason::Paint);
     }
 }
@@ -245,9 +282,26 @@ void SOrbitDesk::Capture(){
     // Explicit opt-in for isolated layout checks. Capture this widget only.
     FString name;if(!FFileHelper::LoadFileToString(name,*(Directory/TEXT("frame"))))return;
     IFileManager::Get().Delete(*(Directory/TEXT("frame")));
+    if(name.StartsWith(TEXT("tap-"))){
+        TArray<FString> parts;name.ParseIntoArray(parts,TEXT("-"));
+        if(parts.Num()==3){
+            Pointer=P(FCString::Atof(*parts[1]),FCString::Atof(*parts[2]));
+            for(int i=Hits.Num()-1;i>=0;i--){
+                auto hit=Hits[i];
+                if(Over(hit.X,hit.Y,hit.W,hit.H)){Act(hit.Code);return;}
+            }
+        }
+        return;
+    }
     if(name.StartsWith(TEXT("go-"))){Act(FCString::Atoi(*name.Mid(3)));return;}
     if(name.StartsWith(TEXT("do-"))){SubmitSheet(FCString::Atoi(*name.Mid(3)));return;}
     if(name.StartsWith(TEXT("set-"))){FString k,v;if(name.Mid(4).Split(TEXT("="),&k,&v))Values.Add(k,v);return;}
+    if(name==TEXT("node")&&Nodes.Num()){
+        Pointer=GraphPan+(Nodes[0].Pos+Nodes[0].Size*.5f)*GraphScale;
+        Panning=true;PanMoved=false;
+        OnMouseButtonUp(GetCachedGeometry(),FPointerEvent());
+        return;
+    }
     if(name==TEXT("math")){Act(1001);return;}
     if(name==TEXT("physics")){Act(1002);return;}
     if(name==TEXT("home")){Act(1000);return;}
@@ -294,7 +348,9 @@ FReply SOrbitDesk::OnMouseButtonUp(const FGeometry&,const FPointerEvent&){
     Panning=false;Dragging=false;return FReply::Handled().ReleaseMouseCapture();
 }
 FReply SOrbitDesk::OnMouseMove(const FGeometry& g,const FPointerEvent& e){
-    Idle=0;Pointer=Layout(g).Design(P(g.AbsoluteToLocal(e.GetScreenSpacePosition())));
+    const P next=Layout(g).Design(P(g.AbsoluteToLocal(e.GetScreenSpacePosition())));
+    if(next==Pointer)return FReply::Unhandled();
+    Idle=0;Pointer=next;
     if(Panning&&Graph){
         if((Pointer-Anchor).Size()>3)PanMoved=true;
         if(PanMoved){GraphPan+=Pointer-Last;Last=Pointer;}
@@ -313,10 +369,19 @@ FReply SOrbitDesk::OnMouseWheel(const FGeometry& g,const FPointerEvent& e){
     else if(Tab==1)Act(e.GetWheelDelta()<0?11:10);
     Invalidate(EInvalidateWidgetReason::Paint);return FReply::Handled();
 }
+FReply SOrbitDesk::OnPreviewKeyDown(const FGeometry&,const FKeyEvent& e){
+    // Global display shortcuts also work with a focused Slate text field.
+    Idle=0;
+    if(e.GetKey()==EKeys::F11||(e.IsAltDown()&&e.GetKey()==EKeys::Enter))Act(21);
+    else if(e.IsControlDown()&&(e.GetKey()==EKeys::Add||e.GetKey()==EKeys::Equals))Act(25);
+    else if(e.IsControlDown()&&(e.GetKey()==EKeys::Subtract||e.GetKey()==EKeys::Hyphen))Act(24);
+    else if(e.IsControlDown()&&(e.GetKey()==EKeys::Zero||e.GetKey()==EKeys::NumPadZero))Act(26);
+    else return FReply::Unhandled();
+    Invalidate(EInvalidateWidgetReason::Paint);return FReply::Handled();
+}
 FReply SOrbitDesk::OnKeyDown(const FGeometry&,const FKeyEvent& e){
     Idle=0;
-    if(e.GetKey()==EKeys::F11)Act(21);
-    else if(e.GetKey()==EKeys::Escape||(e.IsAltDown()&&e.GetKey()==EKeys::Left)){
+    if(e.GetKey()==EKeys::Escape||(e.IsAltDown()&&e.GetKey()==EKeys::Left)){
         if(Tab==4)ReturnFromSheet();else OpenTab(0);
     }else if(HasDraft)return FReply::Unhandled();
     else if(e.GetKey()==EKeys::SpaceBar)Act(1);

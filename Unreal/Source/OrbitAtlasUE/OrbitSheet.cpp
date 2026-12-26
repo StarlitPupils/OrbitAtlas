@@ -52,6 +52,34 @@ void SOrbitDesk::ApplySettings(){
     if(!Data)return;
     Play=Data->GetBoolField(TEXT("motion"));
     MaxFPS=FMath::Clamp(int(Num(Data,TEXT("fps"))),24,90);
+    Normalized=Num(Data,TEXT("relative"))>0;
+    float next=FMath::Clamp(float(Num(Data,TEXT("scale")))*.01f,.8f,1.5f);
+    if(!FMath::IsNearlyEqual(next,UiScale)){
+        UiScale=next;
+        if(Input)Input->SetFont(FCoreStyle::GetDefaultFontStyle("Regular",FMath::RoundToInt(13.f*UiScale)));
+        if(Sheet){
+            if(Rows)Offsets.Add(Str(Sheet,TEXT("key")),Rows->GetScrollOffset());
+            for(int i=0;i<Count(Sheet,TEXT("rows"));i++){
+                auto row=Item(Sheet,TEXT("rows"),i);
+                for(int j=0;j<Count(row,TEXT("cells"));j++){
+                    auto field=Item(row,TEXT("cells"),j);
+                    if(auto val=Values.Find(Str(field,TEXT("key"))))field->SetStringField(TEXT("text"),*val);
+                }
+            }
+            SetSheetSize();if(Graph)ReadChart();BuildRows();
+        }
+        Invalidate(EInvalidateWidgetReason::Layout);
+    }
+}
+void SOrbitDesk::ChangeScale(int percent){
+    if(!Pending)Send(TEXT("scale"),TEXT(""),FString::FromInt(FMath::Clamp(percent,80,150)));
+}
+float SOrbitDesk::PaperZoom()const{return Graph?FMath::Min(UiScale,1.20f):UiScale;}
+void SOrbitDesk::SetSheetSize(){
+    const float scale=PaperZoom();
+    ToolbarHeight=Graph?FMath::Max(108.f,108.f*scale):108.f;
+    Paper->SetWidthOverride(1136.f/scale);
+    Paper->SetHeightOverride((Graph?ToolbarHeight:681.f)/scale);
 }
 bool SOrbitDesk::IsBorderless()const{
     if(GEngine&&GEngine->GameViewport){
@@ -60,35 +88,57 @@ bool SOrbitDesk::IsBorderless()const{
     return false;
 }
 void SOrbitDesk::ToggleBorderless(){
+    PresentationMode(!IsBorderless());
+}
+void SOrbitDesk::Windowed(){
     if(!GEngine||!GEngine->GameViewport)return;
-    auto* settings=GEngine->GetGameUserSettings();
     auto window=GEngine->GameViewport->GetWindow();
-    if(!settings||!window)return;
-    if(IsBorderless()){
-        if(RestoredSize.X<800)RestoredSize=FIntPoint(1280,720);
+    if(!window)return;
+    if(IsBorderless()&&RestoredSize.X>=800){
         ChangeResolution(RestoredSize.X,RestoredSize.Y);
         return;
     }
-    const auto size=window->GetClientSizeInScreen();
-    RestoredSize=FIntPoint(FMath::RoundToInt(size.X),FMath::RoundToInt(size.Y));
+    const FSlateRect work=FSlateApplication::Get().GetWorkArea(window->GetRectInScreen());
+    ChangeResolution(FMath::Max(960,int((work.Right-work.Left)*.82f)),FMath::Max(540,int((work.Bottom-work.Top)*.82f)));
+}
+void SOrbitDesk::PresentationMode(bool on){
+    if(!on){Windowed();return;}
+    if(!GEngine||!GEngine->GameViewport||IsBorderless())return;
+    auto window=GEngine->GameViewport->GetWindow();
+    auto* settings=GEngine->GetGameUserSettings();
+    if(!settings||!window)return;
+    if(!window->IsWindowMaximized()){
+        const auto size=window->GetClientSizeInScreen();
+        RestoredSize=FIntPoint(FMath::RoundToInt(size.X),FMath::RoundToInt(size.Y));
+    }
+    window->SetWindowMode(EWindowMode::WindowedFullscreen);
     settings->SetFullscreenMode(EWindowMode::WindowedFullscreen);
     settings->SetScreenResolution(settings->GetDesktopResolution());
     settings->ApplyResolutionSettings(false);
     settings->ConfirmVideoMode();
 }
 void SOrbitDesk::ChangeResolution(int width,int height){
-    if(!GEngine)return;
+    if(!GEngine||!GEngine->GameViewport)return;
     auto* settings=GEngine->GetGameUserSettings();
-    if(!settings||width<800||height<500)return;
-    if(auto* viewport=GEngine->GameViewport.Get()){
-        if(auto window=viewport->GetWindow()){
-            if(window->IsWindowMaximized())window->Restore();
-        }
+    auto window=GEngine->GameViewport->GetWindow();
+    if(!settings||!window||width<800||height<500)return;
+    const auto work=FSlateApplication::Get().GetWorkArea(window->GetRectInScreen());
+    const int ww=int(work.Right-work.Left),wh=int(work.Bottom-work.Top);
+    // Always leave borderless/maximized mode, even when the pixel request stays the same.
+    if(IsBorderless())window->SetWindowMode(EWindowMode::Windowed);
+    if(window->IsWindowMaximized())window->Restore();
+    if(ww>=960&&wh>=540){
+        const float dpi=FMath::Max(1.f,window->GetDPIScaleFactor());
+        width=FMath::Min(width,FMath::Max(960,ww-int(22*dpi)));
+        height=FMath::Min(height,FMath::Max(540,wh-int(54*dpi)));
     }
+    RestoredSize=FIntPoint(width,height);
     settings->SetFullscreenMode(EWindowMode::Windowed);
-    settings->SetScreenResolution(FIntPoint(width,height));
+    settings->SetScreenResolution(RestoredSize);
     settings->ApplyResolutionSettings(false);
     settings->ConfirmVideoMode();
+    window->Resize(FVector2D(width,height));
+    if(ww>0&&wh>0)window->MoveWindowTo(FVector2D(work.Left+FMath::Max(0,(ww-width-16)/2),work.Top+FMath::Max(0,(wh-height-40)/2)));
 }
 void SOrbitDesk::SubmitSheet(int ID){
     if(!Sheet||Pending)return;
@@ -113,8 +163,8 @@ void SOrbitDesk::ReplaceSheet(const Obj& next){
     HasDraft=Num(Sheet,TEXT("editing"))!=0;
     const Obj* graph=nullptr;
     Graph=Sheet->TryGetObjectField(TEXT("graph"),graph)?*graph:Obj();
+    SetSheetSize();
     ReadChart();
-    Paper->SetHeightOverride(Graph?108:681);
     Scale->SetVisibility(EVisibility::Visible);
     BuildRows();
     FSlateApplication::Get().SetKeyboardFocus(AsShared());
@@ -132,7 +182,12 @@ void SOrbitDesk::BuildRows(){
     for(int i=0;i<Count(Sheet,TEXT("rows"));++i){
         auto row=Item(Sheet,TEXT("rows"),i);
         int tone=Num(row,TEXT("tone"));
+        // Greedy wrapping keeps controls reachable at high text scales and long CJK titles.
+        auto lines=SNew(SVerticalBox);
         auto bar=SNew(SHorizontalBox);
+        float used=0;
+        const auto measure=FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+        const float available=1136.f/PaperZoom()-(tone?66.f:32.f);
         for(int j=0;j<Count(row,TEXT("cells"));++j){
             auto field=Item(row,TEXT("cells"),j);
             auto kind=Str(field,TEXT("kind")),text=Str(field,TEXT("text")),key=Str(field,TEXT("key"));
@@ -176,13 +231,22 @@ void SOrbitDesk::BuildRows(){
                     .Font(FCoreStyle::GetDefaultFontStyle(large||accent?"Bold":"Regular",large?16:small?11:13))
                     .LineHeightPercentage(1.14f).ColorAndOpacity(Colour(large?White:small?Muted:accent?Tone():Soft));
             }
-            if(width>0)bar->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(j?10:0,0,0,0)
+            const float needed=width>0?width:id>0?measure->Measure(text,FCoreStyle::GetDefaultFontStyle("Bold",12)).X+30.f:
+                kind==TEXT("input")?160.f:kind==TEXT("meter")?72.f:kind==TEXT("title")?192.f:142.f;
+            if(used>0&&used+12+needed>available){
+                lines->AddSlot().AutoHeight().Padding(0,0,0,7)[bar];
+                bar=SNew(SHorizontalBox);used=0;
+            }
+            const float pad=used>0?10.f:0.f;
+            used+=needed+pad;
+            if(width>0)bar->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(pad,0,0,0)
                 [SNew(SBox).WidthOverride(width)[child.ToSharedRef()]];
-            else if(id)bar->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(j?10:0,0,0,0)[child.ToSharedRef()];
-            else bar->AddSlot().FillWidth(1).VAlign(VAlign_Center).Padding(j?12:0,0,0,0)[child.ToSharedRef()];
+            else if(id)bar->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(pad,0,0,0)[child.ToSharedRef()];
+            else bar->AddSlot().FillWidth(1).VAlign(VAlign_Center).Padding(pad,0,0,0)[child.ToSharedRef()];
         }
-        if(tone)Rows->AddSlot().Padding(0,0,4,9)[SNew(SBorder).BorderImage(tone==2?&header:&tile).Padding(FMargin(18,13))[bar]];
-        else Rows->AddSlot().Padding(1,2,4,Graph?7:11)[bar];
+        lines->AddSlot().AutoHeight()[bar];
+        if(tone)Rows->AddSlot().Padding(0,0,4,9)[SNew(SBorder).BorderImage(tone==2?&header:&tile).Padding(FMargin(18,13))[lines]];
+        else Rows->AddSlot().Padding(1,2,4,Graph?7:11)[lines];
     }
     Rows->SetScrollOffset(Num(Sheet,TEXT("reset"))?0:Offsets.FindRef(Str(Sheet,TEXT("key"))));
 }

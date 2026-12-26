@@ -13,16 +13,33 @@ internal sealed partial class Workspace {
     static bool DisplayValid(int w,int h,int fps){
         return ((w==0&&h==0)||(w>=960&&h>=540&&w<=7680&&h<=4320))&&fps>=24&&fps<=90;
     }
+    internal IntPtr DisplayHandle;
     internal int[] ScreenSize(){
-        var area=Screen.PrimaryScreen.WorkingArea;
-        int w=Width==0?(int)Math.Min(2560,area.Width*.9):Width;
+        var area=(DisplayHandle!=IntPtr.Zero?Screen.FromHandle(DisplayHandle):Screen.PrimaryScreen).WorkingArea;
+        int w=Width==0?(int)(area.Width*.9):Width;
         int h=Height==0?(int)Math.Min(w*.61,area.Height*.87):Height;
         return new[]{Math.Min(w,Math.Max(800,area.Width-22)),Math.Min(h,Math.Max(500,area.Height-54))};
     }
+    void StoreDisplay(int w,int h,int fps,int scale,bool relative){
+        Require(scale>=80&&scale<=150,"界面缩放范围为 80%–150%");
+        File.WriteAllText(ScreenPath,w+" "+h+" "+fps+" "+scale+" "+(relative?"1":"0"));
+        Width=w;Height=h;Fps=fps;Scale=scale;Relative=relative;Changed=true;
+    }
+    void DisplayScale(int value){
+        StoreDisplay(Width,Height,Fps,value,Relative);
+        Message="界面缩放   "+Scale+"%";
+    }
+    void RatingMode(bool relative){
+        StoreDisplay(Width,Height,Fps,Scale,relative);
+        Message=relative?"已按本组候选归一化，合计 100%":"每项独立计算，100% 表示最推荐";
+    }
+    object RatingChoice(bool relative){
+        return B(relative?"归一化百分比":"独立推荐度",()=>RatingMode(relative),relative==Relative?"main":"button");
+    }
     void ScreenMode(int w,int h,int fps,bool rateOnly=false){
         Require(DisplayValid(w,h,fps),"请设置 960 × 540 至 7680 × 4320 的分辨率，帧率范围 24–90");
-        File.WriteAllText(ScreenPath,w+" "+h+" "+fps);
-        resize=!rateOnly;Width=w;Height=h;Fps=fps;Invalidate();
+        StoreDisplay(w,h,fps,Scale,Relative);
+        resize=!rateOnly;
         var size=ScreenSize();Set("width",size[0].ToString());Set("height",size[1].ToString());
         Message="显示设置已保存";
     }
@@ -34,17 +51,21 @@ internal sealed partial class Workspace {
     void Settings(){
         Open("显示与设置",()=>{
             var size=ScreenSize();
-            Header("窗口分辨率",Tag((Width==0?"自动适配    /    ":"")+size[0]+" × "+size[1],254));
+            Header("窗口尺寸偏好",Tag((Width==0?"自动适配    /    ":"")+size[0]+" × "+size[1],254));
             Row(B("自动适配",()=>ScreenMode(0,0,Fps)),B("1280 × 720",()=>ScreenMode(1280,720,Fps)),
                 B("1600 × 900",()=>ScreenMode(1600,900,Fps)),B("1920 × 1080",()=>ScreenMode(1920,1080,Fps)),
                 B("2560 × 1440",()=>ScreenMode(2560,1440,Fps)),B("3840 × 2160",()=>ScreenMode(3840,2160,Fps)));
             Row(Tag("自定义宽高",135),Input("width",size[0].ToString(),"宽",188),T("×","muted",20),
                 Input("height",size[1].ToString(),"高",188),Go("应用分辨率",()=>ScreenMode(Num("width",-1),Num("height",-1),Fps)));
-            Help("窗口大小按可用工作区自动限制。按 F11 使用桌面原生分辨率全屏，再按一次回到窗口。");
+            Help("窗口可自由拖动边缘调整大小。按 F11 或 Alt + Enter 在桌面原生分辨率全屏与窗口之间切换。");
+            Card(new[]{Tag("界面缩放    "+Scale+"%",181)}.Concat(new[]{80,90,100,110,125,150}.Select(z=>
+                B(z+"%",()=>DisplayScale(z),Scale==z?"main":"button"))).ToArray());
+            Help("Ctrl + / Ctrl − 调整文字、按钮和表单，Ctrl 0 恢复 100%。画布保持适应窗口。");
             Card(Tag("前台动效上限"),B("节能   24",()=>ScreenMode(Width,Height,24,true),Fps==24?"main":"button"),
                 B("均衡   45",()=>ScreenMode(Width,Height,45,true),Fps==45?"main":"button"),B("流畅   60",()=>ScreenMode(Width,Height,60,true),Fps==60?"main":"button"),
                 B("高刷新   90",()=>ScreenMode(Width,Height,90,true),Fps==90?"main":"button"));
-            Help("静态页面最高 24 FPS，后台最高 4 FPS。点击右上角可暂停学科动效。");
+            Help("静态阅读时降低刷新频率，操作时恢复。最小化到托盘会释放渲染进程，再次打开需短暂加载。");
+            Row(Tag("推荐显示",174),RatingChoice(false),RatingChoice(true));
             Header("本地数据",B("打开数据目录",()=>External(Folder)),B("创建桌面快捷方式",()=>{if(!Test)Desktop.Shortcut(Desktop.Running);Message="已创建桌面快捷方式";}));
             Row(Small(Test?@"%LOCALAPPDATA%\SCIpower":Folder));Help("学习档案、个人笔记与阅读记录均保存在这台电脑上。迁移前请退出软件并复制整个目录。");
             foreach(var p in Profiles.Where(x=>x.Blocked))Row(Tag(p.Problem));
@@ -58,7 +79,7 @@ internal sealed partial class Workspace {
             if(Desktop.Installed)Row(B("一键卸载",()=>Confirm("退出并卸载","将移除已安装的程序及快捷方式，保留你的学习数据。",()=>{
                 if(!Test&&Desktop.Installed&&work==null)Quit=Desktop.BeginRemoval();
             }),"warn"));
-        },107,"DISPLAY     /     GRAPHICS     /     LOCAL DATA");
+        },107,"DISPLAY    /    界面与缩放");
     }
     OnlineUpdate available;
     CancellationTokenSource work;

@@ -18,9 +18,13 @@ internal static partial class Checks {
     static async Task Until(Func<bool> ready,string reason,int ms=15000){
         var clock=Stopwatch.StartNew();
         while(!ready()){
+            if(run.engine==null){
+                if(clock.ElapsedMilliseconds>ms)throw new Exception(reason);
+                await Task.Delay(70);continue;
+            }
             run.engine.Refresh();
-            if(run.engine.HasExited)throw new Exception("Engine quit during "+reason);
-            if(reason!="Minimize before closing"&&IsIconic(run.engine.MainWindowHandle))ShowWindowAsync(run.engine.MainWindowHandle,4);
+            if(run.engine.HasExited&&reason!="Release tray resources"&&reason!="Sleep in editor")throw new Exception("Engine quit during "+reason);
+            if(!run.engine.HasExited&&reason!="Minimize before closing"&&IsIconic(run.engine.MainWindowHandle))ShowWindowAsync(run.engine.MainWindowHandle,4);
             if(clock.ElapsedMilliseconds>ms)throw new Exception(reason+" / current page: "+run.db.Title+" "+run.db.Message);
             await Task.Delay(70);
         }
@@ -48,7 +52,9 @@ internal static partial class Checks {
         using(var bitmap=new System.Drawing.Bitmap(dest)){
             Console.WriteLine("UE5 "+name+"   "+bitmap.Width+" x "+bitmap.Height);
             Check(bitmap.Width>=900&&bitmap.Height>=500&&new FileInfo(dest).Length>30000,"Blank screen "+name);
+            if(name=="4k")Check(bitmap.Width==3840&&bitmap.Height==2160,"4K output size");
             if(name=="fullscreen")Check(bitmap.Size==Screen.PrimaryScreen.Bounds.Size,"Native fullscreen failed");
+            if(name=="windowed")Check(bitmap.Width<Screen.PrimaryScreen.Bounds.Width&&bitmap.Height<Screen.PrimaryScreen.Bounds.Height,"Window restore");
             if(name=="resized")Check(bitmap.Width==1280&&bitmap.Height==720,"Resize failed");
         }
         Check(!run.engine.HasExited&&pid==run.engine.Id&&Application.OpenForms.Count==0,"Unexpected workbench window");
@@ -78,7 +84,19 @@ internal static partial class Checks {
         await Until(()=>File.Exists(run.FileAt("ready")),"UE first frame",55000);
         pid=run.engine.Id;
         Check(!File.ReadAllText(run.FileAt("atlas.json")).Contains("记录一次远程调用的整个过程"),"Private note in home projection");
-        await Frame("home");await Snap("home");
+        await Select("go-107","显示与设置");
+        await Snap("4k");
+        await Press("125%","显示与设置");await Task.Delay(4200);await Snap("scale");
+        Check(run.db.Scale==125,"Scale not persisted");
+        await Press("150%","显示与设置");await Snap("large");
+        await Task.Delay(4200);await Frame("go-22",1050);await Snap("windowed");
+        await Press("100%","显示与设置");await Press("应用分辨率","显示与设置");
+        await Frame("home");
+        int closed=run.db.View;
+        await Frame("go-25");await Until(()=>run.db.Scale==110&&!File.Exists(run.FileAt("reply.json")),"Zoom outside settings");
+        await Frame("go-26");await Until(()=>run.db.Scale==100&&!File.Exists(run.FileAt("reply.json")),"Reset zoom");
+        Check(run.db.View==closed,"Zoom reopened the settings sheet");
+        await Task.Delay(4200);await Snap("home");
         await Task.Delay(2000);
         await Measure("home");
         await Frame("go-205");await Snap("focus");await Frame("go-200");
@@ -93,16 +111,27 @@ internal static partial class Checks {
         await Press("思维导图","学科思维导图");await Snap("map");
         await Select("go-16","专业路线图");
         await Press("下一步推荐","下一步推荐");await Snap("advice");
+        await Press("归一化百分比","下一步推荐");Check(run.db.Relative,"Normalization toggle");await Task.Delay(4200);await Snap("relative");
+        await Select("go-100","未学习");await Snap("pending");
+        await Press("独立推荐度","未学习");Check(!run.db.Relative,"Independent toggle");
         await Select("go-104","跨学科同步");await Snap("sharing");
         await Select("go-105","教材库");await Snap("books");
         await Select("go-102","知识点");await Snap("topics");
+        await Frame("go-203");await Snap("summary");
+        var areas=run.db.M.AbilityAxes();
+        await Select("tap-641-286",areas[0].Name);await Snap("axis");
+        await Frame("go-16",650);await Snap("returned");
+        await Select("tap-1180-399",areas[0].Name);
         await Select("go-108","能力评估");await Snap("scores");
+        await Select("node",areas[0].Name);await Select("go-16","能力评估");
         await Press("维度明细","维度明细");await Snap("groups");
-        await Select("go-106","书架与阅读计划");await Snap("shelf");
+        await Select("go-106","正在学习");await Snap("shelf");
         await Press("更新进度","更新进度");await Snap("edit");
         await Frame("set-page=270");
+        await Frame("go-24");await Until(()=>run.db.Scale==90&&!File.Exists(run.FileAt("reply.json")),"Scale in editor");
+        await Frame("go-26");await Until(()=>run.db.Scale==100&&!File.Exists(run.FileAt("reply.json")),"Restore scale in editor");
         await Frame("do-"+ActionId(run.db,"保存记录"));
-        await Until(()=>run.db.Title=="书架与阅读计划","Save and return");
+        await Until(()=>run.db.Title=="正在学习","Save and return");
         var saved=Repository.Load(Path.Combine(folder,"library.xml"));
         Check(saved.Entries[0].Page==270&&saved.Entries[0].Note=="记录一次远程调用的整个过程","UE page write/read");
         await Select("go-109","添加学习记录");
@@ -126,16 +155,16 @@ internal static partial class Checks {
         await Until(()=>IsIconic(run.engine.MainWindowHandle),"Minimize before closing");
         Console.WriteLine("PASS same UE process, navigation, staged UI, persisted pages and resolution.");
     }
-    static int Slate(string dir){
+    static int Slate(string dir,bool measure=false){
         folder=dir;Directory.CreateDirectory(folder);
         Seed(dir);File.WriteAllText(Path.Combine(dir,"graphics.settings"),"1520 908 45");
-        using(var s=new Session(dir,null,new string[0],true)){
+        using(var s=new Session(dir,null,measure?new string[0]:new[]{"--4k"},true)){
             run=s;
             var timer=new System.Windows.Forms.Timer{Interval=140};
             int status=1;
             timer.Tick+=async(sender,args)=>{
                 timer.Stop();
-                try{await Exercise();status=0;}
+                try{if(measure)await Benchmark();else await Exercise();status=0;}
                 catch(Exception ex){Console.WriteLine(ex);}
                 finally{s.ExitThread();}
             };
@@ -151,7 +180,7 @@ internal static partial class Checks {
         try{
             var path=Path.GetFullPath(args[1]);
             Check(!Directory.Exists(path),"Expected an isolated test folder");Directory.CreateDirectory(path);
-            return args[0]=="--slate"?Slate(path):Studio(path);
+            return args[0]=="--bench"?Slate(path,true):args[0]=="--slate"?Slate(path):Studio(path);
         }catch(Exception ex){Console.Error.WriteLine(ex);return 1;}
     }
 }

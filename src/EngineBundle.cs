@@ -43,6 +43,41 @@ internal static class EngineBundle {
         }
         return manifest.ContainsKey(Game);
     }
+    // Use a bounded file stream on cold launch. Reading the whole managed
+    // manifest stream faults the embedded cabinet into the host image for the
+    // rest of the session. Its unique prefix identifies the data offset. Both
+    // the cabinet digest and the complete expanded manifest are still checked.
+    static void CopyCabinet(Stream resource,Stream dest){
+        const int prefix=64;
+        var key=new byte[prefix];
+        int length=resource.Read(key,0,key.Length);
+        resource.Position=0;
+        if(length!=prefix||string.IsNullOrEmpty(Source.Location)){resource.CopyTo(dest);return;}
+        using(var image=new FileStream(Source.Location,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete,65536,FileOptions.SequentialScan)){
+            var buffer=new byte[65536];
+            long latest=image.Length-resource.Length;
+            while(image.Position<=latest){
+                long start=image.Position;
+                int count=image.Read(buffer,0,buffer.Length);
+                if(count<prefix)break;
+                for(int n=0;n<=count-prefix&&start+n<=latest;n++){
+                    if(buffer[n]!=key[0])continue;
+                    int j=1;while(j<prefix&&buffer[n+j]==key[j])j++;
+                    if(j!=prefix)continue;
+                    image.Position=start+n;
+                    long left=resource.Length;
+                    while(left>0){
+                        int got=image.Read(buffer,0,(int)Math.Min(buffer.Length,left));
+                        if(got<=0)throw new EndOfStreamException("引擎资源包不完整。");
+                        dest.Write(buffer,0,got);left-=got;
+                    }
+                    return;
+                }
+                image.Position=start+count-prefix+1;
+            }
+        }
+        resource.CopyTo(dest);
+    }
     internal static string Prepare(string root){
         root=Path.GetFullPath(root);
         var manifest=Manifest();
@@ -54,7 +89,7 @@ internal static class EngineBundle {
             string cabinet=Path.Combine(stage,"atlas.cab");
             try{
                 using(var s=Source.GetManifestResourceStream("atlas.cab"))
-                using(var dest=new FileStream(cabinet,FileMode.CreateNew,FileAccess.Write))s.CopyTo(dest);
+                using(var dest=new FileStream(cabinet,FileMode.CreateNew,FileAccess.Write))CopyCabinet(s,dest);
                 if(Desktop.Digest(cabinet)!=Text("atlas.hash"))throw new InvalidDataException("引擎资源包校验失败。");
                 using(var extract=Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"expand.exe"),
                     "-F:* \""+cabinet+"\" \""+stage+"\""){UseShellExecute=false,CreateNoWindow=true,
