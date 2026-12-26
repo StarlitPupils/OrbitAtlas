@@ -43,6 +43,19 @@ internal partial class MainWindow {
         d.Fields.Children.Add(U.Margin(start,0,3,0,10));
         d.Fields.Children.Add(U.Margin(local,0,0,0,10));
         if(!updatesFirst)d.Fields.Children.Add(box);
+        if(EngineBundle.Available)d.Fields.Children.Add(U.Margin(U.Card(U.Col(
+            U.End(U.T("OrbitAtlas  ·  Unreal Engine 5.7",15,U.Ink,true),U.Flat("引擎与第三方声明",()=>{
+                var info=new FormWindow(d,"引擎与第三方声明","OrbitAtlas  ·  "+ReleaseInfo.Tag,780,640,"关闭");
+                foreach(string name in new[]{"engine-terms","engine-licenses"}){
+                    using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
+                    using(var reader=new StreamReader(stream)){
+                        info.Fields.Children.Add(U.Margin(U.T(reader.ReadToEnd(),13,U.Soft),0,8,0,14));
+                    }
+                }
+                info.ShowDialog();
+            },U.Aqua)),
+            U.Margin(U.T("按住 Shift 启动可进入兼容工作台。AI 导学在本机按学科分类、检索知识点并结合先修条件排序。",12,U.Soft),0,6,0,6),
+            U.T("引擎技术仅供在本产品内使用。在适用法律允许的范围内，提供方对该技术不作任何陈述、保证或条件承诺，也不承担相关责任。",12,U.Muted)),16),0,12,0,0));
 
         OnlineUpdate available=null;CancellationTokenSource work=null;
         bool restarting=false,canceled=false;

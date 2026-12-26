@@ -134,6 +134,9 @@ internal static class Desktop {
         CheckApplication(target);
         RemoveLinks(target);
         File.Delete(target);
+#if ORBIT_ENGINE
+        EngineBundle.RemoveCache();
+#endif
         Registry.CurrentUser.DeleteSubKey(Key,false);
         // A custom directory can contain any number of unrelated user files.
         // Never delete the directory chosen by the user.

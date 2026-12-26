@@ -1,6 +1,6 @@
 # OrbitAtlas
 
-[English](README.en.md) · [Windows 一键安装](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.14/OrbitAtlas-v1.3.14-Setup.exe) · [便携版与校验文件](https://github.com/StarlitPupils/OrbitAtlas/releases/latest) · [v1.3.14 更新记录](releases/v1.3.14.md)
+[English](README.en.md) · [Windows 一键安装](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.0/OrbitAtlas-v1.4.0-Setup.exe) · [便携版与校验文件](https://github.com/StarlitPupils/OrbitAtlas/releases/latest) · [v1.4.0 更新记录](releases/v1.4.0.md)
 
 OrbitAtlas 是一款中文 Windows 学习工作台，适合同时学习数学、物理学、计算机科学和人工智能的人。记录书籍页数或自测结果后，可以沿先修路线找出下一步要学的内容，并通过总图和分支能力图查看薄弱环节。**学习记录保存在本机，跨学科同步可离线使用。**
 
@@ -12,9 +12,22 @@ OrbitAtlas 是一款中文 Windows 学习工作台，适合同时学习数学、
 | 数学 | 8 | 58 | 343 | 119 | 146 | 50 | 28 |
 | 物理学 | 8 | 64 | 384 | 132 | 131 | 93 | 28 |
 
-![使用示例记录的三门学科模板](subjects.png)
+![在计算机科学与人工智能星图中选择能力维度，右侧查看下一步和教材](orbitatlas-ue.png)
 
-**v1.3.14 · 读完时间估算**　在「正在学习」中查看每本书还需多少小时、预计哪天几点读完。输入新页码可预览结果，打开「更新历史」可以核对平均速度。[更新记录](releases/v1.3.14.md)
+## v1.4.0 · 学科星图和 AI 导学
+
+- **探索星图**　打开软件，拖动旋转模型，滚轮缩放。点击周围的维度可查看对应学习建议。计算机科学与人工智能用发光的神经网络表示，[数学](orbitatlas-math.png)展示空间三叶结，[物理学](orbitatlas-physics.png)展示原子轨道。按空格或点击「暂停动效」可以暂停。
+- **找出起点**　按 F1 进入 [AI 导学](orbitatlas-guide.png)，输入「我想学分布式系统，应该先学什么？」。选中结果即可查看先修缺口、练习任务和教材，再点「加入计划」选书。也可以直接选择「下一步学什么」或「复习薄弱项」。
+- **更新页码**　按 F2 打开[阅读进度](reading-plan.png)，逐本查看预计剩余天数和小时数。输入当前页码，按回车或点击「保存页码」，读完的书自动归档。
+- **查看能力**　在「能力评估」中点击维度可查看分数和学习建议。按 Esc 回到星图。
+
+AI 导学使用本地朴素贝叶斯分类器识别学科方向，结合知识点、教材、先修关系和个人进度检索与排序。结果中的百分比表示学习推荐度。它适合在当前学科目录内找学习路径，不提供开放式生成问答。问题和学习记录留在本机。
+
+UE5 负责星图、阅读进度、导学和能力概览。点击「打开完整工作台」进入原有的 WPF 工作台，管理书单、手动校正知识点、展开路线、查看详细能力图和跨学科同步。两个界面共用同一份本地档案。在工作台左侧点击「学科星图」即可返回。
+
+### 完整工作台
+
+[三门学科模板](subjects.png)和以下工作台示例使用模拟记录，部分截图来自早期版本。
 
 **学科动效**　在模板库或学科页顶部点击画面可以放大观察，按 Esc 或点击「返回」继续学习。
 
@@ -24,9 +37,11 @@ OrbitAtlas 是一款中文 Windows 学习工作台，适合同时学习数学、
 
 ## 安装、更新与卸载
 
-支持 Windows 10/11 和 .NET Framework 4.8 或更高版本。界面为简体中文。
+使用 Windows 10/11 x64 和 .NET Framework 4.8 或更高版本。界面为简体中文。星图使用 DirectX 11，需要支持 Shader Model 5 的显卡、相应驱动和 Microsoft Visual C++ x64 运行库。无需另装 UE 编辑器。参见[引擎与组件说明](ENGINE-NOTICES.md)。
 
-1. 下载 [OrbitAtlas-v1.3.14-Setup.exe](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.14/OrbitAtlas-v1.3.14-Setup.exe)，双击运行。可直接点击「一键安装并启动」，也可输入安装位置或点击「浏览…」选择可写文件夹。默认位置为 `%LOCALAPPDATA%\Programs\OrbitAtlas`。安装包内含完整程序，可离线安装。
+**空间和兼容模式**　安装包约 59 MiB。首次打开时会验证并展开约 137 MiB 的引擎文件到 `%LOCALAPPDATA%\OrbitAtlas\UE5`，请给解压过程预留额外空间。若星图启动失败会返回工作台。也可在启动时按住 Shift 或运行 `OrbitAtlas.exe --classic` 直接使用工作台。
+
+1. 下载 [OrbitAtlas-v1.4.0-Setup.exe](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.0/OrbitAtlas-v1.4.0-Setup.exe)，双击运行。可直接点击「一键安装并启动」，也可输入安装位置或点击「浏览…」选择可写文件夹。默认位置为 `%LOCALAPPDATA%\Programs\OrbitAtlas`。安装包内含完整程序，可离线安装。
 2. 安装时可取消勾选「创建桌面快捷方式」。以后在左下角「设置 → 创建桌面快捷方式」即可补建。开始菜单也能打开安装版。
 3. 在「设置 → 检查新版本」查看 GitHub 最新正式版。有新版时点击「下载更新并重启」。程序会核对安装包来源、大小、SHA-256 和版本，准备好新版后再退出，更新后从原位置启动。下载期间可取消。
 4. 卸载时，在已安装软件的「设置」中点击「一键卸载」并确认。也可以退出程序后打开安装包点击「一键卸载」，或使用安装目录里的「卸载 OrbitAtlas」快捷方式、Windows 设置的「已安装的应用」。学习档案和安装目录中的其他文件会保留。
@@ -35,26 +50,26 @@ OrbitAtlas 是一款中文 Windows 学习工作台，适合同时学习数学、
 
 **返回窗口**　普通最小化保留任务栏按钮。右键单击通知区域的 OrbitAtlas 图标可以选择「最小化到托盘」或「完全退出」。双击托盘图标、桌面快捷方式或程序文件会唤回原窗口，包括打开的编辑对话框。
 
-**便携版**　下载 [Windows ZIP](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.14/OrbitAtlas-v1.3.14-windows.zip)，完整解压后运行 `OrbitAtlas.exe`。便携版可在有写入权限的目录内更新，桌面快捷方式指向当前文件。它没有系统卸载登记，移除时关闭程序，删除便携副本及对应快捷方式即可。
+**便携版**　下载 [Windows ZIP](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.0/OrbitAtlas-v1.4.0-windows.zip)，完整解压后运行 `OrbitAtlas.exe`。便携版可在有写入权限的目录内更新，桌面快捷方式指向当前文件。它没有系统卸载登记，移除时关闭程序，删除便携副本及对应快捷方式即可。
 
-发布文件暂未使用 Windows 代码签名证书。可将 PowerShell 的 `Get-FileHash .\OrbitAtlas-v1.3.14-Setup.exe -Algorithm SHA256` 结果与 [SHA256SUMS.txt](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.3.14/SHA256SUMS.txt) 比对。
+发布文件暂未使用 Windows 代码签名证书。可将 PowerShell 的 `Get-FileHash .\OrbitAtlas-v1.4.0-Setup.exe -Algorithm SHA256` 结果与 [SHA256SUMS.txt](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.0/SHA256SUMS.txt) 比对。
 
 ## 给一个方向选多本书
 
 1. 在「未学习」底部点击「设为下一步」，可同时保存目标和书单。先不选书可以点击「仅设目标」。也可从「新建书单」搜索方向或知识点。**旧版显示「分布式系统 0 / 1 页」时**，在原卡片点击「选择书籍」即可保留原计划和笔记。
 2. 从「推荐书籍」「已有书籍」「全部教材」选书，或点击「自定义书籍」。填入自己版本的总页数，核对「调整范围」，再点「保存书单」。书单按页统计，按讲次记录的课程可在教材库单独添加。
 3. 点击「开始学习」启动整份书单，或点「开始本书」逐本开始。「管理书单」可以继续加书或移出书籍。复用同一本书时共用原进度。移出书籍、解散书单都会保留书籍记录。
-4. 在「正在学习」逐本更新页数。**总进度 = 各书已读页数之和 ÷ 各书总页数之和**，含已完成和未开始的书。图中三本书共读了 470 / 1200 页，按软件显示精度为 39.1%。导出的进度图也保留总计和每本书的明细。
+4. 在「正在学习」逐本更新页数。**总进度 = 各书已读页数之和 ÷ 各书总页数之和**，含已完成和未开始的书。导出的进度图也保留总计和每本书的明细。
 
-![分布式系统书单中两本教材分别预计还需 35 和 44 小时，自定义书籍仅有一次记录，暂未估算](reading-plan.png)
+![两本分布式系统教材分别还需 1 天 11 小时和 1 天 20 小时](reading-plan.png)
 
 ### 每本书还要读多久
 
-同一本书有两条时间不同、页码递增的记录后，进度条下方就会显示**预计剩余小时数和本地读完时间**。已保存的记录直接参与计算。输入页码可以预览，保存后更新书架、教材详情和导出的进度图。
+同一本书有两条时间不同、页码递增的记录后，阅读详情就会显示**预计剩余天数、小时和本地读完时间**。已保存的记录直接参与计算。在完整工作台输入页码可以预览，保存后更新书架、教材详情和导出的进度图。
 
 - **平均速度**取最近最多 8 次页码增加的总页数，除以这段时间的总小时数。更新间的休息也计入，适合按日常节奏安排阅读。
-- **预计剩余小时数**等于剩余页数除以平均速度。上图第一本书在 6 小时内从第 190 页读到第 250 页，平均每小时 10 页，剩下 350 页预计还需 **35 小时**。
-- **时间显示**从最近一次页码变化的时间开始推算。剩余用时向上取整到小时，少于 1 小时单独标明。读完时间用未取整的时长推算，显示到当地小时。超过该时间后，软件会提示更新页码，不会自动标记为读完。
+- **预计剩余时间**等于剩余页数除以平均速度。上图第一本书在 6 小时内从第 190 页读到第 250 页，平均每小时 10 页，剩下 350 页预计还需 35 小时，显示为 **1 天 11 小时**。
+- **时间显示**从最近一次页码变化的时间开始推算。剩余用时向上取整到小时，每 24 小时计 1 天。剩余不足 1 小时显示「0 天 1 小时」，读完显示「0 天 0 小时」。读完时间用未取整的时长推算，显示到当地小时。超过该时间后，软件会提示更新页码，不会自动标记为读完。
 - **修正进度**时，只勾选知识点不会改变速度。回退页码、修改总页数或重新开始后，将用新记录重新估算。书单仍按页数汇总进度，每本书单独估算。
 
 ### 按页推算与手动勾选
@@ -142,7 +157,7 @@ OrbitAtlas 是一款中文 Windows 学习工作台，适合同时学习数学、
 
 ## 从知识点选教材
 
-三个学科的 **1,068 个知识点**都有推荐读物。[离线书目](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.14/src/textbooks.txt)包含 359 种教材、专著和专题资料，共 1,626 条知识点关联。同一本书可以服务多个学科。计算机与人工智能有 171 种，数学有 152 种，物理学有 133 种。
+三个学科的 **1,068 个知识点**都有推荐读物。[离线书目](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.0/src/textbooks.txt)包含 359 种教材、专著和专题资料，共 1,626 条知识点关联。同一本书可以服务多个学科。计算机与人工智能有 171 种，数学有 152 种，物理学有 133 种。
 
 1. 打开「知识点」或「路线图 → 下一步推荐」。在独立推荐度、归一化百分比和自选目标旁边都能看到对应教材。打开「查看各因素与先修路径」也可以查看第一步的教材。推荐图导出时保留书名与作者。
 2. 也可以从任一书架打开「教材库」，按书名、作者、高校、课程号或知识点搜索。试试 `MIT 6.006`、`卡内基梅隆`、`CLRS` 或 `量子力学`。「教材详情」显示作者、难度、来源、覆盖内容和其他学科的相关知识点。
@@ -153,7 +168,7 @@ OrbitAtlas 是一款中文 Windows 学习工作台，适合同时学习数学、
 
 ![下一步推荐中的教材与课程出处，使用示例档案](textbooks.png)
 
-**书目来源**　按 [QS 2027 世界大学前 100](https://www.topuniversities.com/student-info/choosing-university/worlds-top-100-universities) 选取其中 20 所高校的公开课程材料，并补充波士顿大学的 Android 课程书目。共 76 项书目附有课程出处，包括 [MIT 6.006](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/pages/readings/)、[CMU 15-213](https://www.cs.cmu.edu/~213/textbook.html)、[MIT 18.06](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/pages/syllabus/) 和 [MIT 8.04](https://ocw.mit.edu/courses/8-04-quantum-physics-i-spring-2016/pages/syllabus/)。[来源表](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.14/src/book-sources.txt)区分课程用书、推荐阅读和专业资料。课程记录包含往年书单，不能据此推断当前必修或学校背书。其余专业书目提供作者、出版方链接或 WorldCat 检索。覆盖范围由 OrbitAtlas 按主题整理，研究级条目侧重理论基础。
+**书目来源**　按 [QS 2027 世界大学前 100](https://www.topuniversities.com/student-info/choosing-university/worlds-top-100-universities) 选取其中 20 所高校的公开课程材料，并补充波士顿大学的 Android 课程书目。共 76 项书目附有课程出处，包括 [MIT 6.006](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/pages/readings/)、[CMU 15-213](https://www.cs.cmu.edu/~213/textbook.html)、[MIT 18.06](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/pages/syllabus/) 和 [MIT 8.04](https://ocw.mit.edu/courses/8-04-quantum-physics-i-spring-2016/pages/syllabus/)。[来源表](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.0/src/book-sources.txt)区分课程用书、推荐阅读和专业资料。课程记录包含往年书单，不能据此推断当前必修或学校背书。其余专业书目提供作者、出版方链接或 WorldCat 检索。覆盖范围由 OrbitAtlas 按主题整理，研究级条目侧重理论基础。
 
 软件内置书目信息，不分发教材全文。自定义知识点和新到的 arXiv 论文优先推荐先修或同分支背景读物，缺少关联时提供研究方法参考。读完背景资料不会自动完成论文。仅在主动打开来源时访问外部网站，WorldCat 检索使用公开书名和作者。
 
@@ -161,7 +176,7 @@ OrbitAtlas 是一款中文 Windows 学习工作台，适合同时学习数学、
 
 打开「物理学 → 正在学习」，添加《量子力学》，在「核对名称建议」里只勾选实际读过的内容。把「量子纠错与稳定子」设为下一步，系统会检查量子信道和纠缠等先修，并列出可先开始的任务。回到数学可以查看有助于这个目标的编码理论。指定其他目标时，同样会重新计算。
 
-[384 项物理任务](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.14/src/physics.txt)分为力学与连续介质、电磁学与光学、热学与统计物理、量子与原子物理、凝聚态与材料、场论与粒子核物理、引力与天体物理、实验与计算物理。每个维度有 8 个分支、48 个知识点。可以在「来源与评分口径 → 查看物理学分支索引」中直接定位。
+[384 项物理任务](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.0/src/physics.txt)分为力学与连续介质、电磁学与光学、热学与统计物理、量子与原子物理、凝聚态与材料、场论与粒子核物理、引力与天体物理、实验与计算物理。每个维度有 8 个分支、48 个知识点。可以在「来源与评分口径 → 查看物理学分支索引」中直接定位。
 
 ## 跨学科同步
 
@@ -176,7 +191,7 @@ OrbitAtlas 是一款中文 Windows 学习工作台，适合同时学习数学、
 5. 在「添加关联」中选择两门学科的知识点。内置学科和自建学科可以相互关联。默认用左侧作为右侧的辅助基础。只有验证任务相当时才选择「同一知识」。临时前沿论文不参与手动匹配。
 6. 在「路线图 → 下一步推荐」指定「监督学习与泛化」为目标。回到数学的推荐页，可以看到有助于该目标的基础和当前能开始的先修。查看「目标依据」可追溯来源。「能力评估」及导出的能力图会列出实际采用跨学科证据的知识点数。
 
-三科共 **790 对关联**。[数学与计算机](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.14/src/bridges.txt)有 316 对。[物理学关联表](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.3.14/src/physics-links.txt)覆盖 194 个物理知识点，与数学有 342 对关联，与计算机和 AI 有 132 对。界面按接收知识点和传递方向分组。每项只读取直接来源的原始记录，不会通过第三门学科反复传递。
+三科共 **790 对关联**。[数学与计算机](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.0/src/bridges.txt)有 316 对。[物理学关联表](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.0/src/physics-links.txt)覆盖 194 个物理知识点，与数学有 342 对关联，与计算机和 AI 有 132 对。界面按接收知识点和传递方向分组。每项只读取直接来源的原始记录，不会通过第三门学科反复传递。
 
 | 关系 | 对进度、推荐与能力的影响 |
 | --- | --- |
@@ -335,7 +350,7 @@ OrbitAtlas 是一款中文 Windows 学习工作台，适合同时学习数学、
 
 ## 从源码构建
 
-在 Windows PowerShell 中运行以下命令。编译器来自 Windows 的 .NET Framework。
+在 Windows x64 上安装 UE 5.7（本版使用 5.7.4）、Visual Studio 2022 的 C++ 工具链和 Windows SDK。构建脚本从注册表查找引擎，或使用环境变量 `UE_57_ROOT` 指定 UE_5.7 目录。宿主和安装程序使用系统的 .NET Framework 编译器。
 
 ```powershell
 .\build.ps1
@@ -343,7 +358,7 @@ OrbitAtlas 是一款中文 Windows 学习工作台，适合同时学习数学、
 .\package.ps1
 ```
 
-有桌面会话时，可额外运行 `.\test.ps1 -Desktop`，用临时学习档案测试三门学科的画面、动画暂停与恢复、跨学科分页、搜索、方向开关、重复提交和保存失败后的重试。
+有图形桌面时，运行 `.\test.ps1 -Desktop -Unreal`，通过临时档案检查三科场景、AI 检索、页码写入与冲突保护、托盘、工作台切换和退出清理。无引擎时可运行 `.\build.ps1 -ClassicOnly` 开发工作台。正式打包会检查内嵌引擎、声明文件和旧版更新器的 64 MiB 安装包限制。
 
 可执行文件和分发包生成在 `dist`。打包脚本从可执行文件读取版本，要求存在同名的双语发布说明，生成独立安装包、便携 ZIP 和两个文件的 SHA-256 校验值。
 

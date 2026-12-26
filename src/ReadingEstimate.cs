@@ -15,6 +15,10 @@ public sealed class ReadingEstimate {
     public string Summary {get{return Duration+"  ·  "+Timing;}}
 
     ReadingEstimate(){}
+    public static string DaysHours(long hours){
+        if(hours<0)throw new ArgumentOutOfRangeException("hours");
+        return (hours/24)+" 天 "+(hours%24)+" 小时";
+    }
     static ReadingEstimate Waiting(bool hasStart){
         return new ReadingEstimate{Duration="暂无估算",
             Timing=hasStart?"下次增加页码后显示读完时间":"请在不同时间记录两次页码"};
@@ -25,7 +29,7 @@ public sealed class ReadingEstimate {
         if(book.IsReadingPlan||book.Kind!="书籍"||book.State==0||book.Total<=0)return null;
         int page=previewPage??book.Page;
         if(page<0||page>book.Total)return null;
-        if(page==book.Total)return new ReadingEstimate{Hours=0,Duration="已读完",Timing="剩余 0 小时"};
+        if(page==book.Total)return new ReadingEstimate{Hours=0,Duration="已读完",Timing="剩余 "+DaysHours(0)};
 
         int firstPage=page,steps=0;
         DateTime first=page!=book.Page?nowUtc:DateTime.MinValue,last=first;
@@ -56,7 +60,7 @@ public sealed class ReadingEstimate {
         string local=finish.ToLocalTime().ToString("yyyy-MM-dd HH 时",CultureInfo.InvariantCulture);
         return new ReadingEstimate{
             Hours=hours,FinishUtc=finish,PagesRead=pages,ElapsedHours=(last-first).TotalHours,
-            Duration=ticks<TimeSpan.TicksPerHour?"预计剩余不足 1 小时":"预计还需 "+hours+" 小时",
+            Duration="预计还需 "+DaysHours(hours),
             Timing=finish<nowUtc?"原预计 "+local+" 读完，请更新页码":"读完时间  "+local
         };
     }

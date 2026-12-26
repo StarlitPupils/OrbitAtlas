@@ -41,6 +41,7 @@ internal sealed class DesktopSession:IDisposable {
     }
 
     readonly Window main;
+    MainWindow Atlas {get{return main as MainWindow;}}
     readonly RegisteredWaitHandle listener;
     readonly Forms.NotifyIcon tray;
     readonly Forms.ContextMenu menu;
@@ -56,7 +57,7 @@ internal sealed class DesktopSession:IDisposable {
         var minimize=new Forms.MenuItem("最小化到托盘",(s,e)=>MinimizeToTray());
         var exit=new Forms.MenuItem("完全退出",(s,e)=>Exit());
         menu=new Forms.ContextMenu(new[]{open,minimize,new Forms.MenuItem("-"),exit});
-        menu.Popup+=(s,e)=>minimize.Enabled=main.IsVisible;
+        menu.Popup+=(s,e)=>minimize.Enabled=main.IsVisible||Atlas!=null&&Atlas.InEngine;
         tray=new Forms.NotifyIcon{Icon=icon,Text="OrbitAtlas · 科学学习工作台",ContextMenu=menu};
         tray.MouseDoubleClick+=(s,e)=>{if(e.Button==Forms.MouseButtons.Left)Restore();};
         main.StateChanged+=RememberState;
@@ -72,7 +73,8 @@ internal sealed class DesktopSession:IDisposable {
         if(main.WindowState!=WindowState.Minimized)previous=main.WindowState;
     }
     void MinimizeToTray(){
-        if(disposed||!main.IsVisible)return;
+        if(disposed)return;
+        if(!main.IsVisible){if(Atlas!=null)Atlas.EngineVisibility(false);return;}
         // Minimizing first also hides owned dialogs without ending ShowDialog.
         main.WindowState=WindowState.Minimized;
         main.Hide();
@@ -84,6 +86,7 @@ internal sealed class DesktopSession:IDisposable {
     }
     void Restore(){
         if(disposed)return;
+        if(!main.IsVisible&&Atlas!=null&&Atlas.EngineVisibility(true))return;
         var state=previous;
         if(!main.IsVisible)main.Show();
         if(main.WindowState==WindowState.Minimized)main.WindowState=state;

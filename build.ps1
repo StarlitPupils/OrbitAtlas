@@ -1,3 +1,4 @@
+param([switch]$ClassicOnly)
 $ErrorActionPreference = 'Stop'
 $framework = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
 if (!(Test-Path (Join-Path $framework 'csc.exe'))) {
@@ -16,14 +17,20 @@ try {
         $options += '/reference:' + (Join-Path $framework "WPF\$dll.dll")
     }
     $options += '/reference:Microsoft.CSharp.dll','/reference:System.Xaml.dll','/reference:System.Xml.Linq.dll','/reference:System.Core.dll','/reference:System.Net.Http.dll','/reference:System.Web.Extensions.dll'
+    $enginePayload=@()
+    if(!$ClassicOnly) {
+        $enginePayload+='/resource:dist\unreal\atlas.cab,atlas.cab','/resource:ENGINE-NOTICES.md,engine-terms','/resource:THIRD-PARTY-NOTICES.txt,engine-licenses'
+        & .\build-unreal.ps1 -IfNeeded
+        $options+='/define:ORBIT_ENGINE','/resource:dist\unreal\atlas.hash,atlas.hash','/resource:dist\unreal\atlas.index,atlas.index'
+    }
     $sources = Get-ChildItem -LiteralPath src -Filter '*.cs' | ForEach-Object FullName
-    & (Join-Path $framework 'csc.exe') @options /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /resource:src\orbit.ico,orbit-icon /resource:src\computing.jpg,scene-computing /resource:src\mathematics.jpg,scene-mathematics /resource:src\physics.jpg,scene-physics @sources
+    & (Join-Path $framework 'csc.exe') @options @enginePayload /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /resource:src\orbit.ico,orbit-icon /resource:src\computing.jpg,scene-computing /resource:src\mathematics.jpg,scene-mathematics /resource:src\physics.jpg,scene-physics @sources
     if ($LASTEXITCODE -ne 0) { throw '编译失败' }
     $digest = (Get-FileHash -Algorithm SHA256 -LiteralPath 'dist\OrbitAtlas.exe').Hash.ToLowerInvariant()
     Set-Content -Encoding Ascii -LiteralPath 'dist\program.sha256' -Value $digest
     $installer = @($options | Where-Object { $_ -notmatch '^/out:|^/resource:.+\.txt,' })
     $installer += '/reference:System.Windows.Forms.dll','/define:SETUP','/out:dist\OrbitAtlas-Setup.exe','/resource:dist\OrbitAtlas.exe,desktop','/resource:dist\program.sha256,checksum'
-    $shared = @('src\Version.cs','src\Desktop.cs','src\Ui.cs','src\Motion.cs','src\Artwork.cs','setup\Deployment.cs','setup\Setup.cs')
+    $shared = @('src\Version.cs','src\Desktop.cs','src\EngineBundle.cs','src\Ui.cs','src\Motion.cs','src\Artwork.cs','setup\Deployment.cs','setup\Setup.cs')
     & (Join-Path $framework 'csc.exe') @installer @shared
     if ($LASTEXITCODE -ne 0) { throw '安装程序编译失败' }
     Get-Item -LiteralPath 'dist\OrbitAtlas.exe','dist\OrbitAtlas-Setup.exe' | Select-Object FullName,Length

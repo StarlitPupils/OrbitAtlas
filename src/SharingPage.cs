@@ -73,6 +73,7 @@ internal partial class MainWindow {
         RefreshSharing();
     }
     void RefreshSharing(){
+        engineDirty=true;
         sharing=new SubjectSharing(profiles.ToDictionary(p=>p.Key,p=>p.M),sharingSettings);
     }
     async Task<bool> StoreSharingAsync(SharingSettings next,FormWindow editor=null){

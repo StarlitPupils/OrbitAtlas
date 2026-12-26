@@ -876,6 +876,8 @@ class Regression {
     static void VerifyReadingEstimate(){
         var start=new DateTime(2026,1,2,20,15,0,DateTimeKind.Utc);
         var now=start.AddHours(4);
+        Check(ReadingEstimate.DaysHours(24)=="1 天 0 小时"&&ReadingEstimate.DaysHours(35)=="1 天 11 小时"&&
+            ReadingEstimate.DaysHours(103)=="4 天 7 小时"&&ReadingEstimate.DaysHours(0)=="0 天 0 小时","Day and hour boundaries");
         var book=new Entry{State=1,Total=100,Page=20};
         Func<int,int,ProgressUpdate> log=(hour,page)=>new ProgressUpdate{
             Utc=start.AddHours(hour),Page=page,Total=100,State=1,Unit="页"};
@@ -906,7 +908,7 @@ class Regression {
             "Round up hours without rounding the actual projected finish");
         book.Page=99;book.History.Add(log(8,99));
         result=ReadingEstimate.For(book,start.AddHours(8));
-        Check(result.Hours==1&&result.Duration.Contains("不足 1 小时"),"Positive sub-hour estimate is not completion");
+        Check(result.Hours==1&&result.Duration.Contains("0 天 1 小时"),"Positive sub-hour estimate is not completion");
         book.Total=120;book.History.Add(new ProgressUpdate{Utc=start.AddHours(9),Unit="页",Page=99,Total=120,State=1});
         Check(ReadingEstimate.For(book,start.AddHours(9)).Hours==null,"Do not mix different editions");
         book.Total=100;book.Page=40;

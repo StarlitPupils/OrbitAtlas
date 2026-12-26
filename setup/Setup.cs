@@ -40,7 +40,7 @@ internal sealed class Setup : Window {
         panel.Children.Add(installBox);
         shortcut=new CheckBox{Content=U.T("创建桌面快捷方式",13,U.Ink),IsChecked=true};
         panel.Children.Add(U.Margin(shortcut,1,19,0,0));
-        feedback=U.T("安装完成后将自动打开 OrbitAtlas。",12,U.Soft);
+        feedback=U.T("安装后将启动 UE5 星图，首次启动需解压本地资源。",12,U.Soft);
         panel.Children.Add(U.Margin(feedback,0,13,0,14));
         install=U.Button(previous!=null?"更新或修复并启动":"一键安装并启动",Install,true);
         install.MinHeight=43;install.IsDefault=true;
@@ -50,7 +50,7 @@ internal sealed class Setup : Window {
         panel.Children.Add(U.Margin(U.End(U.T(previous==null?"尚未安装":("已安装   "+previous),11,U.Soft),U.Margin(remove,6,0,0,0)),0,12,0,0));
         folder.TextChanged+=(s,e)=>{
             if(previous==null)return;
-            feedback.Text=string.Equals(folder.Text.Trim(),Path.GetDirectoryName(previous),StringComparison.OrdinalIgnoreCase)?"安装完成后将自动打开 OrbitAtlas。":"更换目录时，原程序会作为独立副本保留。";
+            feedback.Text=string.Equals(folder.Text.Trim(),Path.GetDirectoryName(previous),StringComparison.OrdinalIgnoreCase)?"安装后将启动 UE5 星图，首次启动需解压本地资源。":"更换目录时，原程序会作为独立副本保留。";
         };
         var content=U.Margin(panel,29,28,29,20);
         frame.Children.Add(new ScrollViewer{Content=content,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});

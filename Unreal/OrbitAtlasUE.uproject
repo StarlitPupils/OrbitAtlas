@@ -1,0 +1,8 @@
+{
+    "FileVersion": 3,
+    "EngineAssociation": "5.7",
+    "Category": "Education",
+    "Description": "OrbitAtlas interactive science workspace",
+    "DisableEnginePluginsByDefault": true,
+    "Modules": [ { "Name": "OrbitAtlasUE", "Type": "Runtime", "LoadingPhase": "Default" } ]
+}

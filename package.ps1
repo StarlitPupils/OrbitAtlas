@@ -4,10 +4,28 @@ try {
     $program = Get-Item -LiteralPath 'dist\OrbitAtlas.exe'
     $tag = $program.VersionInfo.ProductVersion
     if ($tag -notmatch '^v\d+\.\d+\.\d+$') { throw 'Missing product version' }
+    # v1.3.14 checks the installer size before offering an in-place upgrade.
+    if ((Get-Item -LiteralPath 'dist\OrbitAtlas-Setup.exe').Length -gt 64MB) { throw 'Installer exceeds the updater limit' }
+    $app = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($program.FullName))
+    foreach ($resource in 'atlas.cab','atlas.index','atlas.hash','engine-terms','engine-licenses') {
+        $stream = $app.GetManifestResourceStream($resource)
+        if (!$stream) { throw "Missing required payload $resource" }
+        try {
+            $source = switch ($resource) {
+                'engine-terms' { 'ENGINE-NOTICES.md' }
+                'engine-licenses' { 'THIRD-PARTY-NOTICES.txt' }
+                default { "dist\unreal\$resource" }
+            }
+            if ((Get-FileHash -InputStream $stream).Hash -ne (Get-FileHash -LiteralPath $source).Hash) {
+                throw "Rebuild required for $resource"
+            }
+        } finally { $stream.Dispose() }
+    }
     $notes = Get-Item -LiteralPath "releases\$tag.md"
     $zipName = "OrbitAtlas-$tag-windows.zip"
     $zipPath = Join-Path 'dist' $zipName
-    Compress-Archive -LiteralPath @($program.FullName, 'README.md', 'README.en.md', 'cross-subject.png', 'distributed-systems.png', 'probability-statistics.png', 'probability-books.png', 'android-development.png', 'android-books.png', 'study-plan.png', 'reading-plan.png', 'topic-progress.png', 'subjects.png', 'assessment.png', 'assessment-detail.png', 'assessment-groups.png', 'assessment-android.png', 'computing-scene.png', 'math-scene.png', 'physics-scene.png', 'textbooks.png') -DestinationPath $zipPath -Force
+    Compress-Archive -LiteralPath @($program.FullName, 'README.md', 'README.en.md', 'ENGINE-NOTICES.md', 'THIRD-PARTY-NOTICES.txt',
+        'orbitatlas-ue.png', 'orbitatlas-math.png', 'orbitatlas-physics.png', 'orbitatlas-guide.png', 'cross-subject.png', 'distributed-systems.png', 'probability-statistics.png', 'probability-books.png', 'android-development.png', 'android-books.png', 'study-plan.png', 'reading-plan.png', 'topic-progress.png', 'subjects.png', 'assessment.png', 'assessment-detail.png', 'assessment-groups.png', 'assessment-android.png', 'computing-scene.png', 'math-scene.png', 'physics-scene.png', 'textbooks.png') -DestinationPath $zipPath -Force
     # Match the relative release-note links in both offline READMEs.
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = [IO.Compression.ZipFile]::Open((Resolve-Path -LiteralPath $zipPath).Path, [IO.Compression.ZipArchiveMode]::Update)

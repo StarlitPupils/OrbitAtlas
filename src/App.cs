@@ -34,6 +34,13 @@ internal static class Program {
                 var app=new Application();Theme(app);
                 var main=new MainWindow(Repository.Folder);
                 if(args.Length>=2&&args[0]=="--installed")main.Loaded+=(s,e)=>Started(args);
+                if(EngineBundle.Available&&!args.Contains("--classic")&&
+                    (System.Windows.Input.Keyboard.Modifiers&System.Windows.Input.ModifierKeys.Shift)==0)
+                {
+                    RoutedEventHandler start=null;
+                    start=(s,e)=>{main.Loaded-=start;main.StartEngine();};
+                    main.Loaded+=start;
+                }
                 using(var session=new DesktopSession(main,restore))app.Run(main);
             }
             catch(Exception ex){
@@ -114,6 +121,7 @@ internal partial class MainWindow:Window {
         note=new Border{Visibility=Visibility.Collapsed,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Bottom,
             Background=U.B("#244248"),BorderBrush=U.B("#709BA2"),BorderThickness=new Thickness(1),Padding=new Thickness(15,8,15,8),CornerRadius=new CornerRadius(7),Margin=new Thickness(16)};
         Grid.SetColumn(note,1);shell.Children.Add(note);toastTimer.Tick+=(s,e)=>{note.Visibility=Visibility.Collapsed;toastTimer.Stop();};
+        Closed+=(s,e)=>{hostClosed=true;CloseEngine();};
         Content=shell;SizeChanged+=(s,e)=>Resize();PreviewKeyDown+=BackKey;Resize();Render();
     }
     string DisplayPath {get{return Path.Combine(dataDir,"display.settings");}}
@@ -123,6 +131,7 @@ internal partial class MainWindow:Window {
     }
     void ToggleEffects(){
         Motion.Effects=!Motion.Effects;
+        engineDirty=true;
         sky.Children.Clear();sky.Children.Add(Motion.Sky());Render();
         try{File.WriteAllText(DisplayPath,Motion.Effects?"animated":"reduced");}
         catch(IOException){Toast("已切换本次动效，无法保存显示设置。");}
@@ -203,6 +212,7 @@ internal partial class MainWindow:Window {
         var brand=U.Row(Motion.Atom(36),U.Margin(U.Col(U.Number("OrbitAtlas",18,U.Ink),U.T("科学学习工作台",10,U.Aqua)),7,0,0,0));
         side.Children.Add(U.Margin(brand,sideWidth.Width.Value<180?8:19,25,4,27));var nav=U.Col();nav.Margin=new Thickness(12,0,12,0);side.Children.Add(nav);
         nav.Children.Add(U.Margin(U.T("工作空间",11,U.Muted,true),12,0,0,7));
+        if(EngineBundle.Available)nav.Children.Add(Nav("学科星图","\uE9D2",()=>StartEngine(),false));
         nav.Children.Add(Nav("模板库","\uE80A",()=>Navigate("模板库"),page=="模板库"));
         nav.Children.Add(Nav("跨学科同步","\uE895",()=>Navigate("跨学科同步"),page=="跨学科同步"));
         if(page=="模板库"||page=="跨学科同步"){

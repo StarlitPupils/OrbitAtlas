@@ -460,11 +460,11 @@ static class DesktopRegression {
         Call("Navigate","正在学习");await Idle();
         Body<TextBox>().Single().Text=sample.Title;await Idle();
         var expected=ReadingEstimate.For(sample,now);
-        Check(Body<TextBlock>().Any(t=>t.Text=="预计还需 12 小时")&&Body<TextBlock>().Any(t=>t.Text==expected.Timing),"Single book forecast");
+        Check(Body<TextBlock>().Any(t=>t.Text=="预计还需 0 天 12 小时")&&Body<TextBlock>().Any(t=>t.Text==expected.Timing),"Single book forecast");
         InDialog("更新进度",(d,press)=>{
             var at=Find<TextBox>(d).Single();
             at.Text="180";
-            Check(Find<TextBlock>(d).Any(t=>t.Text.Contains("剩余 0 小时")),"Completion preview");
+            Check(Find<TextBlock>(d).Any(t=>t.Text.Contains("剩余 0 天 0 小时")),"Completion preview");
             at.Text="40";
             Check(Find<TextBlock>(d).Any(t=>t.Text.Contains("暂无估算")),"Rollback preview");
             at.Text="181";
@@ -510,7 +510,7 @@ static class DesktopRegression {
         InDialog("更新进度",(dialog,press)=>{
             var input=Find<TextBox>(dialog).ToList();
             input[0].Text="150";input[1].Text="100";
-            Check(Find<TextBlock>(dialog).Any(t=>t.Text.Contains("不足 1 小时")),"Plan forecast preview");
+            Check(Find<TextBlock>(dialog).Any(t=>t.Text.Contains("0 天 1 小时")),"Plan forecast preview");
             var topic=Find<CheckBox>(dialog).First();
             Check(topic.IsChecked==true,"Chapter preview");
             topic.IsChecked=false;topic.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
