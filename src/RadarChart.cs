@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Globalization;
 using System.Windows;
+#if !STUDIO
 using System.Windows.Input;
 using System.Windows.Media;
+#endif
 
 namespace Orbit {
 internal sealed class RadarChart {
@@ -21,6 +23,16 @@ internal sealed class RadarChart {
         labels=new string[axes.Count];fontSizes=new double[axes.Count];
         // Measure the rendered width, so short Latin names such as Jetpack
         // Compose do not lose half their letters to a fixed character limit.
+#if STUDIO
+        for(int i=0;i<axes.Count;i++){
+            double width=axes.Count<3?370:173;
+            string text=axes[i].Name;
+            double size=Math.Max(11.5,Math.Min(detail?13:14,width/Math.Max(1,text.Sum(c=>c<128?.62:1))));
+            var label="";double used=0;
+            foreach(var c in text){used+=size*(c<128?.62:1);if(used>width){label=label.Substring(0,label.Length-1)+"…";break;}label+=c;}
+            labels[i]=label;fontSizes[i]=size;
+        }
+#else
         var face=new Typeface(new FontFamily("Microsoft YaHei UI"),FontStyles.Normal,FontWeights.SemiBold,FontStretches.Normal);
         for(int i=0;i<axes.Count;i++){
             string label=axes[i].Name;
@@ -34,6 +46,7 @@ internal sealed class RadarChart {
             }
             labels[i]=label;fontSizes[i]=size;
         }
+#endif
     }
     Point AxisPoint(int i,double distance){
         double angle=2*Math.PI*i/Axes.Count-Math.PI/2;
@@ -93,6 +106,7 @@ internal sealed class RadarChart {
         foreach(var dot in trace)p.Dot(dot,2.8,U.Mint);
     }
 }
+#if !STUDIO
 internal sealed class RadarView:FrameworkElement {
     readonly RadarChart chart;
     public RadarView(RadarChart data,Action<AbilityAxis> select){
@@ -108,4 +122,5 @@ internal sealed class RadarView:FrameworkElement {
         chart.Draw(new Plot(Width,Height,dc),Width/2,Height/2);
     }
 }
+#endif
 }

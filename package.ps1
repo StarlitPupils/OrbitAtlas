@@ -25,7 +25,7 @@ try {
     $zipName = "OrbitAtlas-$tag-windows.zip"
     $zipPath = Join-Path 'dist' $zipName
     Compress-Archive -LiteralPath @($program.FullName, 'README.md', 'README.en.md', 'ENGINE-NOTICES.md', 'THIRD-PARTY-NOTICES.txt',
-        'orbitatlas-ue.png', 'orbitatlas-math.png', 'orbitatlas-physics.png', 'orbitatlas-guide.png', 'cross-subject.png', 'distributed-systems.png', 'probability-statistics.png', 'probability-books.png', 'android-development.png', 'android-books.png', 'study-plan.png', 'reading-plan.png', 'topic-progress.png', 'subjects.png', 'assessment.png', 'assessment-detail.png', 'assessment-groups.png', 'assessment-android.png', 'computing-scene.png', 'math-scene.png', 'physics-scene.png', 'textbooks.png') -DestinationPath $zipPath -Force
+        'orbitatlas-ue.png', 'orbitatlas-settings.png', 'orbitatlas-studio.png', 'orbitatlas-route.png', 'orbitatlas-math.png', 'orbitatlas-physics.png', 'orbitatlas-guide.png', 'reading-plan.png', 'assessment.png', 'assessment-groups.png', 'cross-subject.png', 'textbooks.png', 'subjects.png') -DestinationPath $zipPath -Force
     # Match the relative release-note links in both offline READMEs.
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = [IO.Compression.ZipFile]::Open((Resolve-Path -LiteralPath $zipPath).Path, [IO.Compression.ZipArchiveMode]::Update)

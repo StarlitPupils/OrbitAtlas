@@ -28,18 +28,22 @@ struct Layout {
     P ToLocal(P v)const{return Shift+v*S;}
     P Design(P v)const{return (v-Shift)/S;}
 };
+struct VertexBuffer {
+    TArray<FSlateVertex> Vertices;
+    TArray<SlateIndex> Indices;
+};
 struct Paint : Layout {
     const FGeometry& Geo;
     FSlateWindowElementList& Out;
     int32 Layer;
-    TArray<FSlateVertex> V;
-    TArray<SlateIndex> I;
+    TArray<FSlateVertex>& V;
+    TArray<SlateIndex>& I;
     const FSlateBrush* WhiteBrush;
     TSharedRef<FSlateFontMeasure> Measures;
-    Paint(const FGeometry& g,FSlateWindowElementList& o,int32 l):
-        Layout(g),Geo(g),Out(o),Layer(l),WhiteBrush(FCoreStyle::Get().GetBrush("WhiteBrush")),
+    Paint(const FGeometry& g,FSlateWindowElementList& o,int32 l,VertexBuffer& buffer):
+        Layout(g),Geo(g),Out(o),Layer(l),V(buffer.Vertices),I(buffer.Indices),WhiteBrush(FCoreStyle::Get().GetBrush("WhiteBrush")),
         Measures(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()){
-        V.Reserve(24000);I.Reserve(52000);
+        V.Reset();I.Reset();
     }
     void Flush(){
         if(V.IsEmpty())return;

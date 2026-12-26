@@ -2,10 +2,12 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+#if !STUDIO
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+#endif
 
 namespace Orbit {
 internal enum NodeKind { Subject, Area, Branch, Topic }
@@ -116,6 +118,7 @@ internal sealed class MindMap {
         result.Add(line);if(result.Count>2){result[1]=U.Short(result[1],Math.Max(2,result[1].Length-1))+"…";result.RemoveRange(2,result.Count-2);}
         return result;
     }
+#if !STUDIO
     public Canvas Draw(Action<MapNode> open,out Action layout){
         var positions=new List<Action>();
         var canvas=new Canvas{Width=Width,Height=Height,Background=U.B("#0B1B25")};
@@ -157,5 +160,6 @@ internal sealed class MindMap {
         layout();
         return canvas;
     }
+#endif
 }
 }

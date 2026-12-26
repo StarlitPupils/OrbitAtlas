@@ -4,34 +4,52 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Windows;
+#if !STUDIO
 using System.Windows.Controls;
 using System.Windows.Media;
+#endif
 using System.Xml.Linq;
 
 namespace Orbit {
 internal class Plot {
     internal readonly XElement Svg;
     static readonly XNamespace Ns="http://www.w3.org/2000/svg";
+#if STUDIO
+    public Plot(double w,double h){
+        Svg=new XElement(Ns+"svg",new XAttribute("width",w),new XAttribute("height",h),new XAttribute("viewBox","0 0 "+N(w)+" "+N(h)),
+            new XAttribute("font-family","Microsoft YaHei UI, Noto Sans CJK SC, sans-serif"));
+    }
+#else
     readonly DrawingContext dc;
     public Plot(double w,double h,DrawingContext drawing=null){
         dc=drawing;
         if(dc==null)Svg=new XElement(Ns+"svg",new XAttribute("width",w),new XAttribute("height",h),new XAttribute("viewBox","0 0 "+N(w)+" "+N(h)),
             new XAttribute("font-family","Microsoft YaHei UI, Noto Sans CJK SC, sans-serif"));
     }
+#endif
     static string N(double n){return n.ToString("0.##",CultureInfo.InvariantCulture);}
     void Add(string element,params object[] args){Svg.Add(new XElement(Ns+element,args));}
     static XAttribute A(string name,object value){return new XAttribute(name,value);}
     public void Rect(double x,double y,double w,double h,string color,double radius=0){
+#if !STUDIO
         if(dc!=null)dc.DrawRoundedRectangle(U.B(color),null,new Rect(x,y,w,h),radius,radius);
-        else Add("rect",A("x",x),A("y",y),A("width",w),A("height",h),A("rx",radius),A("fill",color));
+        else
+#endif
+        Add("rect",A("x",x),A("y",y),A("width",w),A("height",h),A("rx",radius),A("fill",color));
     }
     public void Line(double x,double y,double x2,double y2,string color,double sw=1){
+#if !STUDIO
         if(dc!=null)dc.DrawLine(new Pen(U.B(color),sw),new Point(x,y),new Point(x2,y2));
-        else Add("line",A("x1",x),A("y1",y),A("x2",x2),A("y2",y2),A("stroke",color),A("stroke-width",sw));
+        else
+#endif
+        Add("line",A("x1",x),A("y1",y),A("x2",x2),A("y2",y2),A("stroke",color),A("stroke-width",sw));
     }
     public void Dot(Point p,double r,string color){
+#if !STUDIO
         if(dc!=null)dc.DrawEllipse(U.B(color),null,p,r,r);
-        else Add("circle",A("cx",p.X),A("cy",p.Y),A("r",r),A("fill",color));
+        else
+#endif
+        Add("circle",A("cx",p.X),A("cy",p.Y),A("r",r),A("fill",color));
     }
     public void Curve(double x,double y,double endX,double endY,string color,bool dashed){
         double middle=(x+endX)/2;
@@ -39,19 +57,25 @@ internal class Plot {
             A("fill","none"),A("stroke",color),A("stroke-width",1.6),A("stroke-dasharray",dashed?"5 4":"none"));
     }
     public void Polygon(Point[] pts,string stroke,string fill="none",double sw=1,double opacity=1){
+#if !STUDIO
         if(dc!=null){
             var shape=new StreamGeometry();
             using(var c=shape.Open()){c.BeginFigure(pts[0],fill!="none",true);c.PolyLineTo(pts.Skip(1).ToList(),true,true);}
             Brush brush=null;if(fill!="none"){brush=U.B(fill).Clone();brush.Opacity=opacity;}
             dc.DrawGeometry(brush,new Pen(U.B(stroke),sw),shape);
-        } else Add("polygon",A("points",string.Join(" ",pts.Select(p=>N(p.X)+","+N(p.Y)))),A("stroke",stroke),A("fill",fill),A("fill-opacity",opacity),A("stroke-width",sw));
+        } else
+#endif
+        Add("polygon",A("points",string.Join(" ",pts.Select(p=>N(p.X)+","+N(p.Y)))),A("stroke",stroke),A("fill",fill),A("fill-opacity",opacity),A("stroke-width",sw));
     }
     public void Text(double x,double y,string value,double size=14,string color=U.Ink,string anchor="start",bool bold=false){
+#if !STUDIO
         if(dc!=null){
             var f=new FormattedText(value,CultureInfo.CurrentUICulture,FlowDirection.LeftToRight,
                 new Typeface(new FontFamily("Microsoft YaHei UI"),FontStyles.Normal,bold?FontWeights.SemiBold:FontWeights.Normal,FontStretches.Normal),size,U.B(color),1.0);
             dc.DrawText(f,new Point(x-(anchor=="middle"?f.Width/2:anchor=="end"?f.Width:0),y));
-        } else Add("text",A("x",x),A("y",y+size),A("font-size",size),A("fill",color),A("text-anchor",anchor),A("font-weight",bold?"600":"400"),value);
+        } else
+#endif
+        Add("text",A("x",x),A("y",y+size),A("font-size",size),A("fill",color),A("text-anchor",anchor),A("font-weight",bold?"600":"400"),value);
     }
     public void Header(string name,string subject,double w){
         Rect(0,0,w,95,"#16282B");Rect(24,23,4,46,U.Mint,2);

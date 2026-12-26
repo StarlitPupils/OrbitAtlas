@@ -1,4 +1,4 @@
-param([switch]$ClassicOnly)
+param()
 $ErrorActionPreference = 'Stop'
 $framework = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
 if (!(Test-Path (Join-Path $framework 'csc.exe'))) {
@@ -18,13 +18,14 @@ try {
     }
     $options += '/reference:Microsoft.CSharp.dll','/reference:System.Xaml.dll','/reference:System.Xml.Linq.dll','/reference:System.Core.dll','/reference:System.Net.Http.dll','/reference:System.Web.Extensions.dll'
     $enginePayload=@()
-    if(!$ClassicOnly) {
-        $enginePayload+='/resource:dist\unreal\atlas.cab,atlas.cab','/resource:ENGINE-NOTICES.md,engine-terms','/resource:THIRD-PARTY-NOTICES.txt,engine-licenses'
-        & .\build-unreal.ps1 -IfNeeded
-        $options+='/define:ORBIT_ENGINE','/resource:dist\unreal\atlas.hash,atlas.hash','/resource:dist\unreal\atlas.index,atlas.index'
-    }
-    $sources = Get-ChildItem -LiteralPath src -Filter '*.cs' | ForEach-Object FullName
-    & (Join-Path $framework 'csc.exe') @options @enginePayload /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /resource:src\orbit.ico,orbit-icon /resource:src\computing.jpg,scene-computing /resource:src\mathematics.jpg,scene-mathematics /resource:src\physics.jpg,scene-physics @sources
+    $enginePayload+='/resource:dist\unreal\atlas.cab,atlas.cab','/resource:ENGINE-NOTICES.md,engine-terms','/resource:THIRD-PARTY-NOTICES.txt,engine-licenses'
+    & .\build-unreal.ps1 -IfNeeded
+    $options+='/define:ORBIT_ENGINE','/resource:dist\unreal\atlas.hash,atlas.hash','/resource:dist\unreal\atlas.index,atlas.index'
+    # Only the model, SVG export code, and headless service go into the shipping executable.
+    $core = 'AbilityGroups BookAdvisor EngineBundle Frontier LearningEvidence LearningGraph LocalGuide Model OnlineUpdate ReadingEstimate ReadingPlans StudyGroups StudyPlanner StudyRhythm SubjectSharing Textbooks Version Desktop Charts MindMap RouteDiagram RadarChart'
+    $sources = @($core.Split(' ') | ForEach-Object { "src\$_.cs" }) + @(Get-ChildItem src\Studio -Filter '*.cs' | ForEach-Object FullName)
+    $hostOptions = @($options | Where-Object { $_ -notmatch 'PresentationCore|PresentationFramework|System.Xaml|theme.xaml' })
+    & (Join-Path $framework 'csc.exe') @hostOptions @enginePayload /define:STUDIO /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /resource:src\orbit.ico,orbit-icon @sources
     if ($LASTEXITCODE -ne 0) { throw '编译失败' }
     $digest = (Get-FileHash -Algorithm SHA256 -LiteralPath 'dist\OrbitAtlas.exe').Hash.ToLowerInvariant()
     Set-Content -Encoding Ascii -LiteralPath 'dist\program.sha256' -Value $digest

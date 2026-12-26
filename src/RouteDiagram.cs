@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
+#if !STUDIO
 using System.Windows.Controls;
 using System.Windows.Shapes;
+#endif
 using System.Xml.Linq;
 
 namespace Orbit {
@@ -111,6 +113,11 @@ internal sealed partial class RouteDiagram {
     }
     static string StageTitle(int depth){return depth==0?"起点":"先修层 "+depth.ToString("00");}
     static string BorderColor(RouteStation n){return n.Lit==n.Topics.Count?Laser:n.Lit>0?"#468F9B":n.Done>0?U.Gold:"#365563";}
+#if STUDIO
+    internal IEnumerable<RouteStation> Stations {get{return stations;}}
+    internal IEnumerable<RouteLink> Connections {get{return links.Where(Visible);}}
+    internal IDictionary<int,double> Columns {get{return columns;}}
+#else
     public Canvas Draw(GraphViewer viewer,Action<RouteStation> open){
         var canvas=new Canvas{Width=Width,Height=Height,Background=U.B(Background)};
         foreach(var col in columns){
@@ -122,6 +129,7 @@ internal sealed partial class RouteDiagram {
         new Cards(this,viewer,canvas,ink,open);
         return canvas;
     }
+#endif
     bool Visible(RouteLink link){return allLinks||link.Lit>0||link.Preview;}
     public Plot Export(string subject){
         const int offset=130;var p=new Plot(Width,Height+offset);p.Rect(0,0,Width,Height+offset,Background);p.Header("横向专业路线图",subject,Width);

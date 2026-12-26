@@ -8,6 +8,8 @@ struct Scene {
     struct Particle { FVector3f Pos; float Size; int Type; };
     TArray<Particle> Points;
     TArray<FIntPoint> Segments;
+    TArray<P> projected;
+    TArray<float> depth;
     int Kind=-1;
     static FVector3f Shape(int mode,float u,float v){
         using V3=FVector3f;
@@ -49,7 +51,7 @@ struct Scene {
         float r=170*zoom;
         const float a=phase*.115f+yaw,b=.25f+sinf(phase*.19f)*.13f+pitch;
         const float sa=sinf(a),ca=cosf(a),sb=sinf(b),cb=cosf(b);
-        TArray<P> projected;TArray<float> depth;
+        projected.Reset();depth.Reset();
         projected.Reserve(Points.Num());depth.Reserve(Points.Num());
         auto camera=[&](FVector3f q,float& d){
             float x=ca*q.X-sa*q.Y,z=sa*q.X+ca*q.Y;
@@ -85,7 +87,9 @@ struct Scene {
         int i=0;
         for(auto v:projected){
             const auto& pt=Points[i];float near=FMath::Clamp(.56f+depth[i]*.53f,.16f,1.f);
-            float sweep=powf(FMath::Max(0.f,cosf(pt.Pos.Z*6-phase*1.6f)),10.f);
+            float wave=FMath::Max(0.f,cosf(pt.Pos.Z*6-phase*1.6f));
+            float square=wave*wave,power=square*square;
+            float sweep=power*power*square;
             float size=pt.Size*(.63f+near*.54f+sweep*.45f)*zoom;
             p.Light(v,size*1.65f,size*1.65f,shade(i),near*(pt.Type==1?.48f:1.f),false,5);
             if(pt.Type==2)p.Glow(v,1.6f+1.5f*sweep,tint,near);

@@ -28,6 +28,10 @@
 !/setup/*.cs
 !/src/
 !/src/*.cs
+!/src/Studio/
+!/src/Studio/*.cs
+!/tests/StudioRegression.cs
+!/tests/SlateRegression.cs
 !/src/theme.xaml
 !/src/app.manifest
 !/src/orbit.ico
@@ -74,3 +78,6 @@
 !/orbitatlas-math.png
 !/orbitatlas-physics.png
 !/orbitatlas-guide.png
+!/orbitatlas-settings.png
+!/orbitatlas-studio.png
+!/orbitatlas-route.png

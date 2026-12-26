@@ -1,5 +1,7 @@
 #include "OrbitDesk.h"
 #include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Widgets/SWindow.h"
 using namespace Atlas;
 namespace {
 FString NumText(double n){return FString::FromInt(int(n));}
@@ -131,18 +133,35 @@ void SOrbitDesk::Assessment(Paint& p)const{
 }
 int32 SOrbitDesk::OnPaint(const FPaintArgs& args,const FGeometry& g,const FSlateRect& clip,
     FSlateWindowElementList& list,int32 layer,const FWidgetStyle& style,bool enabled)const{
-    Hits.Reset();Paint p(g,list,layer);
-    Frame(p);p.Flush();p.Layer+=2;
+    Hits.Reset();Paint p(g,list,layer,Mesh);
+    if(Tab==5){
+        p.Rect(-2000,-1500,6000,4000,0x040918);
+        const auto c=Tone();
+        p.Light({740,450},725,555,c,.085f,false,64);
+        for(int k=0;k<3;++k)p.Ring({740,450},438+k*20,379+k*16,.06f*Phase,c,.19f);
+        Field.Draw(p,{740,450},Subject%3,Phase,Yaw,Pitch,Zoom*1.78f,c);
+        p.Flush();p.Layer+=2;
+        Button(p,37,38,140,50,TEXT("←  返回星图"),200);
+        p.Center(740,37,Str(Profile(),TEXT("name")),23,White,true);
+        p.Center(740,853,TEXT("拖动旋转    /    滚轮缩放    /    空格暂停    /    Esc 返回"),16,Soft);
+    }else Frame(p);
+    p.Flush();p.Layer+=2;
     if(Profile()){
-        if(Tab==0)Galaxy(p);else if(Tab==1)Reader(p);else if(Tab==2)Advisor(p);else Assessment(p);
+        if(Tab==0)Galaxy(p);else if(Tab==1)Reader(p);else if(Tab==2)Advisor(p);else if(Tab==3)Assessment(p);else if(Graph)DrawChart(p);
     }
     p.Flush();p.Layer+=2;
+    int top=SCompoundWidget::OnPaint(args,g,clip,list,layer+7,style,enabled);
+    p.Layer=top+2;
+    if(Pending&&Waiting>.18f){
+        p.Round(312,86,1132,2,1,0x132941);
+        p.Round(312+FMath::Fmod(Waiting*530.f,960.f),86,171,2,1,Tone());
+    }
     if(NoticeTTL>0){
         p.Panel(493,794,570,60,0x15354c,0x3fa6bc);
         p.Center(778,810,Notice,17,White,true,535);
     }
     p.Flush();
-    return SCompoundWidget::OnPaint(args,g,clip,list,layer+7,style,enabled);
+    return p.Layer+1;
 }
 
 bool SOrbitDesk::Over(float x,float y,float w,float h)const{
@@ -186,7 +205,7 @@ void SOrbitDesk::Frame(Paint& p)const{
     p.Light({800,410},780,710,0x114080,.28f,false,48);
     p.Light({800,365},440,440,c,.04f,false,48);
     FRandomStream rng(1443);
-    for(int i=0;i<1180;i++){
+    for(int i=0;i<(Tab==0?740:124);i++){
         P v(rng.FRandRange(260,1480),rng.FRandRange(85,900));
         float t=.65f+.35f*sinf(i+Phase*.9f);
         p.Light(v,1.35f,1.35f,i%5==0?c:0xbdd7ff,t*.67f,false,4);
@@ -198,7 +217,7 @@ void SOrbitDesk::Frame(Paint& p)const{
     for(int i=0;i<3;i++)p.Ring(emblem,24,9,i*PI/3+Phase*.11f,c,.96f,1.75f);
     p.Glow(emblem,5,c);p.Glow(emblem+Orbit(Phase,24,9,Phase*.11f),2.6f,c);
     p.Text(92,20,TEXT("OrbitAtlas"),29,White,true);
-    p.Text(236,34,TEXT("1.4.0"),13,c,true);
+    p.Text(236,34,TEXT("1.4.1"),13,c,true);
     int n=Count(Data,TEXT("subjects"));
     float x=306;
     for(int i=0;i<FMath::Min(3,n);i++){
@@ -221,7 +240,7 @@ void SOrbitDesk::Frame(Paint& p)const{
         Glyph(p,index,{47.f,y+25.f},selected||over?c:Muted);
         p.Text(75,y+12,title,18,selected?c:over?White:Soft,selected);
         if(index==1)p.Text(221,y+14,NumText(Count(m,TEXT("books"))),16,selected?c:Muted,true,42,1);
-        if(index>=4)p.Text(219,y+12,TEXT("↗"),16,Muted,false,0,1);
+
     };
     p.Text(35,116,TEXT("学习空间"),14,Muted,true);
     const TCHAR* tabs[]={TEXT("学科星图"),TEXT("阅读进度"),TEXT("AI 导学"),TEXT("能力评估")};
@@ -229,12 +248,30 @@ void SOrbitDesk::Frame(Paint& p)const{
     p.Rect(35,402,194,1,0x1d3653);
     p.Text(35,430,TEXT("学习工具"),14,Muted,true);
     const TCHAR* tools[]={TEXT("未学习"),TEXT("已学习"),TEXT("知识点"),TEXT("路线图"),TEXT("跨学科同步"),TEXT("教材库")};
-    for(int i=0;i<6;i++)nav(i+4,463+i*49,100+i,tools[i],false);
+    for(int i=0;i<6;i++)nav(i+4,463+i*49,100+i,tools[i],Tab==4&&Num(Sheet,TEXT("nav"))==100+i);
     if(Zone(32,761,199,32,110))p.Round(32,760,199,33,8,0x15324d);
     p.Text(74,765,TEXT("模板库"),15,Muted);
-    Button(p,31,805,205,48,TEXT("打开完整工作台"),106);
-    p.Center(132,864,TEXT("ORBITATLAS   /   1.4.0"),12,Muted,true);
+    Button(p,31,805,205,48,TEXT("书架与阅读计划"),106);
+    p.Center(132,864,TEXT("ORBITATLAS   /   1.4.1"),12,Muted,true);
     if(!m){p.Center(860,403,TEXT("请从 OrbitAtlas.exe 启动以载入本地档案"),24);return;}
+    if(Tab==4&&Sheet){
+        Button(p,310,117,105,46,TEXT("←  返回"),16);
+        p.Text(436,106,Str(Sheet,TEXT("title")),29,White,true,560);
+        p.Text(437,148,Str(Sheet,TEXT("caption")),15,Muted,false,Graph?655:970);
+        if(Graph){
+            Button(p,1023,117,91,42,TEXT("适应"),20);Button(p,1124,117,68,42,TEXT("－"),19);Button(p,1201,117,68,42,TEXT("＋"),18);
+            Button(p,1278,117,163,42,TEXT("还原视图"),17);
+        }else if(Num(Sheet,TEXT("nav"))==107){
+            const auto size=GEngine->GameViewport->GetWindow();
+            if(size){
+                const auto bounds=size->GetClientSizeInScreen();
+                p.Text(1241,125,FString::Printf(TEXT("当前   %d × %d"),int(bounds.X),int(bounds.Y)),16,c,true,200,1);
+            }
+            Button(p,1260,117,181,42,IsBorderless()?TEXT("退出全屏   F11"):TEXT("原生全屏   F11"),21);
+        }else p.Text(1430,113,Str(m,TEXT("name")),16,c,true,411,1);
+        return;
+    }
+    if(Tab==0)Button(p,939,129,125,42,TEXT("放大观察"),205);
     p.Text(313,114,Tab==0?TEXT("SUBJECT  /  01"):Tab==1?TEXT("READING  /  02"):Tab==2?TEXT("INTELLIGENCE  /  03"):TEXT("ASSESSMENT  /  04"),14,c,true);
     p.Text(310,141,Tab==0?Str(m,TEXT("name")):FString(tabs[Tab]),34,White,true,725);
     if(Tab!=0)p.Text(1428,152,Str(m,TEXT("name")),17,Soft,false,400,1);

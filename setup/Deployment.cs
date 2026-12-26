@@ -60,7 +60,8 @@ internal sealed class Deployment : IDisposable {
         using(var app=Process.Start(new ProcessStartInfo(target,"--installed "+token+(cleanup==null?"":" "+cleanup)){
             WorkingDirectory=Path.GetDirectoryName(target),UseShellExecute=false})){
             if(app==null)throw new IOException("无法启动 OrbitAtlas。");
-            for(int i=0;i<300;i++){
+            // First launch verifies the offline engine cache and waits for Slate readiness.
+            for(int i=0;i<900;i++){
                 if(started.WaitOne(100))return;
                 if(app.HasExited)throw new IOException("新版启动失败，本次安装已撤销。");
             }

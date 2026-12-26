@@ -12,20 +12,18 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Update regression build failed' }
     & .\dist\UpdateRegression.exe
     if ($LASTEXITCODE -ne 0) { throw 'Update regression failed' }
+    if ($Desktop -or $Unreal) {
+        & $compiler /nologo /codepage:65001 /out:dist\OrbitAtlas.Checks.exe /reference:dist\OrbitAtlas.exe /reference:System.Web.Extensions.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll tests\StudioRegression.cs tests\SlateRegression.cs
+        if ($LASTEXITCODE) { throw 'Studio integration build failed' }
+    }
     if ($Desktop) {
-        $wpf = Join-Path (Split-Path -Parent $compiler) 'WPF'
-        & $compiler /nologo /codepage:65001 /out:dist\DesktopRegression.exe /reference:dist\OrbitAtlas.exe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/reference:$wpf\WindowsBase.dll" "/reference:$wpf\PresentationCore.dll" "/reference:$wpf\PresentationFramework.dll" /reference:System.Xaml.dll tests\DesktopRegression.cs
-        if ($LASTEXITCODE -ne 0) { throw 'Desktop regression build failed' }
-        & .\dist\DesktopRegression.exe
-        if ($LASTEXITCODE -ne 0) { throw 'Desktop regression failed' }
+        & .\dist\OrbitAtlas.Checks.exe --desktop (Join-Path $PSScriptRoot ('dist\test-studio-'+[guid]::NewGuid().ToString('N')))
+        if ($LASTEXITCODE) { throw 'Desktop integration failed' }
     }
     if ($Unreal) {
-        $wpf = Join-Path (Split-Path -Parent $compiler) 'WPF'
-        & $compiler /nologo /codepage:65001 /out:dist\UnrealRegression.exe /reference:dist\OrbitAtlas.exe /reference:System.Web.Extensions.dll "/reference:$wpf\WindowsBase.dll" "/reference:$wpf\PresentationCore.dll" "/reference:$wpf\PresentationFramework.dll" /reference:System.Xaml.dll tests\UnrealRegression.cs
-        if ($LASTEXITCODE) { throw 'UE integration test build failed' }
         $profilePath=Join-Path $PSScriptRoot ('dist\test-ue-'+[guid]::NewGuid().ToString('N'))
         Write-Output "UE test profile $profilePath"
-        & .\dist\UnrealRegression.exe $profilePath
-        if ($LASTEXITCODE) { throw 'UE integration test failed' }
+        & .\dist\OrbitAtlas.Checks.exe --slate $profilePath
+        if ($LASTEXITCODE) { throw 'UE integration failed' }
     }
 } finally { Pop-Location }

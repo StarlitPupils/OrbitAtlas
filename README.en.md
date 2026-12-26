@@ -1,6 +1,6 @@
 # OrbitAtlas
 
-[中文版](README.md) · [Windows installer](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.0/OrbitAtlas-v1.4.0-Setup.exe) · [Portable edition and checksums](https://github.com/StarlitPupils/OrbitAtlas/releases/latest) · [v1.4.0 release notes](releases/v1.4.0.md)
+[中文版](README.md) · [Windows installer](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.1/OrbitAtlas-v1.4.1-Setup.exe) · [Portable edition and checksums](https://github.com/StarlitPupils/OrbitAtlas/releases/latest) · [v1.4.1 release notes](releases/v1.4.1.md)
 
 OrbitAtlas is a Windows study planner with a Chinese interface. Track reading and practice, find missing prerequisites, and use skill charts to decide what to study next. **Cross-subject progress works offline. Your study records stay on your computer.**
 
@@ -14,58 +14,71 @@ The three built-in subjects cover 1,068 offline topics in 185 branches. Each has
 
 ![Computer science and AI star map with a suggested next step and textbook](orbitatlas-ue.png)
 
-## v1.4.0 · Interactive star maps and local AI guidance
+## v1.4.1 · One UE5 workspace
+
+The star map, shelves, recommendations, routes, assessment details, subject sharing and settings now share one UE5 window. Use the top bar for subjects and the left rail for tools. Go back with 返回, Esc or Alt + Left. Leaving an editor prompts you to discard or resume the draft.
 
 - **Explore a subject.** Drag the model to rotate it, scroll to zoom and select a dimension to see a study recommendation. Computing uses a neural mesh, [mathematics](orbitatlas-math.png) a trefoil knot and [physics](orbitatlas-physics.png) a set of atomic orbits. Press Space to pause motion.
 - **Find a starting point.** Press F1 for [AI 导学](orbitatlas-guide.png). Try 我想学分布式系统，应该先学什么？ to find the prerequisites for distributed systems. Choose a result to see a task and textbook, then use 加入计划 to select books. The two shortcuts suggest what to study next or review weak topics.
 - **Track reading.** Press F2 to open [阅读进度](reading-plan.png). Select a book, enter the current page and press Enter or 保存页码. Completed books move to 已学习.
-- **Check your progress.** Select a dimension in 能力评估 to see its score and advice. Esc returns to the star map.
+- **Review progress.** Open 能力评估, choose the detailed chart, then click a dimension to explore its branches. 维度明细 lists scores, evidence and next steps.
 
 The guide uses a local multinomial Naive Bayes classifier to identify the subject area. It retrieves topics and books from the current curriculum and uses prerequisites and progress to rank suggestions. Percentages indicate study suitability. The guide is designed for curriculum queries and has no general-purpose generative chat. Questions and study records stay on this PC.
 
-UE5 powers the star map, reading view, guidance and assessment overview. Select 打开完整工作台 to use the WPF workbench for detailed editing, reading lists, topic overrides, roadmaps, nested charts and cross-subject sync. Both interfaces use the same local files. Select 学科星图 in the sidebar to return.
+[View subject templates](subjects.png)
 
-### Full workbench
+### Display and performance
 
-[Subject templates](subjects.png) and the workbench examples below use sample data. Some screenshots show earlier versions.
+Open 设置 in the upper right. **F11** switches to borderless fullscreen at the native desktop resolution and back. Use automatic sizing, a 720p to 4K preset, or a custom window from 960 × 540 to 7680 × 4320. The window fits the available work area. Its actual pixel dimensions appear at the top right. Window preferences and the frame cap persist locally.
 
-**Subject illustrations**　Click a scene in the template library or a subject header to enlarge it. Press Esc or select 返回 to return to your work.
+| Setting | Animation cap | Suggested use |
+| --- | ---: | --- |
+| 节能 | 24 FPS | Reading, battery power |
+| 均衡 (default) | 45 FPS | Everyday study |
+| 流畅 | 60 FPS | Rotating models and panning routes |
+| 高刷新 | 90 FPS | High-refresh displays |
 
-- [Computer science and AI](computing-scene.png) · A robot looks up at the Milky Way. A constellation takes shape and reappears in the mesh of its head. Look for the light circling a small black hole in the distance.
-- [Mathematics](math-scene.png) · Count the turns as a light follows the single edge of a Möbius strip. Euler’s identity, the Basel sum, a Lissajous curve and a rotating pentagram frame the strip.
-- [Physics](physics-scene.png) · Three lights travel in tilted orbits around a glowing core against a spiral galaxy. The scene draws on imagery of atoms and stars. The paths and scales are illustrative.
+After about a second of inactivity, static pages run at up to 12 FPS and animated charts at up to 24 FPS. The background cap is 4 FPS. Actual frame rates depend on hardware. UE5 reuses scene buffers and culls off-screen route geometry. Slate renders all learning views. A windowless local .NET process handles the learning model, writes, tray and updates. Setup runs separately.
+
+In a local comparison using the same sample books and 1520 × 908 star map, the combined UE5 and host working set at the end of an eight-second sample after warm-up was about 490 MiB in v1.4.0 and 442 MiB in v1.4.1. This single-machine snapshot includes test-host overhead and excludes video memory. Window focus affected CPU samples, so the comparison gives no general CPU improvement estimate.
+
+![Fullscreen and window settings](orbitatlas-settings.png)
+
+![Book editing and topic coverage in UE5](orbitatlas-studio.png)
+
+![Horizontal learning routes](orbitatlas-route.png)
 
 ## Install, update and uninstall
 
 Use 64-bit Windows 10 or 11 with .NET Framework 4.8 or later. The interface is in Simplified Chinese. The star map requires DirectX 11, a Shader Model 5 GPU and driver, and the Microsoft Visual C++ x64 runtime. The Unreal Editor is not required. See [engine and component notices](ENGINE-NOTICES.md).
 
-**Disk space and compatibility.** The installer is about 59 MiB. First launch verifies and extracts about 137 MiB to `%LOCALAPPDATA%\OrbitAtlas\UE5`. Allow extra space for extraction. If the engine cannot start, the workbench remains available. Hold Shift at startup or run `OrbitAtlas.exe --classic` to open it directly.
+**Storage**　The installer is about 58 MiB. First launch verifies and extracts about 137 MiB to `%LOCALAPPDATA%\OrbitAtlas\UE5`. Allow extra space for temporary files. The study app requires the UE5 graphics runtime. The previous Shift and `--classic` shortcuts have been removed.
 
-1. Run [OrbitAtlas-v1.4.0-Setup.exe](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.0/OrbitAtlas-v1.4.0-Setup.exe) and select 一键安装并启动. Use the default per-user folder `%LOCALAPPDATA%\Programs\OrbitAtlas`, type another writable path or select 浏览… to browse. The installer works offline.
+1. Run [OrbitAtlas-v1.4.1-Setup.exe](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.1/OrbitAtlas-v1.4.1-Setup.exe) and select 一键安装并启动. Use the default per-user folder `%LOCALAPPDATA%\Programs\OrbitAtlas`, type another writable path or select 浏览… to browse. The installer works offline.
 2. The desktop shortcut is optional. To create it later, open 设置 → 创建桌面快捷方式. The installer also creates a Start menu entry.
 3. Use 设置 → 检查新版本 for the latest stable GitHub release. Select 下载更新并重启 to download and restart. OrbitAtlas checks the source, size, SHA-256 digest and version before closing. The updated program starts from the same location. You may cancel the download.
 4. Select 一键卸载 in the installed app’s settings and confirm. Alternatively, close the application and use the same button in Setup, the 卸载 OrbitAtlas shortcut in the installation folder or Windows Installed apps. Study data and unrelated files remain on the computer.
 
 **Upgrading from v1.3.0 or earlier**　Close the previous version and run the new installer once. OrbitAtlas opens your existing local files. Subsequent versions support in-app updates.
 
-**Returning to the app**　Normal minimize keeps the taskbar button. Right-click the OrbitAtlas notification icon to hide the app in the tray (最小化到托盘) or quit (完全退出). Double-clicking the tray icon, shortcut or executable restores the existing window and any open editor.
+**Restore**　Minimize normally to keep a taskbar button. Right-click the notification icon to hide the window or exit. Double-click the tray icon, shortcut or program to bring back the same window and editor.
 
-**Portable edition**　Extract the [Windows ZIP](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.0/OrbitAtlas-v1.4.0-windows.zip) and run `OrbitAtlas.exe`. It can update in place in a writable folder. Its desktop shortcut points to that copy. To remove it, close the app and remove the portable files and their shortcut. Portable copies have no uninstall registration.
+**Portable edition**　Extract the [Windows ZIP](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.1/OrbitAtlas-v1.4.1-windows.zip) and run `OrbitAtlas.exe`. It can update in place in a writable folder. Its desktop shortcut points to that copy. To remove it, close the app and remove the portable files and their shortcut. Portable copies have no uninstall registration.
 
-The Windows binaries are unsigned. Compare the PowerShell output of `Get-FileHash .\OrbitAtlas-v1.4.0-Setup.exe -Algorithm SHA256` with [SHA256SUMS.txt](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.0/SHA256SUMS.txt).
+The Windows binaries are unsigned. Compare the PowerShell output of `Get-FileHash .\OrbitAtlas-v1.4.1-Setup.exe -Algorithm SHA256` with [SHA256SUMS.txt](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.1/SHA256SUMS.txt).
 
 ## Plan a subject with several books
 
-1. Select 设为下一步 under 未学习 to set a goal and pick books together. Choose 仅设目标 to set just the goal, or 新建书单 to search for a topic. On an old **Distributed Systems 0 / 1 page** card, select 选择书籍 to keep the plan and notes.
+1. Select 设为下一步 under 未学习 or 路线图 → 下一步推荐. Pick books or choose 仅设目标 to save just the goal.
 2. Choose recommendations, existing books or the full catalog. Use 自定义书籍 for a personal title. Enter the page count for your edition, review topic coverage under 调整范围 and select 保存书单. Track courses measured in lessons separately in the catalog.
-3. Select 开始学习 to start the list or 开始本书 to begin one volume. 管理书单 lets you add and remove books. Reusing a book shares its progress. Removing it from a list or dissolving the list keeps its record.
-4. Update each book in 正在学习. **Overall progress = pages read across the list ÷ total pages across the list**, including completed and unstarted books. SVG exports include the total and individual volumes.
+3. Use 立即开始 or start later with 开始学习. 管理书单 adds or removes books. Reusing a book keeps its existing progress. Dissolving a plan leaves the books intact.
+4. Update books separately from 书架与阅读计划. **Overall progress equals total pages read divided by total pages in the plan.** 阅读进度 also offers quick page updates.
 
-![Reading estimates for two distributed systems books show 1 day 11 hours and 1 day 20 hours.](reading-plan.png)
+![Separate progress and time estimates](reading-plan.png)
 
 ### How long until I finish a book?
 
-Once a book has two page records at different times with an increase in page number, the reading view shows **days and hours remaining and the projected local finish time**. Existing records count. In the full workbench, enter a page number to preview the forecast. Saving updates the shelf, textbook details and subsequent SVG exports.
+After two timestamped increases in page position, reading details show **days and hours remaining and an estimated local finish time**. Use 预览进度 in 更新进度 to preview a page change before saving.
 
 - **Average pace** divides pages gained across the last eight advances, or fewer when available, by the elapsed hours. Breaks between updates count toward your usual pace.
 - **Hours remaining** equal unread pages divided by average pace. The first book above advanced from page 190 to 250 in six hours, or 10 pages per hour. The remaining 350 pages should take 35 hours, shown as **1 天 11 小时** (1 day 11 hours).
@@ -78,17 +91,13 @@ Once a book has two page records at different times with an increase in page num
 - **手动勾选** lets you review all checks for nonsequential reading. In automatic mode, checking or clearing a box pins that result even on the final page. 恢复自动 clears those overrides and keeps the entered endpoints.
 - **Credit** uses the highest valid progress across overlapping books. Page estimates supply reading evidence only. Optional whole-direction sync credits all 28 Android topics, 42 Probability and Statistics topics or 16 Distributed Systems topics after every book and its coverage are complete. Disable it to track only the individual topics.
 
-![Per-edition page boundaries and manual overrides](topic-progress.png)
-
 ## Start with Android development
 
-Open 计算机科学与人工智能 → 未学习 → 移动应用开发 ↗. You can also search for `Android`, `安卓开发`, `移动应用开发` or `Android App Development` in the direction browser, plan picker, book library, topic catalog or mind map. Select 设为下一步 to use Android as your recommendation goal and choose books, or save just the goal.
-
-![Android sections with sample progress](android-development.png)
+In 计算机科学与人工智能 → 未学习, open the mobile track or search for Android. It covers Kotlin, components, Jetpack, persistence, sync, privacy, testing and release for Android.
 
 **Build a small offline app.** Start in Android Studio, build an editable list with Kotlin and Jetpack Compose, then persist the entries with Room. Connect the app to a service. Test retries, denied permissions and rotation. Use a signed test build to check data retention after an upgrade. The direction links to [Android Basics with Compose](https://developer.android.com/courses/android-basics-compose/course) and the [Android offline-first guide](https://developer.android.com/topic/architecture/data-layer/offline-first).
 
-The direction, library and full-track picker share the same [12 recommended books](android-books.png). Filter by section in the direction view. Here are six starting points.
+The track and catalog share 12 recommendations. Here are examples for different goals.
 
 | Learning goal | Reading | Source |
 | --- | --- | --- |
@@ -105,9 +114,7 @@ The direction, library and full-track picker share the same [12 recommended book
 
 ## Start with Probability and Statistics
 
-Open 数学 → 未学习 → 概率与统计 ↗. Search for `Probability and Statistics`, `概率统计` or `概率论与数理统计` in the direction browser, plan picker, topic catalog, textbook library or mind map. Select a branch to see its six topics and tasks, or use the filter above the reading list to narrow the books by branch.
-
-![The seven branches with sample reading progress](probability-statistics.png)
+Open 概率与统计 in 数学 → 未学习, or find it in 知识点. It covers 42 topics in seven branches.
 
 **Choosing a first book**　These six examples are drawn from the 24 recommended books. Enter the page count for your edition and check its scope in 教材详情.
 
@@ -120,17 +127,13 @@ Open 数学 → 未学习 → 概率与统计 ↗. Search for `Probability and S
 | Survey statistical methods | Wasserman, *All of Statistics* | [CMU 36-705](https://stat.cmu.edu/~larry/%3Dstat705/syllabus.pdf#page=1) |
 | Deepen inference skills | Casella & Berger, *Statistical Inference* | [CMU 36-700](https://www.stat.cmu.edu/~vventura/class/f19-700/syllabus.pdf#page=1) |
 
-[See the reading list](probability-books.png)
-
 - **Partial study** · A standalone book starts with its own topics. A branch can also have its own reading plan. A whole-direction plan enables full sync by default. Clear the checkbox if you only want credit for the selected books. The picker shows how many distinct topics those books cover.
 - **Full completion** · Save 记录整方向已学, or finish every book and all covered topics with whole-direction sync enabled. Each of the seven branches then shows all six topics as learned. One new overview links the original 42 topics, preserving their IDs and prior records.
 - **Corrections** · Inherited progress counts as reading evidence. It creates no test results. Reversing completion or deleting the direction record preserves independent records and self-tests. Routes, recommendations, assessments and enabled cross-subject links refresh. Outside prerequisites and personal additions keep their own progress.
 
 ## Start with distributed systems
 
-Open 计算机科学与人工智能 → 未学习 → 按方向学习 and choose 查看方向 for 分布式系统. Search for `Distributed Systems` or `分布式系统` in your plan, the pending topics list, the topic catalog or the mind map. Use 加入学习计划 to pick books, or 设为下一步 on the planned shelf to set the recommendation goal as well.
-
-![The four sections of Distributed Systems with sample progress and the reading list](distributed-systems.png)
+Open 计算机科学与人工智能 → 未学习 → 分布式系统 to explore 16 topics across four sections or choose a book for your goal.
 
 ### Pick a starting resource
 
@@ -151,24 +154,22 @@ Open 计算机科学与人工智能 → 未学习 → 按方向学习 and choose
 
 ### Act on a recommendation
 
-Both tabs of 未学习 show up to six recommendations with the same independent ratings as the roadmap. Use 跳至下一步推荐 to skip a long list. Open a title for book details, or follow 先学 to visit a prerequisite on the map. Use 设为下一步 to set your goal. 查看完整推荐 opens the full comparison, normalized percentages, scoring explanation and chart export.
-
-![Sample plan with next steps and book links](study-plan.png)
+Scroll down in 未学习 for suggested next steps. 下一步推荐 lets you change the rating display, inspect prerequisites and books, edit weights or choose a goal.
 
 ## Choose a textbook for your next topic
 
-All **1,068 built-in topics** have reading recommendations. The [offline catalog](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.0/src/textbooks.txt) contains 359 textbooks, monographs and specialist readings with 1,626 topic links. Computing has 171 titles, mathematics 152 and physics 133. The counts overlap because one book may serve several subjects.
+All **1,068 built-in topics** have reading recommendations. The [offline catalog](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.1/src/textbooks.txt) contains 359 textbooks, monographs and specialist readings with 1,626 topic links. Computing has 171 titles, mathematics 152 and physics 133. The counts overlap because one book may serve several subjects.
 
 1. Open 知识点 (topics) or 路线图 → 下一步推荐 (next steps). Independent scores, normalized shares and personal goals show suggested reading. The recommendation explanation includes a book for the first missing prerequisite. SVG exports include the title and authors.
 2. Open 教材库 from any shelf. Search by title, author, university, course code or topic. Try `MIT 6.006`, `CMU` or `CLRS`. 教材详情 lists the authors, difficulty, source, covered topics and related topics in other subjects.
 3. Add the book to the planned, active or completed shelf. Enter the page count for your edition when you start reading. Use 选择知识点 to adjust its scope. Selecting the same catalog title again in one subject opens the existing record.
-4. Confirm the topics in 正在学习 → 更新进度. Saving refreshes routes, recommendations, skill estimates and enabled cross-subject links. Problem solving and research skills require separate evidence.
+4. Confirm the topics in 书架与阅读计划 → 更新进度 → 终页与手动勾选. Saving refreshes routes, recommendations, skill estimates and enabled cross-subject links. Problem solving and research skills require separate evidence.
 
 For example, *Introduction to Algorithms* covers eight computing topics. In manual mode at 50% page progress, checking off graph algorithms and network flows alone gives reading credit to that one topic. Edition coverage can vary.
 
-![Books and course references on a sample next-step board](textbooks.png)
+![Catalog and book selection](textbooks.png)
 
-**Sources**　The selection draws from 20 universities in the [QS 2027 global top 100](https://www.topuniversities.com/student-info/choosing-university/worlds-top-100-universities) and a Boston University Android course. The [source index](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.0/src/book-sources.txt) links 76 entries to course materials, including [MIT 6.006](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/pages/readings/), [CMU 15-213](https://www.cs.cmu.edu/~213/textbook.html), [MIT 18.06](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/pages/syllabus/) and [MIT 8.04](https://ocw.mit.edu/courses/8-04-quantum-physics-i-spring-2016/pages/syllabus/). These include past syllabi and optional readings. A listing does not imply current adoption or endorsement. Other references link to author or publisher pages or a WorldCat search. OrbitAtlas maps themes to topics. Research-level recommendations provide background for independent verification.
+**Sources**　The selection draws from 20 universities in the [QS 2027 global top 100](https://www.topuniversities.com/student-info/choosing-university/worlds-top-100-universities) and a Boston University Android course. The [source index](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.1/src/book-sources.txt) links 76 entries to course materials, including [MIT 6.006](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/pages/readings/), [CMU 15-213](https://www.cs.cmu.edu/~213/textbook.html), [MIT 18.06](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/pages/syllabus/) and [MIT 8.04](https://ocw.mit.edu/courses/8-04-quantum-physics-i-spring-2016/pages/syllabus/). These include past syllabi and optional readings. A listing does not imply current adoption or endorsement. Other references link to author or publisher pages or a WorldCat search. OrbitAtlas maps themes to topics. Research-level recommendations provide background for independent verification.
 
 The app includes bibliographic metadata. It does not distribute textbook files. New preprints and custom topics receive background suggestions from prerequisites, related branches or a research methods book. Reading a background text does not complete a preprint. Opening a source is optional. WorldCat searches use only public book titles and authors.
 
@@ -176,22 +177,22 @@ The app includes bibliographic metadata. It does not distribute textbook files. 
 
 Open 物理学 → 正在学习, add *Quantum Mechanics* and review the suggested topics. Keep only what you actually studied. Set 量子纠错与稳定子 as a goal to see which quantum channels and entanglement concepts you still need. Mathematics can then recommend relevant coding theory.
 
-The [384 physics tasks](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.0/src/physics.txt) cover mechanics and continua, electromagnetism and optics, thermodynamics and statistical physics, quantum and atomic physics, condensed matter and materials, field theory and particle and nuclear physics, gravity and astrophysics, and experimental and computational physics. Each dimension contains eight branches and 48 topics. Open 来源与评分口径 → 查看物理学分支索引 to jump to a branch.
+The [384 physics tasks](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.1/src/physics.txt) cover mechanics and continua, electromagnetism and optics, thermodynamics and statistical physics, quantum and atomic physics, condensed matter and materials, field theory and particle and nuclear physics, gravity and astrophysics, and experimental and computational physics. Each dimension contains eight branches and 48 topics. Open 来源与评分口径 → 查看物理学分支索引 to jump to a branch.
 
 ## Cross-subject progress
 
 In a legacy record that shares overall book progress, suppose you have read 192 of 320 pages of a linear algebra book in Mathematics and linked it to six topics covering matrices, vector spaces, determinants, eigenvalues, inner products and spectral decomposition. Computing shows **60% progress** for Vector Spaces and Matrix Decomposition. All six topics must be complete to finish the combined topic. Physics uses four of the six topics for its own linear algebra requirement. Supervised learning still requires other prerequisites, including statistics.
 
-![Six computing topics gained progress in this example, including 60% for Vector Spaces and Matrix Decomposition](cross-subject.png)
+![Local sharing by source, destination and status](cross-subject.png)
 
 1. Link a book, course or project to the topics you actually studied. Saving changes updates related progress, routes, ratings and skill estimates. Existing topic links work after upgrading.
-2. Open 跨学科同步 in the sidebar. Click a subject name to see all incoming links. Click a number to see which topics gained progress (进度提升), reached completion (同步完成) or contributed to an assessment (计入评估). Each count includes a receiving topic once, even when several groups contribute. Progress gains include completions.
-3. Read each row from left to right. The arrow points from the source to the receiving topic. The bar shows the progress that group can transfer. Links marked 仅用于推荐 only inform recommendations. Click 展开 or a badge such as +5 to inspect all sources, reading records and the calculation. Here you can disable one built-in direction or remove a custom link.
-4. Search matches both ends of every connection, including collapsed sources. Click a topic to open its mind map. Back restores the filters, page and expanded details. Select 重置 to clear the filters or 收起概览 to make more room for the list.
+2. In 跨学科同步, choose 只看接收 to filter by destination subject. The overview counts links. A topic may have several sources.
+3. 贡献详情 shows sources, coverage, evidence and familiarity. Inspect records on either end and disable or restore a link.
+4. Search by topic and filter by source, destination, type and status. 返回 returns to your results.
 5. Open 添加关联 to connect two subjects, including your own. By default the left topic supports the right one. Only choose 同一知识 for comparable learning tasks. The picker excludes research feed entries.
-6. Set 监督学习与泛化 as your computing goal. Mathematics can now suggest a foundation for that goal or an earlier prerequisite that you can start today. Open 目标依据 for source details. Assessments and exported skill charts count the topics whose scores actually use shared evidence.
+6. Set 监督学习与泛化 as a goal in 路线图 → 下一步推荐. Check Mathematics for useful foundations. Choose 依据 on a recommendation to inspect its factors.
 
-There are **790 linked pairs**. [Computing and mathematics](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.0/src/bridges.txt) share 316 pairs. The [physics table](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.0/src/physics-links.txt) covers 194 physics topics, with 342 links to mathematics and 132 to computing. The interface groups them by recipient and direction. Only original records from a direct source can contribute. A third subject cannot relay the same credit back.
+There are **790 linked pairs**. [Computing and mathematics](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.1/src/bridges.txt) share 316 pairs. The [physics table](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.1/src/physics-links.txt) covers 194 physics topics, with 342 links to mathematics and 132 to computing. The interface groups them by recipient and direction. Only original records from a direct source can contribute. A third subject cannot relay the same credit back.
 
 | Relationship | How it affects learning |
 | --- | --- |
@@ -202,14 +203,14 @@ There are **790 linked pairs**. [Computing and mathematics](https://github.com/S
 ## Get started
 
 1. Open OrbitAtlas from the Start menu, its desktop shortcut or an extracted portable folder.
-2. Open a subject and add books, courses or projects to the completed, active or planned shelf. Review any title-based topic suggestions against the chapters you actually studied.
-3. Open Roadmap for the horizontal learning route. Columns advance from prerequisites to applications. Fields at the same depth can progress in parallel. Hover over a group to inspect its links or click it to see its topics and related fields. Switch to all topics or enable all connections for the full detail.
-4. Next-step recommendations show an independent rating for each of up to six directions. Switch to normalized shares or select a goal to compare baseline and goal-adjusted ratings within the same group.
-5. In Mind Map, drill into areas, branches and topics. The map redistributes nodes across the available width and height when the window is resized or restored. The map toolbar has its own Back button for retracing searches and cross-branch visits. Fit to Window brings the whole current neighborhood into view.
+2. Switch subjects at the top or create one under 模板库. Add an entry from 书架与阅读计划, 未学习 or 已学习. Select 按名称建议 and check which topics apply.
+3. 路线图 arranges prerequisites from left to right. Click a group to drill down. 逐项展开, 全部连线 and 知识点定位 control detail, connections and search.
+4. 下一步推荐 defaults to independent ratings. Switch to 归一化百分比 for normalized shares. Set a goal to compare the two ratings, then choose 依据 to inspect prerequisites and the first step.
+5. In 思维导图, explore a subject, a dimension and its branches. 返回 moves back one step and 适应 fits the graph to the view.
 6. Knowledge Points, the sixth subject module, includes planned, active and completed topics. Filter by area and study stage, sort difficulty in either direction or sort by prerequisite depth. The filtered list can be exported.
-7. In Assessment → 知识点自测, select a topic, follow its task and record the result. You can review and correct previous attempts.
+7. Go to 能力评估 → 维度明细与能力自测 to open charts. 自测记录 and 到期复习 cover practice entries, corrections and reviews.
 
-The 动效 switch at the top right controls subject scenes, starlight, gauges, radar ticks and route animation. OrbitAtlas remembers the setting on this computer. Turning off motion here or in Windows keeps the illustrations and completed paths visible. Subject animations pause when minimized, hidden in the tray or scrolled out of view. Enlarging a scene pauses the other cards and the background lights.
+Pause animation at the upper right. OrbitAtlas remembers the setting locally.
 
 ## Start with Mathematics
 
@@ -219,9 +220,9 @@ Try adding *Linear Algebra* to the active shelf. Review the suggested topics and
 
 ## Horizontal routes and completion
 
-In 路线图 → 完整路线, drag with the left or middle mouse button to pan in any direction. This also works on a zoomed mind map. A click still opens the node. The scrollbars and 向左 / 向右 buttons remain available.
+Drag with the left or middle button on routes and mind maps. Scroll to zoom, click a node for details or select 适应 to see the full graph.
 
-The route view reuses nearby cards and draws connections in sections. Completed paths stay cyan while panning. Hover effects and laser pulses pause until movement stops. Smooth edges return at rest, and lasers resume if motion is enabled. Exports still contain all nodes and connections in the selected scope.
+UE5 handles panning and zooming locally. It draws visible nodes and edges. Gold indicates a gap, cyan a continuous completed path, and dashed lines a helpful connection.
 
 The first column holds topics with no required prerequisites. Each subsequent topic sits one column beyond its deepest required parent. Solid lines show requirements and dashed lines show helpful links, including links between parallel fields. The overview highlights representative connections between neighboring columns and within a layer. Hover or focus a group to reveal its enabled connections, then open it to inspect the actual topics.
 
@@ -257,7 +258,7 @@ Changes to textbook checks, page, total, unit or shelf are timestamped. Each his
 
 ### Subject weights and study pace
 
-Open 路线图 → 下一步推荐 → 学科权重. Enter seven integer percentages totaling 100%. Save or restore defaults separately in each subject. These preferences leave ability scores, book progress and prerequisite gates intact. Open 计算依据 for the active pace and factor contributions.
+Open 路线图 → 下一步推荐 → 调整权重. Enter seven integer percentages totaling 100%. Save or restore defaults separately in each subject. These preferences leave ability scores, book progress and prerequisite gates intact. Open 计算依据 for the active pace and factor contributions.
 
 | Default weights | CS and AI | Mathematics | Physics | Custom |
 | --- | ---: | ---: | ---: | ---: |
@@ -288,13 +289,11 @@ The board prioritizes actionable directions across fields and keeps the selected
 
 ## Assessment
 
-**[GPT-6.3 Astra](https://deploymentsafety.openai.com/gpt-6-3-astra/agentic-safe-completions) is the reference for 100 points.** Scores are estimated locally. The app sends no questions to a model. For manual calibration, use identical questions, time limits, tools and grading rules. Only covered topics receive `min(1, learner score / GPT-6.3 Astra score)`. The reference score must be positive. GPT-6.2 Astra results from v1.1.0 and earlier remain visible in 查看旧版校准. You can reuse the topic selection and enter new scores. Until then, study records and self-tests determine the estimate.
+**[GPT-6.3 Astra](https://deploymentsafety.openai.com/gpt-6-3-astra/agentic-safe-completions) is the reference for 100 points.** Scores are estimated locally. The app sends no questions to a model. For manual calibration, use identical questions, time limits, tools and grading rules. Only covered topics receive `min(1, learner score / GPT-6.3 Astra score)`. The reference score must be positive. GPT-6.2 Astra results from v1.1.0 and earlier remain visible in 校准历史. You can reuse the topic selection and enter new scores. Until then, study records and self-tests determine the estimate.
 
-Open 能力评估 → 查看计分明细 to filter topics by multiple books, prerequisite adjustments, tests or calibration. Each topic shows its inputs, changes in mastery, aggregation weight and test intervals. The same calculations feed the two radar charts and their SVG exports.
+Search for a topic in 能力评估 → 维度明细与能力自测 → 维度明细. Filter by book gains, prerequisite discounts, self-tests or calibration. Select 评分细节 to see reading evidence, multi-book gains, difficulty weighting, prerequisite discounts and practice evidence.
 
-![Sample mathematics assessment with the overall score and self-test coverage](assessment.png)
-
-[See how the app scores conditional probability and Bayes’ rule](assessment-detail.png). Both screenshots use sample records.
+![Assessment by dimension](assessment.png)
 
 ### Study evidence and complementary books
 
@@ -330,9 +329,9 @@ Subject, branch and subgroup charts have **at most eight axes**. One or two item
 
 Under **能力评估 → 维度明细** (Assessment → Dimension details), each third-level chart has a shortcut and a score under its parent dimension. The example uses sample records and one frontier reading. Software and Information Systems shows six axes for its 17 branches.
 
-![Six-axis overview and direct shortcuts to the groups](assessment-groups.png)
+![Drilling down through grouped skills](assessment-groups.png)
 
-Select [Android 开发](assessment-android.png) to jump to all eight Android branches. You can also open a group from an axis or a row. Use 返回上一级 or Alt + Left to go up one level. At the last level, click an axis for its mind map or a row to jump to the first unfinished topic.
+For example, choose 查看第三级 next to Android 开发 to inspect its subchart.
 
 Each group uses the weighted evidence of its topics. The dimension and overall scoring rules stay the same. Shared topics count only in their original branch. 导出分支图 exports the selected dimension’s overview, subcharts and branch details in a single SVG.
 
@@ -340,7 +339,7 @@ Each group uses the weighted evidence of its topics. The dimension and overall s
 
 For backward compatibility, books, notes, progress history, goals, self-tests and assessments remain under `%LOCALAPPDATA%\SCIpower`. Each subsequent save retains the previous XML version as a `.bak` file. Charts are exported to the `OrbitAtlas图表` folder in Windows Pictures. To move records to another computer, exit the app and copy the entire study-data directory.
 
-Computing keeps its original `library.xml`. Mathematics and Physics create `mathematics.xml` and `physics.xml` on first save. Each subject stores its own weights. Custom subjects keep their `subject-*.xml` files. Existing custom subjects named 数学, 物理 or 物理学 carry the 自定义 suffix and retain their own records. Return to 模板库 to switch subjects.
+Computing keeps its original `library.xml`. Mathematics and Physics create `mathematics.xml` and `physics.xml` on first save. Each subject stores its own weights. Custom subjects keep their `subject-*.xml` files. Existing custom subjects named 数学, 物理 or 物理学 carry the 自定义 suffix and retain their own records. Use the top bar or 模板库 to switch subjects.
 
 Sharing settings, disabled directions and manual links are stored in `cross-subject.xml` as needed. Sync runs between subjects on this computer. Editing or removing an original record recalculates its contributions. Pausing or unlinking keeps your books, page history, notes and practice logs intact.
 
@@ -358,7 +357,7 @@ On Windows x64, install UE 5.7 (this release uses 5.7.4), Visual Studio 2022 C++
 .\package.ps1
 ```
 
-With a graphical desktop, run `.\test.ps1 -Desktop -Unreal` to test all three scenes, local retrieval, page persistence, conflicts, tray actions, handoff and shutdown using a temporary profile. Use `.\build.ps1 -ClassicOnly` for workbench development without UE. Packaging requires a complete engine bundle, notices and a Setup file within the previous updater’s 64 MiB limit.
+On a Windows desktop, run `.\test.ps1 -Desktop -Unreal` to cover cross-subject evidence, writes, conflicts, chart exports, single-window UE5 navigation, fullscreen round trips, resizing and exit while minimized. Packaging checks the engine payload, notices and the 64 MiB installer limit enforced by older updaters.
 
 Outputs are written to `dist`. Packaging reads the executable's version, requires the corresponding bilingual release notes and produces a standalone installer, a portable ZIP and SHA-256 checksums for both.
 

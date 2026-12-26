@@ -1,0 +1,157 @@
+﻿using System;
+using System.Threading;
+using System.Windows.Forms;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using System.IO;
+using System.Linq;
+using System.Diagnostics;
+using System.Collections.Generic;
+using Orbit;
+
+internal static partial class Checks {
+    static Session run;
+    static string folder;
+    static int pid;
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr handle);
+    [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr handle,int command);
+    static async Task Until(Func<bool> ready,string reason,int ms=15000){
+        var clock=Stopwatch.StartNew();
+        while(!ready()){
+            run.engine.Refresh();
+            if(run.engine.HasExited)throw new Exception("Engine quit during "+reason);
+            if(reason!="Minimize before closing"&&IsIconic(run.engine.MainWindowHandle))ShowWindowAsync(run.engine.MainWindowHandle,4);
+            if(clock.ElapsedMilliseconds>ms)throw new Exception(reason+" / current page: "+run.db.Title+" "+run.db.Message);
+            await Task.Delay(70);
+        }
+    }
+    static async Task Frame(string command,int after=400){
+        run.engine.Refresh();
+        if(IsIconic(run.engine.MainWindowHandle))ShowWindowAsync(run.engine.MainWindowHandle,4);
+        var path=run.FileAt("frame");
+        File.WriteAllText(path+".next",command);
+        File.Move(path+".next",path);
+        await Until(()=>{
+            if(!File.Exists(path))return true;
+            if(IsIconic(run.engine.MainWindowHandle))ShowWindowAsync(run.engine.MainWindowHandle,4);
+            return false;
+        },"Unable to render "+command);
+        await Task.Delay(after);
+    }
+    static async Task Snap(string name){
+        await Frame("snap",180);
+        var file=run.FileAt("screen.png");
+        await Until(()=>File.Exists(file),"No screenshot "+name);
+        await Task.Delay(230);
+        string dest=Path.Combine(folder,name+".png");
+        File.Move(file,dest);
+        using(var bitmap=new System.Drawing.Bitmap(dest)){
+            Console.WriteLine("UE5 "+name+"   "+bitmap.Width+" x "+bitmap.Height);
+            Check(bitmap.Width>=900&&bitmap.Height>=500&&new FileInfo(dest).Length>30000,"Blank screen "+name);
+            if(name=="fullscreen")Check(bitmap.Size==Screen.PrimaryScreen.Bounds.Size,"Native fullscreen failed");
+            if(name=="resized")Check(bitmap.Width==1280&&bitmap.Height==720,"Resize failed");
+        }
+        Check(!run.engine.HasExited&&pid==run.engine.Id&&Application.OpenForms.Count==0,"Unexpected workbench window");
+    }
+    static async Task Select(string command,string title){
+        int stamp=run.db.View;
+        await Frame(command,180);
+        await Until(()=>run.db.View>stamp&&run.db.Title==title,"Missing "+title+", current: "+run.db.Title+" "+run.db.Message);
+        await Until(()=>!File.Exists(run.FileAt("reply.json")),"UE did not consume "+title);
+        await Task.Delay(310);
+    }
+    static async Task Press(string text,string title){await Select("do-"+ActionId(run.db,text),title);}
+    static async Task Measure(string label){
+        var host=Process.GetCurrentProcess();
+        var service=host.TotalProcessorTime;
+        var clock=Stopwatch.StartNew();var cpu=run.engine.TotalProcessorTime;
+        await Task.Delay(8000);
+        run.engine.Refresh();host.Refresh();
+        Console.WriteLine("Combined MiB {0}, CPU millis/s {1:F1}",
+            (run.engine.WorkingSet64+host.WorkingSet64)/1048576,
+            ((run.engine.TotalProcessorTime-cpu)+(host.TotalProcessorTime-service)).TotalMilliseconds/clock.Elapsed.TotalSeconds);
+        Console.WriteLine("Sample {0}: {1:F1}% of a CPU core, {2} MiB UE working set, {3} MiB host",label,
+            100*(run.engine.TotalProcessorTime-cpu).TotalSeconds/clock.Elapsed.TotalSeconds,
+            run.engine.WorkingSet64/1048576,Process.GetCurrentProcess().WorkingSet64/1048576);
+    }
+    static async Task Exercise(){
+        await Until(()=>File.Exists(run.FileAt("ready")),"UE first frame",55000);
+        pid=run.engine.Id;
+        Check(!File.ReadAllText(run.FileAt("atlas.json")).Contains("记录一次远程调用的整个过程"),"Private note in home projection");
+        await Frame("home");await Snap("home");
+        await Task.Delay(2000);
+        await Measure("home");
+        await Frame("go-205");await Snap("focus");await Frame("go-200");
+        await Select("go-107","显示与设置");
+        await Press("1920 × 1080","显示与设置");await Task.Delay(600);await Snap("hd");
+        await Frame("go-21",850);await Snap("fullscreen");
+        await Frame("go-21",850);await Snap("restored");
+        using(var before=new System.Drawing.Bitmap(Path.Combine(folder,"hd.png")))
+        using(var after=new System.Drawing.Bitmap(Path.Combine(folder,"restored.png")))
+            Check(before.Size==after.Size,"F11 lost original resolution");
+        await Select("go-103","专业路线图");await Snap("route");
+        await Press("思维导图","学科思维导图");await Snap("map");
+        await Select("go-16","专业路线图");
+        await Press("下一步推荐","下一步推荐");await Snap("advice");
+        await Select("go-104","跨学科同步");await Snap("sharing");
+        await Select("go-105","教材库");await Snap("books");
+        await Select("go-102","知识点");await Snap("topics");
+        await Select("go-108","能力评估");await Snap("scores");
+        await Press("维度明细","维度明细");await Snap("groups");
+        await Select("go-106","书架与阅读计划");await Snap("shelf");
+        await Press("更新进度","更新进度");await Snap("edit");
+        await Frame("set-page=270");
+        await Frame("do-"+ActionId(run.db,"保存记录"));
+        await Until(()=>run.db.Title=="书架与阅读计划","Save and return");
+        var saved=Repository.Load(Path.Combine(folder,"library.xml"));
+        Check(saved.Entries[0].Page==270&&saved.Entries[0].Note=="记录一次远程调用的整个过程","UE page write/read");
+        await Select("go-109","添加学习记录");
+        await Frame("set-name=Local note");
+        await Frame("go-16");await Until(()=>run.db.Title=="退出编辑","Discard guard");
+        await Task.Delay(500);await Press("取消","添加学习记录");
+        await Frame("go-16");await Until(()=>run.db.Title=="退出编辑","Discard guard");
+        await Task.Delay(500);await Frame("do-"+ActionId(run.db,"确认"),680);
+        Check(!run.db.Editing,"Discarded draft is still open");
+        await Select("go-107","显示与设置");await Snap("settings");
+        await Press("1280 × 720","显示与设置");await Task.Delay(700);await Snap("resized");
+        await Press("节能   24","显示与设置");await Measure("settings");
+        await Frame("math");await Snap("math");
+        await Frame("physics");await Snap("physics");
+        await Frame("reading");await Snap("reading");
+        await Frame("guide",850);
+        await Until(()=>!File.Exists(run.FileAt("command.json"))&&!File.Exists(run.FileAt("reply.json")),"Guide pending");
+        await Snap("guide");
+        await Select("go-110","学科模板");await Snap("templates");
+        Check(ShowWindowAsync(run.engine.MainWindowHandle,6),"Minimize");
+        await Until(()=>IsIconic(run.engine.MainWindowHandle),"Minimize before closing");
+        Console.WriteLine("PASS same UE process, navigation, staged UI, persisted pages and resolution.");
+    }
+    static int Slate(string dir){
+        folder=dir;Directory.CreateDirectory(folder);
+        Seed(dir);File.WriteAllText(Path.Combine(dir,"graphics.settings"),"1520 908 45");
+        using(var s=new Session(dir,null,new string[0],true)){
+            run=s;
+            var timer=new System.Windows.Forms.Timer{Interval=140};
+            int status=1;
+            timer.Tick+=async(sender,args)=>{
+                timer.Stop();
+                try{await Exercise();status=0;}
+                catch(Exception ex){Console.WriteLine(ex);}
+                finally{s.ExitThread();}
+            };
+            timer.Start();Application.Run(s);
+            timer.Dispose();
+            if(pid!=0)try{using(var child=Process.GetProcessById(pid))Check(child.WaitForExit(4500),"Orphaned minimized engine");}
+            catch(ArgumentException){}
+            Check(!File.Exists(s.FileAt("atlas.json")),"Session cleanup");
+            return status;
+        }
+    }
+    [STAThread] static int Main(string[] args){
+        try{
+            var path=Path.GetFullPath(args[1]);
+            Check(!Directory.Exists(path),"Expected an isolated test folder");Directory.CreateDirectory(path);
+            return args[0]=="--slate"?Slate(path):Studio(path);
+        }catch(Exception ex){Console.Error.WriteLine(ex);return 1;}
+    }
+}

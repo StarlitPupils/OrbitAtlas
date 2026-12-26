@@ -144,10 +144,19 @@ internal static class Desktop {
 #if !SETUP
     internal static bool AskRemoval(){
         if(!Installed)throw new IOException("请从已安装的 OrbitAtlas 发起卸载。");
+#if STUDIO
+        if(System.Windows.Forms.MessageBox.Show("退出并卸载 OrbitAtlas？本地学习记录会保留。","卸载 OrbitAtlas",
+            System.Windows.Forms.MessageBoxButtons.YesNo,System.Windows.Forms.MessageBoxIcon.Question,
+            System.Windows.Forms.MessageBoxDefaultButton.Button2)!=System.Windows.Forms.DialogResult.Yes)return false;
+        return BeginRemoval();
+    }
+    internal static bool BeginRemoval(){
+#else
         if(System.Windows.MessageBox.Show("退出并卸载 OrbitAtlas 和对应的快捷方式？\n\n"+Running+
             "\n\n本地学习记录、笔记、设置和导出文件都会保留。","卸载 OrbitAtlas",
             System.Windows.MessageBoxButton.YesNo,System.Windows.MessageBoxImage.Question,
             System.Windows.MessageBoxResult.No)!=System.Windows.MessageBoxResult.Yes)return false;
+#endif
         var token=Guid.NewGuid().ToString("N");
         var copy=TempFile(token);
         File.Copy(Running,copy);
@@ -206,7 +215,11 @@ if($hash -eq $env:OrbitAtlasTempHash){
             if(Digest(Running)!=Digest(target))throw new IOException("安装文件已变化，请重试。");
             RemoveInstalled(target);
         }
+#if STUDIO
+        System.Windows.Forms.MessageBox.Show("已卸载 OrbitAtlas，本地学习数据已保留。","OrbitAtlas");
+#else
         System.Windows.MessageBox.Show("已卸载 OrbitAtlas，本地学习数据已保留。","OrbitAtlas");
+#endif
         CleanTemporaryCopy(args[1]);
     }
 #endif
