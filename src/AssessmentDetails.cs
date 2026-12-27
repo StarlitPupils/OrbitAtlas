@@ -31,7 +31,7 @@ internal partial class MainWindow {
     }
     FrameworkElement TopicEvidence(Topic t,Action close){
         var e=M.EvidenceFor(t);
-        var title=U.End(U.T("计分依据",14,U.Ink,true),U.T(Model.Points(Model.Compress(e.Value))+" / 100",14,U.Mint,true));
+        var title=U.End(U.T("计分依据",14,U.Ink,true),U.T(Model.Points(M.AbilityPoints(e.Value))+" / 100",14,U.Mint,true));
         var panel=U.Col(title,U.Margin(U.T("难度 L"+t.Level+"    ·    先修深度 "+M.Graph.Depth[t.Id]+
             "    ·    必要先修 "+t.Needs.Count+" 项    ·    汇总权重 ×"+e.Importance.ToString("0.00"),12,U.Soft),0,6,0,0));
         if(e.Calibrated)panel.Children.Add(U.Margin(U.T("该项按同题校准计分。下方记录估分仅供对照。",12,U.Gold),0,6,0,0));
@@ -52,7 +52,7 @@ internal partial class MainWindow {
                 jump.HorizontalAlignment=HorizontalAlignment.Left;panel.Children.Add(jump);
             }
         }
-        panel.Children.Add(U.Margin(U.T("记录估分 "+Model.Points(Model.Compress(e.Estimate))+" / 100    ·    "+ReviewText(e),12,U.Muted),0,5,0,0));
+        panel.Children.Add(U.Margin(U.T("记录估分 "+Model.Points(M.AbilityPoints(e.Estimate))+" / 100    ·    "+ReviewText(e),12,U.Muted),0,5,0,0));
         panel.Children.Add(U.Margin(U.Line(),0,10,0,10));
         panel.Children.Add(PracticeStats(e));
         return U.Card(panel,13,U.Field);
@@ -76,7 +76,7 @@ internal partial class MainWindow {
             if(Discounted(e))label+="    ·    先修折减 "+AssessmentFormat.Percent(e.GapDiscount);
             if(e.Calibrated)label+="    ·    同题校准";
             if(e.Days>0)label+="    ·    自测 "+e.Days+" 天";
-            var points=e.Reading==0&&e.Days==0&&!e.Calibrated?"暂无证据":Model.Points(Model.Compress(e.Value))+" 分";
+            var points=e.Reading==0&&e.Days==0&&!e.Calibrated?"暂无证据":Model.Points(M.AbilityPoints(e.Value))+" 分";
             return U.Margin(U.Col(U.End(U.T(t.Name,13,U.Ink,true),U.Margin(U.T(points,12,U.Mint),10,0,0,0)),
                 U.Margin(U.T(label,11,U.Soft),0,4,0,0)),10,8,10,8);
         });

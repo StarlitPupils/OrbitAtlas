@@ -69,6 +69,8 @@ internal sealed partial class Workspace {
             !b.IsReadingPlan&&b.State!=0?B("更新进度",()=>Edit(b,true),"main"):null,command);
         if(b.Total>0)Row(child?Small("",42):null,Bar(b.Progress),Small(b.IsReadingPlan?"按页数汇总":b.ReadCount+" / "+b.Topics.Count+" 个知识点",180));
         if(!b.IsReadingPlan){
+            if(b.Kind=="书籍"&&b.State!=0&&!b.Topics.Any(M.Index.ContainsKey))
+                Help("未关联知识点，目前只计阅读分。点击「编辑」选择知识点后，可同时计入对应维度。");
             if(est!=null)Row(Tag(est.Duration,275),T(est.Timing),B("更新历史",()=>History(b)));
             if(est==null&&b.History.Count>0)Row(Small("最近更新   "+b.History.Last().LocalTime),B("更新历史",()=>History(b)));
             if(b.IsTextbook&&ReadingList.Find(b.TextbookId)!=null&&Title!="教材详情")Row(B("教材详情",()=>TextPage(ReadingList.Find(b.TextbookId),b.State)),Small(U.Short(Names(b.Topics),74)));
@@ -182,6 +184,7 @@ internal sealed partial class Workspace {
                     foreach(var t in suggestions)if(!draft.Topics.Contains(t.Id))draft.Topics.Add(t.Id);
                     Message="已加入建议范围，保存前请检查知识点";
                 }));
+            if(kind=="书籍"&&topics.Count==0)Help("按页数计入阅读分。选择本书覆盖的知识点后，还会计入相应的能力维度。");
             if(topics.Any(t=>t.Scope!=null))Help("已包含整个方向。完成后将同步其子知识点。仅记录本书实际范围时，请取消方向并保留具体子项。");
             if(draft.Topics.Count>0){
                 Row(Small("难度初评  L"+grade.Select(t=>t.Level).DefaultIfEmpty().Max()),

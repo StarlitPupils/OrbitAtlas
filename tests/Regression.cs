@@ -133,7 +133,7 @@ class Regression {
             CheckBranchCoverage(m,"Area0");
             var top=m.AbilityAxes();CheckAxisTree(top);
             Check(top.SelectMany(a=>a.Leaves()).Select(a=>a.Name).SequenceEqual(m.Areas)&&
-                Model.Overall(top).Score==m.Areas.Average(a=>m.Score(a)),"Equal area weights above the display limit");
+                m.Overall(top).Score==m.Areas.Average(a=>m.Score(a)),"Equal area weights above the display limit");
             if(n<=8)Check(m.AbilityAxes("Area0").Count==n,"Small charts should not be regrouped");
             if(n>8){
                 for(int i=0;i<n-1;i++)custom.Extra[i].Branch="专题 / "+i;
@@ -143,18 +143,87 @@ class Regression {
         }
         Console.WriteLine("PASS eight-axis limit, 17 software branches, live feeds, custom groups, recursive overflow and weighted scores.");
     }
-    static double NormalizePoints(double points){return 300*points/(100+2*points);}
     static void VerifyPointScale(){
         Check(Model.Compress(0)==0&&Model.Compress(1)==100&&Model.Compress(-1)==0&&Model.Compress(2)==100,"Point boundaries");
+        Check(Math.Abs(Model.Compress(.01)-19.9526231497)<1e-8,"Low evidence anchor");
+        // A hypothetical 120-point peak reduces all points by the same 100/120.
+        double high=Math.Pow(1.2,1/.35),mid=Math.Pow(.6,1/.35),low=Math.Pow(.3,1/.35);
+        Check(Model.Compress(high,high)==100&&Math.Abs(Model.Compress(mid,high)-50)<1e-9&&
+              Math.Abs(Model.Compress(low,high)-25)<1e-9&&Math.Abs(Model.Compress(mid,mid)-60)<1e-9,"Scale only after exceeding the ceiling");
         double last=0;
         for(int i=1;i<10000;i++){
-            double input=i/10000.0,old=100*Math.Pow(input,1.6),score=Model.Compress(input);
-            Check(score>last&&score>old&&score<100,"Score order / unexpected saturation");
-            Check(Math.Abs(score-NormalizePoints(old))<1e-10,"Consistent 3x normalization");
+            double input=i/10000.0,old=Math.Pow(input,1.6),score=Model.Compress(input);
+            Check(score>last&&score>300*old/(1+2*old)&&score<100,"Score order / unexpected saturation");
+            Check(Math.Abs(score-100*Math.Pow(input,.35))<1e-10,"Power scale of weighted evidence");
             last=score;
         }
         Check(Model.Points(.002)=="< 0.01"&&Model.Points(.16)==.16.ToString("0.00")&&Model.Points(99.99)=="99.9","Point display near endpoints");
         Console.WriteLine("PASS normalized scores, 9999 intermediate values, bounds, precision and ordering.");
+    }
+    static void VerifyBookCredit(){
+        var lib=new Library{Custom=true,Dimensions=Enumerable.Range(0,12).Select(i=>"Area "+i).ToList()};
+        lib.Extra.Add(new Topic{Id="t",Name="Topic",Area="Area 0",Branch="B",Level=1});
+        Func<AbilityAxis> evaluate=()=>{
+            var m=new Model(lib.Copy());var axes=m.AbilityAxes();var total=m.Overall(axes);
+            Check(Math.Abs(total.Score-total.ReadingPoints-total.KnowledgePoints)<1e-9&&total.Score<=100,"Total components");
+            Check(axes.All(a=>a.Score==0||a.Leaves().Any(t=>t.Name=="Area 0")),"Reading points leaked to empty axes");
+            return total;
+        };
+        var e=new Entry{Title="Book",Page=0,Total=100,State=0};
+        lib.Entries.Add(e);
+        Check(evaluate().Score==0,"Planned book credited");
+        e.State=1;e.Page=50;
+        Check(evaluate().Score==6,"Half read unlinked book");
+        e.State=2;e.Page=100;
+        Check(evaluate().Score==10&&evaluate().Completed==0,"Completed unlinked book");
+        lib.Entries.Add(new Entry{Title="《 B o o k 》",State=2,Page=100,Total=100});
+        lib.Entries.Add(new Entry{Title="Course",Kind="课程",State=2,Page=100,Total=100});
+        lib.Entries.Add(new Entry{Title="Plan",BookIds=new List<string>{e.Id}});
+        Check(evaluate().Score==10,"Duplicate title, plan, or course counted");
+        e.Topics.Add("t");
+        var linked=evaluate();
+        Check(linked.ReadingPoints==10&&Math.Abs(linked.Score-(10+90*Math.Pow(.28,.35)/12))<1e-9,
+            "An overview group counted a book twice");
+        lib.Entries.Add(new Entry{Title="Second",State=2,Page=100,Total=100});
+        Check(evaluate().ReadingPoints==15&&evaluate().Score>linked.Score,"Second distinct book");
+        lib.Entries.Add(new Entry{Title="Third",State=2,Page=100,Total=100});
+        Check(evaluate().ReadingPoints==18,"Diminishing third book");
+        lib.Entries.Clear();
+        Check(evaluate().Score==0,"Deleted books retained");
+        lib.Dimensions=new List<string>{"Area 0"};
+        lib.Entries.Add(e);
+        lib.SetCalibration("Area 0",new Measure{Topics=new List<string>{"t"},Own=90,Reference=90});
+        Check(evaluate().Score==100,"Reading should not exceed a fully calibrated subject");
+        Console.WriteLine("PASS reading credit, plans, custom books, title aliases, empty axes, multi-level charts, ceiling and deletion.");
+    }
+    static void VerifySingleBooks(){
+        var scores=new List<double>();
+        int topicCount=0;
+        foreach(var lib in new[]{new Library(),Library.Mathematics(),Library.Physics()}){
+            var core=new Model(lib);
+            foreach(var book in ReadingList.Books){
+                var e=book.NewEntry(core,2);
+                if(e.Topics.Count==0||e.Kind!="书籍")continue;
+                e.Total=e.Page=300;e.Schedule=new PageSchedule();
+                var data=lib.Copy();data.Entries.Add(e);
+                var m=new Model(data);var axes=m.AbilityAxes();
+                double score=m.Overall(axes).Score;
+                Check(score>=10&&score<=20,lib.Name+" single-book score "+book.Id+" "+score);
+                Check(axes.All(a=>a.Score>=0&&a.Score<=100),"Single-book axis outside bounds");
+                scores.Add(score);
+            }
+            foreach(var t in core.Topics){
+                var data=lib.Copy();
+                data.Entries.Add(new Entry{Kind="书籍",Title=t.Name,Total=300,Page=300,State=2,Topics=new List<string>{t.Id}});
+                var single=new Model(data);
+                Check(single.Overall(single.AbilityAxes()).Score>=10,"Single-topic book invisible: "+t.Id);
+                topicCount++;
+            }
+        }
+        scores.Sort();
+        Check(scores.Count>=455&&topicCount>=1068,"Missing book / subject test cases");
+        Console.WriteLine("PASS {0} single-book subject cases, min {1:F4}, median {2:F4}, max {3:F4}, {4} single-topic books.",
+            scores.Count,scores.First(),(scores[(scores.Count-1)/2]+scores[scores.Count/2])/2,scores.Last(),topicCount);
     }
     static void VerifyAbilities(Model core){
         var main=core.AbilityAxes();
@@ -176,12 +245,12 @@ class Regression {
         var m=new Model(lib);var branches=m.AbilityAxes("A");var first=branches[0];
         Check(first.Calibrated==1&&first.Completed==1&&first.Total==2&&first.Next.Id=="a","Scoped calibration and study counts");
         double level3=Math.Sqrt(3);
-        Check(Math.Abs(first.Score-NormalizePoints(100*Math.Pow((.875+level3*.78)/(1+level3),1.6)))<1e-8,"Weighted branch score");
-        Check(Math.Abs(first.Estimate-NormalizePoints(100*Math.Pow(level3*.78/(1+level3),1.6)))<1e-8,"Independent record estimate");
-        Check(Math.Abs(branches[1].Score-NormalizePoints(100*Math.Pow(.5*.28*.65,1.6)))<1e-8,"Partial evidence in an uncalibrated branch");
+        Check(Math.Abs(first.Score-100*Math.Pow((.875+level3*.78)/(1+level3),.35))<1e-8,"Weighted branch score");
+        Check(Math.Abs(first.Estimate-100*Math.Pow(level3*.78/(1+level3),.35))<1e-8,"Independent record estimate");
+        Check(Math.Abs(branches[1].Score-100*Math.Pow(.5*.28*.65,.35))<1e-8,"Partial evidence in an uncalibrated branch");
         Check(m.AbilityAxes("B").Single().Score==100&&m.AbilityAxes("C").Count==0,"Same names in separate dimensions, cap and empty area");
         Check(m.AbilityAxes().All(a=>a.Score==m.Score(a.Name)),"Overview keeps the original score");
-        Check(Math.Abs(Model.Overall(m.AbilityAxes()).Score-(m.Score("A")+100)/3)<1e-10,"Overall score was normalized more than once");
+        Check(Math.Abs(m.Overall(m.AbilityAxes()).Score-(m.Score("A")+100)/3)<1e-10,"Overall score was normalized more than once");
     }
     static void VerifyMath(Model computing){
         var data=Library.Mathematics();var math=new Model(data);
@@ -269,6 +338,10 @@ class Regression {
         var m=new Model(lib);
         Check(m.EvidenceFor(top).BookCount==2&&m.EvidenceFor(top).Reading==second,"Same title, distinct authors, anonymous copy");
         Check(m.EvidenceFor(left).BookCount==1,"Catalog aliases of the same book");
+        var copies=new Library();
+        copies.Entries.Add(api);copies.Entries.Add(patterns);
+        var aliases=new Model(copies);
+        Check(aliases.Overall(aliases.AbilityAxes()).ReadingPoints==10,"One book credited twice through catalog aliases");
         lib.Entries.Remove(api);lib.Entries.Remove(patterns);
         Check(m.EvidenceFor(peer).BookCount==1&&m.EvidenceFor(peer).Reading==.28,"Catalog title, imported copy and a renamed edition");
         Check(m.DifficultyWeight(root)==1&&m.DifficultyWeight(top)==3&&
@@ -300,7 +373,7 @@ class Regression {
         var mixed=sample();
         Check(mixed.Intervals.Length==3&&mixed.Intervals[0].Low==0&&mixed.Intervals[2].High==1&&
             mixed.EffectiveCount==30&&mixed.Value>0&&mixed.Value<1,"Separate modes and extreme outcomes");
-        m=new Model(lib);var axes=m.AbilityAxes();var all=Model.Overall(axes);
+        m=new Model(lib);var axes=m.AbilityAxes();var all=m.Overall(axes);
         Check(all.Sampled==1&&axes[1].Sampled==0&&
             all.SampleCoverage>0&&all.SampleCoverage==axes[0].SampleCoverage/2,"Weighted coverage for local self-tests");
         Check(axes[0].Supplemented==1&&axes[0].Discounted>0&&axes[1].Discounted==0,"Count only active adjustments");
@@ -409,12 +482,13 @@ class Regression {
         var other=models["mathematics.xml"];
         Check(other.Shared(other.Index["m_linear"]).Demand==1&&other.Shared(other.Index["m_matrix"]).Demand==.5
             &&Board(other).Any(d=>other.Shared(d.Target).Demand>0&&d.Ready),"Cross-subject goals promote an actionable foundation");
-        var book=new Entry{State=1,Total=200,Page=100,Evidence=2,Topics=bundle.Inputs.Select(t=>t.Id).ToList()};
+        var book=new Entry{Title="Linear textbook",State=1,Total=200,Page=100,Evidence=2,Topics=bundle.Inputs.Select(t=>t.Id).ToList()};
         math.Entries.Add(book);models["mathematics.xml"]=new Model(math);
         connect();
         Check(cs.Active(linear)&&cs.Progress(linear)==.5&&!cs.Done(linear)&&!cs.Graph.Continuous.Contains("linear"),"Partial bundle credit");
         Check(cs.Planner.Get(ml).BaseFit>cold&&!cs.Planner.Get(ml).Ready&&cs.Shared(ml).Foundation>0,"Learning mathematics affects the ML recommendation");
-        Check(cs.Score(linear.Area)>0&&cs.Score(ml.Area)==0&&cs.AbilityAxes(linear.Area).Sum(axis=>axis.Shared)==1,"Foundations do not award an application skill");
+        Check(models["mathematics.xml"].Overall(models["mathematics.xml"].AbilityAxes()).ReadingPoints==6&&
+              cs.Overall(cs.AbilityAxes()).ReadingPoints==0&&cs.Score(linear.Area)>0&&cs.Score(ml.Area)==0&&cs.AbilityAxes(linear.Area).Sum(axis=>axis.Shared)==1,"Foundations do not award an application skill");
         Check(cs.For(linear).Count()==0&&cs.Data.Entries.Count==0&&cs.PracticesFor(linear).Count()==0,"Never copy a book to a different subject");
         book=book.WithProgress(200);math.Entries[0]=book;
         math.Entries.Add(new Entry{State=2,Topics=new List<string>{"m_proof"}});
@@ -957,7 +1031,7 @@ class Regression {
         Check(empty.Topics.All(t=>t.Helpful.All(id=>empty.Index.ContainsKey(id)&&id!=t.Id&&!t.Needs.Contains(id))),"Support links");
         Check(empty.Areas.All(a=>Model.Stages.All(stage=>empty.Topics.Any(t=>t.Area==a&&t.Stage==stage))),"Four stages in each dimension");
         Check(empty.Topics.Select(t=>t.Area+"|"+t.Branch).Distinct().Count()==63,"Branch coverage");
-        VerifyLight();VerifyFeed(empty);VerifyChartGroups();VerifyPointScale();VerifyAbilities(empty);VerifyMath(empty);VerifyPractice();VerifyAssessment();VerifyIndependent();VerifyBenchmark();VerifySharing();VerifyPhysics();VerifyRhythms();
+        VerifyLight();VerifyFeed(empty);VerifyChartGroups();VerifyPointScale();VerifyBookCredit();VerifySingleBooks();VerifyAbilities(empty);VerifyMath(empty);VerifyPractice();VerifyAssessment();VerifyIndependent();VerifyBenchmark();VerifySharing();VerifyPhysics();VerifyRhythms();
         ValidateRoute(empty);var baseline=Board(empty);
         Check(baseline.All(d=>d.BeforeTenths==d.AfterTenths),"Cold baseline");
         data.FocusTopicId=baseline[2].Target.Id;

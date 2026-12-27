@@ -121,9 +121,10 @@ internal sealed class LocalGuide {
                 basis=estimate==null?"":estimate.Basis,
                 stamp=e.History.Count==0?"":e.History.Last().LocalTime};
         }).ToArray();
-        double overall=Model.Overall(axes).Score;
+        var overall=m.Overall(axes);
         return new {name,areas,books,planned=m.Shelf(0).Count(),reading=m.Shelf(1).Count(),finished=m.Shelf(2).Count(),total=m.Topics.Count,done=m.Topics.Count(m.Done),active=m.Topics.Count(m.Active),
-            score=overall,points=Model.Points(overall),picks=board.Select(d=>Describe(m,d.Target,d)).ToArray()};
+            score=overall.Score,points=Model.Points(overall.Score),readingPoints=Model.Points(overall.ReadingPoints),
+            knowledgePoints=Model.Points(overall.KnowledgePoints),picks=board.Select(d=>Describe(m,d.Target,d)).ToArray()};
     }
 }
 }

@@ -8,12 +8,12 @@ using System.Windows.Input;
 
 namespace Orbit {
 internal partial class MainWindow {
-    static readonly string ScoreMethod=
+    const string ScoreMethod=
         "学习证据按知识点计算。完成比例乘以证据系数（阅读 0.28、复述 0.43、解题 0.62、项目 0.78），未完成再乘 0.65。按页码推算的章节和整方向继承只计阅读。手动勾选优先。\n\n"+
         "多本教材以最强记录为起点。教材库按原名和作者去重，自定义书籍按书名合并，每本取最高值。除最强教材外，每本书依其证据比例补足剩余增益，所有补充教材最多填补原有差距的 18%。书单、课程和整方向继承不算额外教材。跨科取来源本地学习与自测的估计值 × 0.8，组合取平均，反向概览再减半。与本地证据取较高值，先修折减只按接收学科计算。\n\n"+
         "自测按知识点和本地日期汇总，取最近 5 个自测日，每天至多计 10 题。闭卷复述、独立解题、迁移应用的答对数分别乘 0.55、0.80、0.95，除以当天总题数。学习记录按 4 题的初始权重参与平均。最近一天正确率低于 70% 时建议次日复习。最近两天各至少 5 题且正确率均达到 85% 时建议 21 天后复习，其余为 7 天。\n\n"+
         "必要先修的缺口按完成进度与折减前掌握度中较高者的剩余比例计算。向前每多隔一层，影响减半。最强缺口占 60%，直接先修的平均缺口占 40%，合计最多下调 24% 的掌握度。辅助知识不扣分。\n\n"+
-        "各分支和维度汇总全部知识点，未学无证据计 0。L1 至 L5 的基础权重从 1 到 3 等比递增，先修深度和多项直接先修分别再增加至多 15% 和 10% 的基础权重。难度加权平均后取 1.6 次幂，已得部分乘 "+Model.ScoreFactor+" 后与剩余部分归一化到百分制。综合分为各维度等权平均。\n\n"+
+        "各分支和维度汇总全部知识点，未学无证据计 0。L1 至 L5 的基础权重从 1 到 3 等比递增，先修深度和多项直接先修分别再增加至多 15% 和 10% 的基础权重。难度加权平均后取 0.35 次方并乘 100，原始分超过 100 时全学科按相同比例缩减。每本书按最高进度折算，合计 n 本。阅读分 R = 30n/(2+n)。综合分 = R + (100−R) × 维度平均分 ÷ 100。\n\n"+
         "知识点详情按自测方式列出正确率和折算题量。Wilson 95% 参考区间只描述正确率。自测计分覆盖按参与估分的知识点权重计算，综合页各维度等权。分组按所含知识点计算，分组层数不会改变维度得分。\n\n"+
         "满分参照 "+Orbit.Measure.Standard+"。同题校准范围优先使用双方成绩之比，上限为 1。旧版本校准仅保留历史。学习权重、复习间隔和分数折算为经验设置。";
     void TopicDialog(Topic t){OpenTopic(t,false);}
@@ -62,7 +62,7 @@ internal partial class MainWindow {
         var areas=overview.SelectMany(a=>a.Leaves()).ToList();
         var charts=areas.ToDictionary(a=>a.Name,a=>M.AbilityAxes(a.Name));
         var view=AbilityView(overview,null,(axis,fromChart)=>select(axis.Name,null,true));
-        var overall=Model.Overall(overview);
+        var overall=M.Overall(overview);
         var headline=U.Col(U.T("综合能力分",14,U.Soft,true),U.Margin(U.Row(U.Number(Model.Points(overall.Score),48,U.Mint),U.Margin(U.T(" / 100",13,U.Soft),4,18,0,0)),0,1,0,4),
             U.T("满分参照  ·  "+Orbit.Measure.Standard,12,U.Soft),U.Margin(U.Line(),0,12,0,10),
             U.End(U.T("自测计分覆盖",12,U.Soft),U.T(AssessmentFormat.Percent(overall.SampleCoverage),12,U.Aqua)),

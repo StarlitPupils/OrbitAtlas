@@ -18,7 +18,7 @@ public partial class Model {
         Func<string,List<AbilityAxis>,AbilityAxis> combine=(name,children)=>{
             // Compressed branch scores cannot be averaged. Reassess the union
             // once. Only the subject overview gives equal weight to each area.
-            var a=overview?Overall(children):Assess(children.SelectMany(c=>c.Leaves()).SelectMany(c=>topics[c.Name]));
+            var a=overview?CombineAxes(children):Assess(children.SelectMany(c=>c.Leaves()).SelectMany(c=>topics[c.Name]));
             a.Name=name;a.Children.AddRange(children);
             return a;
         };

@@ -45,16 +45,22 @@ public partial class Model {
     static readonly double[] Weights={.28,.43,.62,.78};
     static readonly double[] PracticeWeights={.55,.80,.95};
     readonly ILookup<string,Practice> practiceLog;
+    double evidencePeak=1;
     readonly Dictionary<string,KnowledgeEvidence> evidenceCache=new Dictionary<string,KnowledgeEvidence>();
     public IEnumerable<Practice> PracticesFor(Topic t){return practiceLog[t.Id].OrderByDescending(p=>p.Utc);}
     public KnowledgeEvidence EvidenceFor(Topic t){
         if(evidenceCache.Count==0){
+            evidencePeak=1;
             // One pass per snapshot. Use the source evidence of prerequisites,
             // never a dependent's discounted score as another input penalty.
             foreach(var topic in Graph.Order){
                 var current=EstimateEvidence(topic,Shared(topic).Evidence);
                 current.Importance=DifficultyWeight(topic);
                 ApplyGaps(topic,current);
+                // Weighted means cannot exceed the largest contributing value.
+                // Keep a subject-wide scale, never a different peak per chart.
+                double peak=Math.Max(current.Value,current.Estimate);
+                if(peak>evidencePeak&&!double.IsInfinity(peak))evidencePeak=peak;
                 evidenceCache[topic.Id]=current;
             }
         }
@@ -86,6 +92,20 @@ public partial class Model {
             }
             yield return Math.Max(unnamed,best);
         }
+    }
+    // Count a title once even when read in several plans or mapped across
+    // several dimensions. Only this subject's own saved pages contribute.
+    double BooksRead(){
+        var progress=new Dictionary<Tuple<string,string>,double>();
+        foreach(var entry in Data.Entries){
+            if(entry.IsReadingPlan||entry.Kind!="书籍"||entry.Progress<=0)continue;
+            var key=SourceName(entry);
+            if(key.Item1.Length==0)continue;
+            double previous;
+            progress.TryGetValue(key,out previous);
+            progress[key]=Math.Max(previous,entry.Progress);
+        }
+        return DistinctBooks(progress).Sum();
     }
     void ReadEvidence(Topic t,KnowledgeEvidence e,double shared){
         double best=0;

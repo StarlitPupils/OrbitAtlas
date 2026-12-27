@@ -112,7 +112,7 @@ void SOrbitDesk::Assessment(Paint& p)const{
     auto m=Profile();uint32 c=Tone();
     p.Panel(309,212,661,641);
     p.Text(338,241,TEXT("多维能力图"),21,White,true);
-    p.Text(934,244,TEXT("归一化得分   /   100"),15,Muted,false,0,1);
+    p.Text(934,244,TEXT("知识掌握   /   100"),15,Muted,false,0,1);
     const P center(641,519);
     int n=Count(m,TEXT("areas"));
     if(!n){p.Center(630,500,TEXT("请先在工作台添加知识点"));return;}
@@ -135,6 +135,10 @@ void SOrbitDesk::Assessment(Paint& p)const{
     auto a=Item(m,TEXT("areas"),Axis);
     p.Text(1028,248,a?Str(a,TEXT("name")):TEXT("综合能力"),21,White,true,360);
     p.Text(1026,291,Str(a?a:m,TEXT("points"))+TEXT(" / 100"),43,c,true);
+    const auto scope=a?a:m;
+    const FString basis=a?TEXT("知识点加权"):TEXT("阅读 ")+Str(m,TEXT("readingPoints"))+TEXT("  +  知识 ")+Str(m,TEXT("knowledgePoints"));
+    p.Text(1028,352,FString::Printf(TEXT("已学 %d / %d 项    ·    %s"),int(Num(scope,TEXT("done"))),
+        int(Num(scope,TEXT("total"))),*basis),15,Muted,false,378);
     for(int i=0;i<n;i++){
         float y=390+i*44;
         bool hot=Zone(1026,y-5,383,39,300+i);
@@ -234,7 +238,7 @@ void SOrbitDesk::Frame(Paint& p)const{
     const float requested=p.UiScale;
     p.UiScale=1.f;
     p.Text(83,24,TEXT("OrbitAtlas"),23,White,true,134);
-    p.Text(220,34,TEXT("1.4.4"),12,c,true,51);
+    p.Text(220,34,TEXT("1.4.5"),12,c,true,51);
     p.UiScale=requested;
     int n=Count(Data,TEXT("subjects"));
     float x=306;
@@ -280,7 +284,7 @@ void SOrbitDesk::Frame(Paint& p)const{
     nav(1,706,201,tabs[1],Tab==1);
     nav(2,756,202,tabs[2],Tab==2);
     nav(1,806,105,TEXT("教材库"),section==105);
-    p.Center(132,866,TEXT("本地档案    ·    v1.4.4"),13,Muted,true);
+    p.Center(132,866,TEXT("本地档案    ·    v1.4.5"),13,Muted,true);
     if(!m){p.Center(860,403,TEXT("请从 OrbitAtlas.exe 启动以载入本地档案"),24);return;}
     if(Tab==4&&Sheet){
         Button(p,310,117,105,46,TEXT("←  返回"),16);

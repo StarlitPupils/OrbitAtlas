@@ -143,6 +143,7 @@ public class Repository {
 public sealed class AbilityAxis {
     public string Name;
     public double Score, Estimate, SampleCoverage;
+    public double ReadingPoints, KnowledgePoints;
     public int Sampled, Supplemented, Discounted;
     public int Completed, Total, Calibrated, Practiced, Repeated, Gaps, Due, Shared;
     public Topic Next;
@@ -231,14 +232,16 @@ public partial class Model {
     }
     public List<Topic> Missing(Topic t) {return t.Needs.Select(id=>Index[id]).Where(n=>!Done(n)).ToList();}
     public static string Percent(double v) {return (Math.Floor(Math.Min(1,Math.Max(0,v))*1000+1e-9)/10).ToString("0.#")+"%";}
-    // Boost the earned share uniformly, then normalize earned and remaining
-    // shares together. Only final ability points use this scale, never evidence.
-    public const int ScoreFactor=3;
-    public static double Compress(double value){
-        double share=Math.Pow(Math.Max(0,Math.Min(1,value)),1.6);
-        double earned=ScoreFactor*share;
-        return 100*earned/(earned+(1-share));
+    // Score the weighted mean once. Keep the complete 0..1 range anchored,
+    // including small positive means from narrow books in a large curriculum.
+    const double EvidenceExponent=.35;
+    public static double Compress(double value){return Compress(value,1);}
+    public static double Compress(double value,double peak){
+        if(!(value>0)||double.IsInfinity(value))return 0;
+        double capacity=peak>1&&!double.IsInfinity(peak)?peak:1;
+        return 100*Math.Pow(Math.Min(1,value/capacity),EvidenceExponent);
     }
+    internal double AbilityPoints(double value){return Compress(value,evidencePeak);}
     public static string Points(double v) {
         if(v>0&&v<1)return v<.01?"< 0.01":v.ToString("0.00");
         return v>99.9&&v<100?"99.9":v.ToString("0.0");
@@ -308,14 +311,25 @@ public partial class Model {
             if(e.Days>0){a.Sampled++;a.SampleCoverage+=w;}
         }
         if(total>0){
-            a.Score=Compress(a.Score/total);a.Estimate=Compress(a.Estimate/total);
+            a.Score=AbilityPoints(a.Score/total);a.Estimate=AbilityPoints(a.Estimate/total);
             a.SampleCoverage/=total;
         }
         return a;
     }
-    // The overview averages compressed dimensions equally. A dimension must
-    // instead aggregate its topics directly, never average compressed branches.
-    public static AbilityAxis Overall(IList<AbilityAxis> axes){
+    // Reading contributes once per subject. Use the remaining headroom for
+    // the mean of the knowledge axes, without assigning books to empty axes.
+    public AbilityAxis Overall(IList<AbilityAxis> axes){
+        var summary=CombineAxes(axes);
+        double n=BooksRead();
+        double reading=30*n/(2+n);
+        double remaining=1-reading/100;
+        summary.ReadingPoints=reading/Math.Pow(evidencePeak,EvidenceExponent);
+        summary.KnowledgePoints=remaining*summary.Score;
+        summary.Score=Math.Min(100,summary.ReadingPoints+summary.KnowledgePoints);
+        summary.Estimate=Math.Min(100,summary.ReadingPoints+remaining*summary.Estimate);
+        return summary;
+    }
+    static AbilityAxis CombineAxes(IList<AbilityAxis> axes){
         // A display group is not an additional vote in the subject average.
         if(axes.Any(a=>a.IsGroup))axes=axes.SelectMany(a=>a.Leaves()).ToList();
         if(axes.Count==0)return new AbilityAxis();

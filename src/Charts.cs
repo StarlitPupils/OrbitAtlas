@@ -131,7 +131,7 @@ internal static class Charts {
     public static Plot Assessment(Model m,string area=null){
         bool detail=area!=null;
         var axes=m.AbilityAxes(area);
-        var total=detail?m.Assess(m.Topics.Where(t=>t.Area==area)):Model.Overall(axes);
+        var total=detail?m.Assess(m.Topics.Where(t=>t.Area==area)):m.Overall(axes);
         var panels=AssessmentPanels(axes,total,detail,"").ToList();
         double extra=Math.Max(0,panels.SelectMany(b=>b.Chart.Axes).Select(t=>t.Name.Length*14-224).DefaultIfEmpty().Max());
         double width=Math.Max(1240+extra,panels.Max(b=>b.Path.Length*16+120));
@@ -170,7 +170,8 @@ internal static class Charts {
         string score=(panel.Path.Length>0?"分组能力分 ":detail?"维度能力分 ":"综合分 ")+Model.Points(total.Score);
         p.Text(30,y+3,score+" / 100    ·    多教材增益 "+total.Supplemented+" 项    ·    先修折减 "+total.Discounted+" 项    ·    跨学科计分 "+
             total.Shared+" 项    ·    100 分参照 "+Measure.Standard,13,U.Soft);
-        p.Text(30,y+30,"自测计分覆盖   "+AssessmentFormat.Percent(total.SampleCoverage)+"    ·    参与计分的自测知识点 "+total.Sampled+" 项    ·    已得部分 × "+Model.ScoreFactor+" 后归一化",13,U.Aqua);
+        string basis=!detail&&panel.Path.Length==0?"阅读 "+Model.Points(total.ReadingPoints)+" 分  +  知识 "+Model.Points(total.KnowledgePoints)+" 分":"按知识点的加权证据计分";
+        p.Text(30,y+30,"自测计分覆盖   "+AssessmentFormat.Percent(total.SampleCoverage)+"    ·    参与计分的自测知识点 "+total.Sampled+" 项    ·    "+basis,13,U.Aqua);
     }
     public static Plot Books(Model m,List<Entry> entries,int state) {
         var rows=entries.SelectMany(e=>new[]{e}.Concat(e.IsReadingPlan?m.BooksFor(e).AsEnumerable():Enumerable.Empty<Entry>())).ToList();

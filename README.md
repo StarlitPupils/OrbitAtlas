@@ -1,6 +1,6 @@
 # OrbitAtlas
 
-[English](README.en.md) · [Windows 一键安装](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.4/OrbitAtlas-v1.4.4-Setup.exe) · [便携版与校验文件](https://github.com/StarlitPupils/OrbitAtlas/releases/latest) · [v1.4.4 更新记录](releases/v1.4.4.md)
+[English](README.en.md) · [Windows 一键安装](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.5/OrbitAtlas-v1.4.5-Setup.exe) · [便携版与校验文件](https://github.com/StarlitPupils/OrbitAtlas/releases/latest) · [v1.4.5 更新记录](releases/v1.4.5.md)
 
 OrbitAtlas 是一款中文 Windows 学习工作台，适合同时学习数学、物理学、计算机科学和人工智能的人。记录书籍页数或自测结果后，可以沿先修路线找出下一步要学的内容，并通过总图和分支能力图查看薄弱环节。**学习记录保存在本机，跨学科同步可离线使用。**
 
@@ -14,11 +14,17 @@ OrbitAtlas 是一款中文 Windows 学习工作台，适合同时学习数学、
 
 ![在计算机科学与人工智能星图中选择能力维度，右侧查看下一步和教材](orbitatlas-ue.png)
 
-## v1.4.4 · 进度预览与能力评分
+## v1.4.5 · 第一本书的能力分
 
-在「正在学习 → 更新进度」中输入当前页码，点击**预览进度**。页码下方会显示进度条、百分比、剩余页数和已读知识点数。记录足够时，还能看到预计用时与读完时间。修改页码或总页数后可以再次预览，点击「保存记录」才会写入历史并触发同步。
+从空白书库开始，读完第一本书就能获得 **10 分阅读分**。关联的知识点还会贡献知识分。《Pro Git》只关联一个知识点，读完后综合分从 v1.4.4 的 0.00133 分提高到 **11.2 分**。同样条件下，《分布式系统》为 **17.4 分**，《数据密集型应用系统设计》为 **17.9 分**。
 
-**能力分**在三门内置学科和自定义学科使用同一套换算。单个维度原来为 10 分时，新分数为 25 分。原来为 50 分时，新分数为 75 分。学习证据、自测正确率和下一步推荐度保留原值。详见文末的评分公式。
+按三门学科的默认教材范围逐本测试，455 个组合的综合分全部在 10–20 分内，中位数为 12.54 分。这里的数值指只读完一本书的独立结果。后续书籍的增量取决于已有进度、知识范围和自测结果。
+
+评估页与导出的能力图会分别列出阅读分和知识分。旧书库打开后自动重算。自定义书未关联知识点时只计阅读分，点击「编辑 → 选择知识点」可补充范围。
+
+### 预览进度
+
+在「正在学习 → 更新进度」输入页码，点击**预览进度**查看进度条、百分比、剩余页数和已读知识点数。记录足够时还会显示预计用时与读完时间。点击「保存记录」才会写入历史并触发同步。
 
 ### 小窗口里的清晰文字
 
@@ -69,7 +75,7 @@ AI 导学使用本地朴素贝叶斯分类器识别学科方向，结合知识�
 
 **磁盘空间**　安装包约 58 MiB。首次启动时校验并展开约 137 MiB 引擎文件至 `%LOCALAPPDATA%\OrbitAtlas\UE5`，请为临时文件留出空间。所有学习功能都需要 UE5 图形环境。旧版的 Shift 和 `--classic` 入口已移除。
 
-1. 下载 [OrbitAtlas-v1.4.4-Setup.exe](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.4/OrbitAtlas-v1.4.4-Setup.exe)，双击运行。可直接点击「一键安装并启动」，也可输入安装位置或点击「浏览…」选择可写文件夹。默认位置为 `%LOCALAPPDATA%\Programs\OrbitAtlas`。安装包内含完整程序，可离线安装。
+1. 下载 [OrbitAtlas-v1.4.5-Setup.exe](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.5/OrbitAtlas-v1.4.5-Setup.exe)，双击运行。可直接点击「一键安装并启动」，也可输入安装位置或点击「浏览…」选择可写文件夹。默认位置为 `%LOCALAPPDATA%\Programs\OrbitAtlas`。安装包内含完整程序，可离线安装。
 2. 安装时可取消勾选「创建桌面快捷方式」。以后在右上角「设置 → 创建桌面快捷方式」即可补建。开始菜单也能打开安装版。
 3. 在「设置 → 检查新版本」查看 GitHub 最新正式版。有新版时点击「下载更新并重启」。程序会核对安装包来源、大小、SHA-256 和版本，准备好新版后再退出，更新后从原位置启动。下载期间可取消。
 4. 卸载时，在已安装软件的「设置」中点击「一键卸载」并确认。也可以退出程序后打开安装包点击「一键卸载」，或使用安装目录里的「卸载 OrbitAtlas」快捷方式、Windows 设置的「已安装的应用」。学习档案和安装目录中的其他文件会保留。
@@ -78,9 +84,9 @@ AI 导学使用本地朴素贝叶斯分类器识别学科方向，结合知识�
 
 **返回窗口**　普通最小化会保留任务栏按钮和渲染进程。右键通知区域图标选「最小化到托盘」可释放 UE5，双击托盘图标、快捷方式或程序会重新加载并回到原页面。未保存的表单仅在当前会话暂存，重要编辑请及时保存。选择「完全退出」结束程序。
 
-**便携版**　下载 [Windows ZIP](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.4/OrbitAtlas-v1.4.4-windows.zip)，完整解压后运行 `OrbitAtlas.exe`。便携版可在有写入权限的目录内更新，桌面快捷方式指向当前文件。它没有系统卸载登记，移除时关闭程序，删除便携副本及对应快捷方式即可。
+**便携版**　下载 [Windows ZIP](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.5/OrbitAtlas-v1.4.5-windows.zip)，完整解压后运行 `OrbitAtlas.exe`。便携版可在有写入权限的目录内更新，桌面快捷方式指向当前文件。它没有系统卸载登记，移除时关闭程序，删除便携副本及对应快捷方式即可。
 
-发布文件暂未使用 Windows 代码签名证书。可将 PowerShell 的 `Get-FileHash .\OrbitAtlas-v1.4.4-Setup.exe -Algorithm SHA256` 结果与 [SHA256SUMS.txt](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.4/SHA256SUMS.txt) 比对。
+发布文件暂未使用 Windows 代码签名证书。可将 PowerShell 的 `Get-FileHash .\OrbitAtlas-v1.4.5-Setup.exe -Algorithm SHA256` 结果与 [SHA256SUMS.txt](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.5/SHA256SUMS.txt) 比对。
 
 ## 给一个方向选多本书
 
@@ -173,7 +179,7 @@ AI 导学使用本地朴素贝叶斯分类器识别学科方向，结合知识�
 
 ## 从知识点选教材
 
-三个学科的 **1,068 个知识点**都有推荐读物。[离线书目](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.4/src/textbooks.txt)包含 359 种教材、专著和专题资料，共 1,626 条知识点关联。同一本书可以服务多个学科。计算机与人工智能有 171 种，数学有 152 种，物理学有 133 种。
+三个学科的 **1,068 个知识点**都有推荐读物。[离线书目](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.5/src/textbooks.txt)包含 359 种教材、专著和专题资料，共 1,626 条知识点关联。同一本书可以服务多个学科。计算机与人工智能有 171 种，数学有 152 种，物理学有 133 种。
 
 1. 打开「知识点」或「路线图 → 下一步推荐」。在独立推荐度、归一化百分比和自选目标旁边都能看到对应教材。打开「查看各因素与先修路径」也可以查看第一步的教材。推荐图导出时保留书名与作者。
 2. 也可以从任一书架打开「教材库」，按书名、作者、高校、课程号或知识点搜索。试试 `MIT 6.006`、`卡内基梅隆`、`CLRS` 或 `量子力学`。「教材详情」显示作者、难度、来源、覆盖内容和其他学科的相关知识点。
@@ -184,7 +190,7 @@ AI 导学使用本地朴素贝叶斯分类器识别学科方向，结合知识�
 
 ![教材库与选书入口](textbooks.png)
 
-**书目来源**　按 [QS 2027 世界大学前 100](https://www.topuniversities.com/student-info/choosing-university/worlds-top-100-universities) 选取其中 20 所高校的公开课程材料，并补充波士顿大学的 Android 课程书目。共 76 项书目附有课程出处，包括 [MIT 6.006](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/pages/readings/)、[CMU 15-213](https://www.cs.cmu.edu/~213/textbook.html)、[MIT 18.06](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/pages/syllabus/) 和 [MIT 8.04](https://ocw.mit.edu/courses/8-04-quantum-physics-i-spring-2016/pages/syllabus/)。[来源表](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.4/src/book-sources.txt)区分课程用书、推荐阅读和专业资料。课程记录包含往年书单，不能据此推断当前必修或学校背书。其余专业书目提供作者、出版方链接或 WorldCat 检索。覆盖范围由 OrbitAtlas 按主题整理，研究级条目侧重理论基础。
+**书目来源**　按 [QS 2027 世界大学前 100](https://www.topuniversities.com/student-info/choosing-university/worlds-top-100-universities) 选取其中 20 所高校的公开课程材料，并补充波士顿大学的 Android 课程书目。共 76 项书目附有课程出处，包括 [MIT 6.006](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/pages/readings/)、[CMU 15-213](https://www.cs.cmu.edu/~213/textbook.html)、[MIT 18.06](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/pages/syllabus/) 和 [MIT 8.04](https://ocw.mit.edu/courses/8-04-quantum-physics-i-spring-2016/pages/syllabus/)。[来源表](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.5/src/book-sources.txt)区分课程用书、推荐阅读和专业资料。课程记录包含往年书单，不能据此推断当前必修或学校背书。其余专业书目提供作者、出版方链接或 WorldCat 检索。覆盖范围由 OrbitAtlas 按主题整理，研究级条目侧重理论基础。
 
 软件内置书目信息，不分发教材全文。自定义知识点和新到的 arXiv 论文优先推荐先修或同分支背景读物，缺少关联时提供研究方法参考。读完背景资料不会自动完成论文。仅在主动打开来源时访问外部网站，WorldCat 检索使用公开书名和作者。
 
@@ -192,7 +198,7 @@ AI 导学使用本地朴素贝叶斯分类器识别学科方向，结合知识�
 
 打开「物理学 → 正在学习」，添加《量子力学》，在「按名称建议」里只勾选实际读过的内容。把「量子纠错与稳定子」设为下一步，系统会检查量子信道和纠缠等先修，并列出可先开始的任务。回到数学可以查看有助于这个目标的编码理论。指定其他目标时，同样会重新计算。
 
-[384 项物理任务](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.4/src/physics.txt)分为力学与连续介质、电磁学与光学、热学与统计物理、量子与原子物理、凝聚态与材料、场论与粒子核物理、引力与天体物理、实验与计算物理。每个维度有 8 个分支、48 个知识点。可以在「来源与评分口径 → 查看物理学分支索引」中直接定位。
+[384 项物理任务](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.5/src/physics.txt)分为力学与连续介质、电磁学与光学、热学与统计物理、量子与原子物理、凝聚态与材料、场论与粒子核物理、引力与天体物理、实验与计算物理。每个维度有 8 个分支、48 个知识点。可以在「来源与评分口径 → 查看物理学分支索引」中直接定位。
 
 ## 跨学科同步
 
@@ -207,7 +213,7 @@ AI 导学使用本地朴素贝叶斯分类器识别学科方向，结合知识�
 5. 在「添加关联」中选择两门学科的知识点。内置学科和自建学科可以相互关联。默认用左侧作为右侧的辅助基础。只有验证任务相当时才选择「同一知识」。临时前沿论文不参与手动匹配。
 6. 在「路线图 → 下一步推荐」将「监督学习与泛化」设为目标，再去数学查看有帮助的先修。在推荐卡片点「依据」可查看评分因素。
 
-三科共 **790 对关联**。[数学与计算机](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.4/src/bridges.txt)有 316 对。[物理学关联表](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.4/src/physics-links.txt)覆盖 194 个物理知识点，与数学有 342 对关联，与计算机和 AI 有 132 对。界面按接收知识点和传递方向分组。每项只读取直接来源的原始记录，不会通过第三门学科反复传递。
+三科共 **790 对关联**。[数学与计算机](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.5/src/bridges.txt)有 316 对。[物理学关联表](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.5/src/physics-links.txt)覆盖 194 个物理知识点，与数学有 342 对关联，与计算机和 AI 有 132 对。界面按接收知识点和传递方向分组。每项只读取直接来源的原始记录，不会通过第三门学科反复传递。
 
 | 关系 | 对进度、推荐与能力的影响 |
 | --- | --- |
@@ -308,7 +314,7 @@ UE5 在本地处理拖动和缩放，绘制视野内的节点和连线。金色�
 
 从「能力评估 → 维度明细与能力自测 → 维度明细」按名称查找知识点。可按多教材增益、先修折减、自测和同题校准筛选。点「评分细节」查看阅读证据、多书增益、难度权重、先修折减和自测依据。
 
-![能力评估与分维度入口](assessment.png)
+![仅学完 Pro Git 时的综合分与八个维度](assessment.png)
 
 ### 学习记录与教材互补
 
@@ -330,9 +336,15 @@ UE5 在本地处理拖动和缩放，绘制视野内的节点和连线。金色�
 
 设难度为 `L`（1 至 5），最长必要先修链深度为 `d`，超出第一项的直接必要先修数为 `b`。汇总权重为 `3^((L−1)/4) × (1 + 0.15d/(d+3) + 0.10b/(b+2))`。每个分支和维度对其全部知识点加权平均，无证据计 0。
 
-**归一化评分**　记原百分制分数为 `s = 100 × 加权平均值^1.6`。将已得分数统一乘 3，保留剩余的 `100 − s`，再把两部分折算回百分制。公式为 `新分数 = 100 × (3s) / (3s + 100 − s)`。这个经验系数提高了低分段的可见度，保留原有排序与 0、100 两个端点。只有达到满分参照才会得到 100 分。
+**阅读分**　每本书按保存的当前页数除以总页数折算，读到一半计 0.5 本。对书名与作者去重，同一本书只取最高进度。书单本身、课程、同步到其他学科的知识点均不增加本数。设合计为 n，阅读分为 `R = 30n/(2+n)`。只读完 1、2、3 本时，阅读分分别为 10、15、18。继续阅读时，阅读分逐渐接近 30。
 
-知识点、分支、分组和维度各自从原始证据计算一次。综合分等权平均各维度的新分数。归一化只影响能力分和记录估分，不改动原始学习记录、跨学科证据或推荐排序。
+**知识分与综合分**　各知识点、分支和维度都从原始证据计算一次。设难度加权后的平均证据为 x，维度分为 `100 × x^0.35`。设各维度分的等权平均值为 A，则知识分为 `(100−R) × A / 100`。综合分是阅读分与知识分之和。以《Pro Git》为例，10 分来自阅读，约 1.2 分来自知识。界面分别四舍五入，合计使用完整精度。
+
+这是一套用于记录学习进展的经验计分规则。未关联的书不提高任何具体维度，也不会把知识点标成已学。阅读量本身无法达到 100 分。
+
+**超限处理**　目前的证据范围为 0–1，常规评分无需下调。若以后有原始分超过 100，取同一学科所有知识点的原始能力分与记录估分的最大值 P，把该学科的各项分数统一乘 100/P。假如最高分为 120，120 和 60 就会分别变为 100 和 50。其他学科不受影响。
+
+计分调整不改变原始记录、跨学科共享的证据或推荐排序。
 
 ### 自测正确率与计分覆盖
 

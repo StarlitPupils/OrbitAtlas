@@ -58,6 +58,14 @@ internal static partial class Checks {
         Console.WriteLine("Navigation ink at {0} px: {1} rows, {2} bright pixels",image.Width,last-first+1,ink);
         Check(last-first+1>=12&&ink>=135,"Undersized or missing CJK navigation text");
     }
+    // The capture driver consumes one command per Slate tick and invalidates
+    // paint. Let the resize and a subsequent redraw finish before readback,
+    // including when the inactive settings page is ticking at one FPS.
+    static async Task SnapAfterResize(string name){
+        await Frame("settle",0);
+        await Frame("settle",0);
+        await Snap(name);
+    }
     static async Task Snap(string name){
         await Frame("snap",180);
         var file=run.FileAt("screen.png");
@@ -143,7 +151,7 @@ internal static partial class Checks {
         await Press("125%","显示与设置");await Task.Delay(4200);await Snap("scale");
         Check(run.db.Scale==125,"Scale not persisted");
         await Press("150%","显示与设置");await Snap("large");
-        await Task.Delay(4200);await Frame("go-22",1050);await Snap("windowed");
+        await Task.Delay(4200);await Frame("go-22",0);await SnapAfterResize("windowed");
         await Press("100%","显示与设置");await Press("应用分辨率","显示与设置");
         await Frame("home");
         int closed=run.db.View;
@@ -155,9 +163,9 @@ internal static partial class Checks {
         await Measure("home");
         await Frame("go-205");await Snap("focus");await Frame("go-200");
         await Select("go-107","显示与设置");
-        await Press("1920 × 1080","显示与设置");await Task.Delay(600);await Snap("hd");
-        await Frame("go-21",850);await Snap("fullscreen");
-        await Frame("go-21",850);await Snap("restored");
+        await Press("1920 × 1080","显示与设置");await Task.Delay(600);await SnapAfterResize("hd");
+        await Frame("go-21",0);await SnapAfterResize("fullscreen");
+        await Frame("go-21",0);await SnapAfterResize("restored");
         using(var before=new System.Drawing.Bitmap(Path.Combine(folder,"hd.png")))
         using(var after=new System.Drawing.Bitmap(Path.Combine(folder,"restored.png")))
             Check(before.Size==after.Size,"F11 lost original resolution");
@@ -201,7 +209,7 @@ internal static partial class Checks {
         Check(!run.db.Editing,"Discarded draft is still open");
         await Select("go-107","显示与设置");await Snap("settings");
         await Frame("set-width=960");await Frame("set-height=540");await Press("应用分辨率","显示与设置");
-        await Task.Delay(1050);await Snap("compact");
+        await Task.Delay(1050);await SnapAfterResize("compact");
         await Press("80%","显示与设置");await Snap("compact80");
         await Press("150%","显示与设置");await Snap("compact150");
         await Press("100%","显示与设置");
@@ -213,8 +221,8 @@ internal static partial class Checks {
         Check(Repository.Load(Path.Combine(folder,"library.xml")).Entries[0].Page==271,"Reflow lost draft");
         await Select("go-107","显示与设置");
         await Frame("set-width=1366");await Frame("set-height=768");await Press("应用分辨率","显示与设置");
-        await Task.Delay(1050);await Snap("fractional");
-        await Press("1280 × 720","显示与设置");await Task.Delay(700);await Snap("resized");
+        await Task.Delay(1050);await SnapAfterResize("fractional");
+        await Press("1280 × 720","显示与设置");await Task.Delay(700);await SnapAfterResize("resized");
         await Press("节能   24","显示与设置");await Measure("settings");
         await Frame("math");await Snap("math");
         await Frame("physics");await Snap("physics");

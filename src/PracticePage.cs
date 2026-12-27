@@ -19,7 +19,7 @@ internal partial class MainWindow {
         var count=U.T("",12,U.Muted);d.Fields.Children.Add(count);
         var list=new TopicList(297,t=>{
             var e=M.EvidenceFor(t);
-            var value=e.Days==0&&e.Reading==0&&!e.Calibrated?"暂无证据":Model.Points(Model.Compress(e.Value))+" 分";
+            var value=e.Days==0&&e.Reading==0&&!e.Calibrated?"暂无证据":Model.Points(M.AbilityPoints(e.Value))+" 分";
             var title=U.End(U.T(t.Name,13,U.Ink,true),U.Margin(U.T(M.Status(t)+"   ·   "+value,11,U.Aqua),8,0,0,0));
             return U.Margin(U.Col(title,U.Margin(U.T(t.Branch+"    ·    "+ReviewText(e),11,e.Due?U.Gold:U.Muted),0,4,0,0)),10,8,10,8);
         });
@@ -44,8 +44,8 @@ internal partial class MainWindow {
     void LogPractice(Topic topic){
         var d=new FormWindow(this,"记录知识点自测",topic.Area+"   /   "+topic.Branch,655,715,"保存自测");
         var e=M.EvidenceFor(topic);
-        var scores="阅读与验证 "+Model.Points(Model.Compress(e.Reading))+"    ·    记录估分 "+Model.Points(Model.Compress(e.Estimate))+
-            (e.Calibrated?"    ·    校准后 "+Model.Points(Model.Compress(e.Value)):"")+"    / 100";
+        var scores="阅读与验证 "+Model.Points(M.AbilityPoints(e.Reading))+"    ·    记录估分 "+Model.Points(M.AbilityPoints(e.Estimate))+
+            (e.Calibrated?"    ·    校准后 "+Model.Points(M.AbilityPoints(e.Value)):"")+"    / 100";
         var task=U.Col(U.T(topic.Name,17,U.Ink,true),U.Margin(U.T(string.IsNullOrWhiteSpace(topic.Outcome)?"先确定本次要验证的任务和评分标准。":topic.Outcome,13,U.Soft),0,6,0,8),
             U.T(scores,12,U.Aqua),U.Margin(U.T(ReviewText(e),12,e.Due?U.Gold:U.Soft),0,5,0,0));
         task.Children.Add(U.Margin(PracticeStats(e),0,9,0,0));

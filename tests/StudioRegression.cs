@@ -100,15 +100,39 @@ internal static partial class Checks {
             Check(b["progress"].ToString()==Model.Percent(entry.Progress),"Inconsistent book progress");
         }
         var labels=((System.Collections.IEnumerable)snapshot["areas"]).Cast<Dictionary<string,object>>().ToList();
-        labels.Add(snapshot);axes.Add(Model.Overall(axes));
+        labels.Add(snapshot);axes.Add(m.Overall(axes));
         Check(labels.Count==axes.Count,"Missing score labels");
+        Check(snapshot["readingPoints"].ToString()==Model.Points(axes.Last().ReadingPoints)&&
+              snapshot["knowledgePoints"].ToString()==Model.Points(axes.Last().KnowledgePoints),"Score breakdown mismatch");
         for(int i=0;i<axes.Count;i++){
             Check(labels[i]["points"].ToString()==Model.Points(axes[i].Score),"Displayed score changed");
             Check(Math.Abs(Convert.ToDouble(labels[i]["score"])-axes[i].Score)<1e-9,"Rounded data in radar plot");
         }
     }
+    static void VerifySingleTitle(string dir){
+        db=new Workspace(dir,true);
+        Request("catalog");Click("搜索","q","Pro Git");Click("教材详情");Click("加入正在学习");
+        Click("保存记录","total","300","page","0");
+        Check(db.M.Overall(db.M.AbilityAxes()).Score==0,"Unstarted title credited");
+        Request("work");Click("更新进度");Preview("300","300");
+        Check(db.M.Overall(db.M.AbilityAxes()).Score==0,"Preview affected score");
+        Click("保存记录");Request("learned");
+        var saved=db.M.Data.Entries.Single();
+        double score=db.M.Overall(db.M.AbilityAxes()).Score;
+        Check(saved.TextbookId=="git"&&saved.Finished&&score>=10&&score<=20,"Single completed title outside target");
+        db=new Workspace(dir,true);
+        Check(db.M.Overall(db.M.AbilityAxes()).Score==score,"Reload changed points");
+        CheckPointLabels(db.M);
+        Request("assessment");Click("导出能力图");
+        var export=File.ReadAllText(Directory.GetFiles(db.ChartsPath,"*.svg").Single());
+        Check(export.Contains("综合分 "+Model.Points(score)+" / 100")&&export.Contains("阅读 "+Model.Points(10)+" 分"),"SVG summary mismatch");
+        Request("progress",saved.Id);Click("保存记录","page","0");
+        Check(db.M.Overall(db.M.AbilityAxes()).Score==0,"Page correction retained old credit");
+        Console.WriteLine("PASS Pro Git shelf / archive / reload / SVG / rollback, score {0:F4}",score);
+    }
     static int Studio(string dir){
         CheckCommandSharing(dir);
+        VerifySingleTitle(Path.Combine(dir,"OneTitle"));
         Seed(dir);db=new Workspace(dir,true);
         Check(!typeof(Model).Assembly.GetReferencedAssemblies().Any(x=>x.Name.StartsWith("Presentation")),"Shipped a WPF workbench");
         foreach(string action in new[]{"template","pending","learned","work","catalog","topics","route","sharing","settings","assessment","add"}){
@@ -143,7 +167,9 @@ internal static partial class Checks {
         Check(!db.M.Data.Entries.Last().Finished,"Preview archived a book");
         Click("保存记录");
         Check(db.M.Data.Entries.Last().Finished,"Complete and archive");
-        Request("learned");Click("编辑");
+        Request("learned");
+        Check(Cells(db).Any(c=>c.ContainsKey("text")&&c["text"].ToString().Contains("未关联知识点")),"Missing unlinked book guidance");
+        Click("编辑");
         Check(Convert.ToDouble(Preview("","200")["fraction"])==1,"Blank completed page");
         Click("删除记录");Click("确认");
         Check(!db.M.Data.Entries.Any(b=>b.Id==id),"Record delete");
