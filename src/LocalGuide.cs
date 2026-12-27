@@ -111,18 +111,19 @@ internal sealed class LocalGuide {
         StudyPlanner.Normalize(perArea.Where(d=>d!=null).ToList(),true);
         var areas=axes.Select((axis,i)=>{
             var pick=perArea[i];
-            return new {name=axis.Name,score=Math.Round(axis.Score,1),done=axis.Completed,total=axis.Total,
+            return new {name=axis.Name,score=axis.Score,points=Model.Points(axis.Score),done=axis.Completed,total=axis.Total,
                 pick=pick==null?null:Describe(m,pick.Target,pick)};
         }).ToArray();
         var books=active.Select(e=>{
             var estimate=ReadingEstimate.For(e,now);
-            return new {id=e.Id,name=e.Title,unit=e.Unit,page=e.Page,total=e.Total,category=e.Category,
+            return new {id=e.Id,name=e.Title,unit=e.Unit,page=e.Page,total=e.Total,progress=Model.Percent(e.Progress),category=e.Category,
                 duration=estimate==null?"":estimate.Duration,timing=estimate==null?"":estimate.Timing,
                 basis=estimate==null?"":estimate.Basis,
                 stamp=e.History.Count==0?"":e.History.Last().LocalTime};
         }).ToArray();
+        double overall=Model.Overall(axes).Score;
         return new {name,areas,books,planned=m.Shelf(0).Count(),reading=m.Shelf(1).Count(),finished=m.Shelf(2).Count(),total=m.Topics.Count,done=m.Topics.Count(m.Done),active=m.Topics.Count(m.Active),
-            score=Math.Round(Model.Overall(axes).Score,1),picks=board.Select(d=>Describe(m,d.Target,d)).ToArray()};
+            score=overall,points=Model.Points(overall),picks=board.Select(d=>Describe(m,d.Target,d)).ToArray()};
     }
 }
 }

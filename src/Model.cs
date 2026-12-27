@@ -231,8 +231,18 @@ public partial class Model {
     }
     public List<Topic> Missing(Topic t) {return t.Needs.Select(id=>Index[id]).Where(n=>!Done(n)).ToList();}
     public static string Percent(double v) {return (Math.Floor(Math.Min(1,Math.Max(0,v))*1000+1e-9)/10).ToString("0.#")+"%";}
-    public static double Compress(double value){return 100*Math.Pow(Math.Max(0,Math.Min(1,value)),1.6);}
-    public static string Points(double v) {return v>0&&v<.1?"< 0.1":v>99.9&&v<100?"99.9":v.ToString("0.0");}
+    // Boost the earned share uniformly, then normalize earned and remaining
+    // shares together. Only final ability points use this scale, never evidence.
+    public const int ScoreFactor=3;
+    public static double Compress(double value){
+        double share=Math.Pow(Math.Max(0,Math.Min(1,value)),1.6);
+        double earned=ScoreFactor*share;
+        return 100*earned/(earned+(1-share));
+    }
+    public static string Points(double v) {
+        if(v>0&&v<1)return v<.01?"< 0.01":v.ToString("0.00");
+        return v>99.9&&v<100?"99.9":v.ToString("0.0");
+    }
     public string Status(Topic t) {
         if(Done(t))return FromDirection(t)?"方向已学":LocalDone(t)?"已学习":"同步已学";
         if(Active(t))return (Shared(t).Progress>LocalProgress(t)?"同步在学 ":"在学 ")+Percent(Progress(t));

@@ -170,7 +170,7 @@ internal static class Charts {
         string score=(panel.Path.Length>0?"分组能力分 ":detail?"维度能力分 ":"综合分 ")+Model.Points(total.Score);
         p.Text(30,y+3,score+" / 100    ·    多教材增益 "+total.Supplemented+" 项    ·    先修折减 "+total.Discounted+" 项    ·    跨学科计分 "+
             total.Shared+" 项    ·    100 分参照 "+Measure.Standard,13,U.Soft);
-        p.Text(30,y+30,"自测计分覆盖   "+AssessmentFormat.Percent(total.SampleCoverage)+"    ·    参与计分的自测知识点 "+total.Sampled+" 项",13,U.Aqua);
+        p.Text(30,y+30,"自测计分覆盖   "+AssessmentFormat.Percent(total.SampleCoverage)+"    ·    参与计分的自测知识点 "+total.Sampled+" 项    ·    已得部分 × "+Model.ScoreFactor+" 后归一化",13,U.Aqua);
     }
     public static Plot Books(Model m,List<Entry> entries,int state) {
         var rows=entries.SelectMany(e=>new[]{e}.Concat(e.IsReadingPlan?m.BooksFor(e).AsEnumerable():Enumerable.Empty<Entry>())).ToList();

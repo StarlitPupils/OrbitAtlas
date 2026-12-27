@@ -88,6 +88,39 @@ internal static partial class Checks {
         await Task.Delay(310);
     }
     static async Task Press(string text,string title){await Select("do-"+ActionId(run.db,text),title);}
+    // Detect the validation colour, the progress fill and the first solid row
+    // of the save button. The preview must change without moving that button.
+    static int PreviewPixels(string name,bool invalid){
+        using(var image=new System.Drawing.Bitmap(Path.Combine(folder,name+".png"))){
+            double s=Math.Min(image.Width/1480.0,image.Height/900.0);
+            int left=(int)((image.Width-1480*s)/2+310*s),top=(int)((image.Height-900*s)/2);
+            int save=-1,warm=0,blue=0;
+            for(int y=top+(int)(310*s);y<top+(int)(858*s);y++){
+                int solid=0,fill=0;
+                for(int x=left+(int)(9*s);x<left+(int)(208*s);x++){
+                    var c=image.GetPixel(x,y);
+                    if(c.R>210&&c.G>115&&c.B<165&&c.R>c.G+30)warm++;
+                    if(c.R<45&&c.B>160&&c.B>c.G+55)fill++;
+                    if(x<left+78*s&&c.R<130&&c.G>198&&c.B>207)solid++;
+                }
+                blue=Math.Max(blue,fill);
+                if(solid>60*s&&save<0)save=y;
+            }
+            Console.WriteLine(name+"  save row "+save+"  warm pixels "+warm+"  fill span "+blue);
+            Check(invalid?warm>25:blue>90*s,"Preview feedback missing in "+name);
+            return save;
+        }
+    }
+    static async Task PreviewInPlace(string name){
+        int stamp=run.db.View;
+        string path=Path.Combine(folder,"library.xml");
+        var data=File.ReadAllBytes(path);
+        await Frame("do-"+ActionId(run.db,"预览进度"),650);
+        await Until(()=>!File.Exists(run.FileAt("command.json"))&&!File.Exists(run.FileAt("reply.json")),"Preview reply");
+        await Snap(name);
+        Check(run.db.View==stamp&&run.db.Editing&&run.db.Title=="更新进度","Rebuilt the editor while previewing");
+        Check(File.ReadAllBytes(path).SequenceEqual(data),"Preview persisted changes");
+    }
     static async Task Measure(string label){
         var host=Process.GetCurrentProcess();
         var service=host.TotalProcessorTime;
@@ -148,7 +181,11 @@ internal static partial class Checks {
         await Press("维度明细","维度明细");await Snap("groups");
         await Select("go-106","正在学习");await Snap("shelf");
         await Press("更新进度","更新进度");await Snap("edit");
-        await Frame("set-page=270");
+        await Frame("set-page=601");await PreviewInPlace("invalidPreview");
+        await Frame("set-page=270");await PreviewInPlace("preview");
+        await PreviewInPlace("previewAgain");
+        int row=PreviewPixels("preview",false);
+        Check(row==PreviewPixels("invalidPreview",true)&&row==PreviewPixels("previewAgain",false),"Preview moved the save control");
         await Frame("go-24");await Until(()=>run.db.Scale==90&&!File.Exists(run.FileAt("reply.json")),"Scale in editor");
         await Frame("go-26");await Until(()=>run.db.Scale==100&&!File.Exists(run.FileAt("reply.json")),"Restore scale in editor");
         await Frame("do-"+ActionId(run.db,"保存记录"));
@@ -169,7 +206,9 @@ internal static partial class Checks {
         await Press("150%","显示与设置");await Snap("compact150");
         await Press("100%","显示与设置");
         await Select("go-106","正在学习");await Snap("compactShelf");
-        await Press("更新进度","更新进度");await Frame("set-page=271");await Frame("go-22",1500);
+        await Press("更新进度","更新进度");await Frame("set-page=271");
+        await PreviewInPlace("compactPreview");
+        await Frame("go-22",1500);
         await Frame("do-"+ActionId(run.db,"保存记录"));await Until(()=>run.db.Title=="正在学习","Resized edit");
         Check(Repository.Load(Path.Combine(folder,"library.xml")).Entries[0].Page==271,"Reflow lost draft");
         await Select("go-107","显示与设置");

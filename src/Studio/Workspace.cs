@@ -141,7 +141,7 @@ internal sealed partial class Workspace {
     readonly List<Action> actions=new List<Action>();
     readonly List<object> rows=new List<object>();
     readonly HashSet<string> fields=new HashSet<string>();
-    object chart;
+    object chart,previewPatch;
     bool reset,close,resize;
     int changeSubject=-1;
     internal IEnumerable<object> Content {get{return rows;}}
@@ -248,7 +248,7 @@ internal sealed partial class Workspace {
     }
     internal Dictionary<string,object> Dispatch(Command cmd){
         var response=new Dictionary<string,object>{{"subject",cmd.subject},{"serial",cmd.serial}};
-        close=resize=reset=false;Message="";changeSubject=-1;
+        close=resize=reset=false;Message="";changeSubject=-1;previewPatch=null;
         try{
             Require(cmd.subject>=0&&cmd.subject<Profiles.Count&&cmd.rev==Revision,"本地记录已更新，请重试");
             if(cmd.action=="motion"){
@@ -275,7 +275,9 @@ internal sealed partial class Workspace {
                     if(result.Length==0)Message="没有匹配结果，请调整问题或切换学科。";
                 }else Launch(cmd);
             }
-            if(frame!=null&&cmd.action!="motion"&&cmd.action!="rating"&&
+            // A preview does not rebind action IDs or replace live edit controls.
+            if(previewPatch!=null)response["preview"]=previewPatch;
+            else if(frame!=null&&cmd.action!="motion"&&cmd.action!="rating"&&
                (cmd.action!="scale"||(cmd.view==generation&&frame.Title=="显示与设置")))response["sheet"]=Render();
             if(close)response["closeSheet"]=true;
             if(changeSubject>=0)response["openSubject"]=changeSubject;

@@ -42,6 +42,38 @@ internal static partial class Checks {
         var reply=Request("ui",label=="BACK"?"0":ActionId(db,label).ToString(),"",fields);
         Check(reply.ContainsKey("sheet")||reply.ContainsKey("closeSheet")||reply.ContainsKey("openSubject"),label+" "+db.Message);
     }
+    static Dictionary<string,object> Preview(string page,string total){
+        int view=db.View,rev=db.Revision;
+        var fields=new Dictionary<string,string>{{"page",page},{"total",total}};
+        var result=Request("ui",ActionId(db,"预览进度").ToString(),"",fields);
+        Check(view==db.View&&rev==db.Revision&&!result.ContainsKey("sheet")&&result.ContainsKey("preview"),
+            "Preview replaced the editor or changed saved data: "+db.Message);
+        var patch=Json.Deserialize<Dictionary<string,object>>(Json.Serialize(result["preview"]));
+        Check((int)patch["view"]==view&&patch["page"].ToString()==page&&patch["total"].ToString()==total,"Mismatched draft");
+        return patch;
+    }
+    static void CheckPreview(string dir,Entry original){
+        string path=Path.Combine(dir,"library.xml");
+        byte[] persisted=File.ReadAllBytes(path);
+        int count=original.History.Count,page=original.Page;
+        var p=Preview(page.ToString(),"600");
+        Check(p["headline"].ToString().Contains("预览 · 未保存")&&p["detail"].ToString().Contains("预计还需"),"No feedback on unchanged page");
+        foreach(string input in new[]{"-1","601","书","","999999999999"}){
+            p=Preview(input,"600");
+            Check((int)p["error"]==1&&p["headline"].ToString().Contains("无法预览"),"Invalid input silently accepted");
+        }
+        Check((int)Preview("1","0")["error"]==1&&(int)Preview("1","bad")["error"]==1,"Invalid total");
+        p=Preview("600","600");
+        Check(Convert.ToDouble(p["fraction"])==1&&p["detail"].ToString().Contains("已读完")&&p["headline"].ToString().Contains("知识点 3 / 3"),"Finish preview");
+        p=Preview("200","500");
+        Check(p["detail"].ToString().Contains("暂无估算")&&p["headline"].ToString().Contains("40%"),"Edition change used previous history");
+        p=Preview("300","600");
+        Check(Convert.ToDouble(p["fraction"])==.5&&p["headline"].ToString().Contains("剩余 300 页")&&
+              p["detail"].ToString().Contains("预计还需")&&p["detail"].ToString().Contains("平均"),"Missing progress or ETA");
+        p=Preview("280","600");
+        Check(original.Page==page&&original.History.Count==count&&persisted.SequenceEqual(File.ReadAllBytes(path)),"Preview persisted edits");
+        Console.WriteLine("PASS in-place previews, validation, same page, ETA, edition change, topic coverage, completion, no disk write");
+    }
     static void CheckCommandSharing(string dir){
         var path=Path.Combine(dir,"command.json");
         const string edit="{\"serial\":1,\"value\":\"更新进度\"}";
@@ -59,6 +91,22 @@ internal static partial class Checks {
         Check(!Session.TryConsumeCommand(path,out payload)&&!File.Exists(path),"Oversize command not discarded");
         Console.WriteLine("PASS command read and delete contention, recovery and single delivery");
     }
+    static void CheckPointLabels(Model m){
+        var axes=m.AbilityAxes();
+        var snapshot=Json.Deserialize<Dictionary<string,object>>(Json.Serialize(LocalGuide.Snapshot(m,m.Data.Name,DateTime.UtcNow)));
+        var books=((System.Collections.IEnumerable)snapshot["books"]).Cast<Dictionary<string,object>>();
+        foreach(var b in books){
+            var entry=m.Data.Entries.Single(e=>e.Id==b["id"].ToString());
+            Check(b["progress"].ToString()==Model.Percent(entry.Progress),"Inconsistent book progress");
+        }
+        var labels=((System.Collections.IEnumerable)snapshot["areas"]).Cast<Dictionary<string,object>>().ToList();
+        labels.Add(snapshot);axes.Add(Model.Overall(axes));
+        Check(labels.Count==axes.Count,"Missing score labels");
+        for(int i=0;i<axes.Count;i++){
+            Check(labels[i]["points"].ToString()==Model.Points(axes[i].Score),"Displayed score changed");
+            Check(Math.Abs(Convert.ToDouble(labels[i]["score"])-axes[i].Score)<1e-9,"Rounded data in radar plot");
+        }
+    }
     static int Studio(string dir){
         CheckCommandSharing(dir);
         Seed(dir);db=new Workspace(dir,true);
@@ -75,21 +123,29 @@ internal static partial class Checks {
         db.Dispatch(new Command{action="page",subject=0,id=first.Id,rev=rev,value="271"});
         Check(Repository.Load(Path.Combine(dir,"library.xml")).Entries[0].Page==268,"Stale edit was accepted");
         Request("progress",first.Id);
-        Click("预览进度","page","280");
+        CheckPreview(dir,db.M.Data.Entries[0]);
         Click("终页与手动勾选");Click("切换手动");
         Click("未学");Click("确认范围");
         Click("保存记录");
         var record=db.M.Data.Entries[0];
         Check(record.Page==280&&record.Schedule.Manual&&record.ReadCount>0,"Manual override: "+db.Message);
+        Check(record.History.Count(h=>h.Page==280)==1&&!record.History.Any(h=>h.Page==600),"Preview added history");
         Request("progress",first.Id);Click("终页与手动勾选");Click("恢复自动");
         Click("确认范围","endd_rpc","130");Click("保存记录");
         Check(db.M.Data.Entries[0].EndPage("d_rpc")==130&&db.M.Data.Entries[0].TopicDone("d_rpc"),"Page boundary");
-        Request("add");Click("保存记录","name","Example","total","200","page","0","note","keep");
+        Request("add");var added=Preview("0","200");
+        Check(added["detail"].ToString().Contains("暂无估算")&&added["headline"].ToString().Contains("剩余 200 页"),"New book preview");
+        Click("保存记录","name","Example","total","200","page","0","note","keep");
         Check(db.M.Data.Entries.Last().Note=="keep","Add record");
         string id=db.M.Data.Entries.Last().Id;
-        Request("progress",id);Click("保存记录","page","200");
+        Request("progress",id);
+        Preview("200","200");
+        Check(!db.M.Data.Entries.Last().Finished,"Preview archived a book");
+        Click("保存记录");
         Check(db.M.Data.Entries.Last().Finished,"Complete and archive");
-        Request("learned");Click("编辑");Click("删除记录");Click("确认");
+        Request("learned");Click("编辑");
+        Check(Convert.ToDouble(Preview("","200")["fraction"])==1,"Blank completed page");
+        Click("删除记录");Click("确认");
         Check(!db.M.Data.Entries.Any(b=>b.Id==id),"Record delete");
         Console.WriteLine("PASS page edits, stale protection, chapter endpoints, manual tracking, archive and delete");
         Request("plan","distributed");
@@ -99,6 +155,8 @@ internal static partial class Checks {
         Click("立即开始");Click("保存书单",keys[0],"Volume A",keys[1],"Volume B","total"+keys[0].Substring(4),"300","total"+keys[1].Substring(4),"500");
         var plan=db.M.Data.Entries.First();
         Check(plan.IsReadingPlan&&plan.Total==800&&plan.State==1&&db.M.Data.FocusTopicId=="distributed","Create plan "+db.Message);
+        Request("progress",plan.BookIds[0]);
+        Check(Convert.ToDouble(Preview("120","300")["fraction"])==.4&&db.M.Data.Entries.First().Page==0,"Leaked plan preview");
         Request("page",plan.BookIds[0],"300");Request("page",plan.BookIds[1],"150");
         Check(db.M.Data.Entries.First().Page==450&&!db.M.LocalDone(db.M.Index["distributed"]),"Independent plan progress");
         Request("page",plan.BookIds[1],"500");
@@ -152,6 +210,7 @@ internal static partial class Checks {
         Check(loaded.Profiles.Count==4&&loaded.Width==1920&&loaded.Height==1080&&loaded.Fps==60,"Restoring preferences");
         Check(loaded.M.Data.Practices.Count==1&&loaded.M.Data.Entries[0].Page==280,"Existing user profile compatibility");
         foreach(var p in loaded.Profiles){
+            CheckPointLabels(p.M);
             loaded.Subject=loaded.Profiles.IndexOf(p);
             foreach(string action in new[]{"sharing","assessment","topics","work","pending","route","catalog","settings"}){
                 var reply=loaded.Dispatch(new Command{subject=loaded.Subject,rev=loaded.Revision,action=action});
@@ -172,6 +231,8 @@ internal static partial class Checks {
         Check(another.Scale==125&&another.Relative&&another.Width==1920&&another.Fps==60,"Preferences not persisted");
         Request("scale","","900");Check(db.Scale==125,"Accepted out-of-range scale");
         Request("assessment");Click("维度明细");Click("查看第三级");Check(db.Title!="维度明细","Nested chart");
+        var subgroup=db.M.Areas.SelectMany(a=>db.M.AbilityAxes(a)).First(a=>a.IsGroup);
+        Check(Cells(db).Any(x=>x.ContainsKey("text")&&x["text"].ToString()==subgroup.Name+"   "+Model.Points(subgroup.Score)+" / 100"),"Wrong group subtotal");
         var results=LocalGuide.Describe(db.M,db.M.Topics.Where(t=>!db.M.Done(t)).Take(6).ToList());
         Check(results.Sum(v=>Convert.ToInt32(Math.Round((double)v.GetType().GetProperty("share").GetValue(v,null)*10)))==1000,"Normalized search results");
         File.WriteAllText(Path.Combine(dir,"graphics.settings"),"1280 720 45");

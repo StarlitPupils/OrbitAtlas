@@ -143,6 +143,19 @@ class Regression {
         }
         Console.WriteLine("PASS eight-axis limit, 17 software branches, live feeds, custom groups, recursive overflow and weighted scores.");
     }
+    static double NormalizePoints(double points){return 300*points/(100+2*points);}
+    static void VerifyPointScale(){
+        Check(Model.Compress(0)==0&&Model.Compress(1)==100&&Model.Compress(-1)==0&&Model.Compress(2)==100,"Point boundaries");
+        double last=0;
+        for(int i=1;i<10000;i++){
+            double input=i/10000.0,old=100*Math.Pow(input,1.6),score=Model.Compress(input);
+            Check(score>last&&score>old&&score<100,"Score order / unexpected saturation");
+            Check(Math.Abs(score-NormalizePoints(old))<1e-10,"Consistent 3x normalization");
+            last=score;
+        }
+        Check(Model.Points(.002)=="< 0.01"&&Model.Points(.16)==.16.ToString("0.00")&&Model.Points(99.99)=="99.9","Point display near endpoints");
+        Console.WriteLine("PASS normalized scores, 9999 intermediate values, bounds, precision and ordering.");
+    }
     static void VerifyAbilities(Model core){
         var main=core.AbilityAxes();
         Check(main.Select(a=>a.Name).SequenceEqual(core.Areas),"Overview order");
@@ -163,11 +176,12 @@ class Regression {
         var m=new Model(lib);var branches=m.AbilityAxes("A");var first=branches[0];
         Check(first.Calibrated==1&&first.Completed==1&&first.Total==2&&first.Next.Id=="a","Scoped calibration and study counts");
         double level3=Math.Sqrt(3);
-        Check(Math.Abs(first.Score-100*Math.Pow((.875+level3*.78)/(1+level3),1.6))<1e-8,"Weighted branch score");
-        Check(Math.Abs(first.Estimate-100*Math.Pow(level3*.78/(1+level3),1.6))<1e-8,"Independent record estimate");
-        Check(Math.Abs(branches[1].Score-100*Math.Pow(.5*.28*.65,1.6))<1e-8,"Partial evidence in an uncalibrated branch");
+        Check(Math.Abs(first.Score-NormalizePoints(100*Math.Pow((.875+level3*.78)/(1+level3),1.6)))<1e-8,"Weighted branch score");
+        Check(Math.Abs(first.Estimate-NormalizePoints(100*Math.Pow(level3*.78/(1+level3),1.6)))<1e-8,"Independent record estimate");
+        Check(Math.Abs(branches[1].Score-NormalizePoints(100*Math.Pow(.5*.28*.65,1.6)))<1e-8,"Partial evidence in an uncalibrated branch");
         Check(m.AbilityAxes("B").Single().Score==100&&m.AbilityAxes("C").Count==0,"Same names in separate dimensions, cap and empty area");
         Check(m.AbilityAxes().All(a=>a.Score==m.Score(a.Name)),"Overview keeps the original score");
+        Check(Math.Abs(Model.Overall(m.AbilityAxes()).Score-(m.Score("A")+100)/3)<1e-10,"Overall score was normalized more than once");
     }
     static void VerifyMath(Model computing){
         var data=Library.Mathematics();var math=new Model(data);
@@ -943,7 +957,7 @@ class Regression {
         Check(empty.Topics.All(t=>t.Helpful.All(id=>empty.Index.ContainsKey(id)&&id!=t.Id&&!t.Needs.Contains(id))),"Support links");
         Check(empty.Areas.All(a=>Model.Stages.All(stage=>empty.Topics.Any(t=>t.Area==a&&t.Stage==stage))),"Four stages in each dimension");
         Check(empty.Topics.Select(t=>t.Area+"|"+t.Branch).Distinct().Count()==63,"Branch coverage");
-        VerifyLight();VerifyFeed(empty);VerifyChartGroups();VerifyAbilities(empty);VerifyMath(empty);VerifyPractice();VerifyAssessment();VerifyIndependent();VerifyBenchmark();VerifySharing();VerifyPhysics();VerifyRhythms();
+        VerifyLight();VerifyFeed(empty);VerifyChartGroups();VerifyPointScale();VerifyAbilities(empty);VerifyMath(empty);VerifyPractice();VerifyAssessment();VerifyIndependent();VerifyBenchmark();VerifySharing();VerifyPhysics();VerifyRhythms();
         ValidateRoute(empty);var baseline=Board(empty);
         Check(baseline.All(d=>d.BeforeTenths==d.AfterTenths),"Cold baseline");
         data.FocusTopicId=baseline[2].Target.Id;

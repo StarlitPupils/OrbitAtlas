@@ -122,6 +122,41 @@ internal sealed partial class Workspace {
             foreach(var t in Page(b.Coverage(M)))TopicRow(t);
         },105,b.Subject);
     }
+    // Resolve the same page defaults, bounds and completion state for preview and save.
+    string ReadProgress(Entry book,int state,bool nested){
+        int total=Get("total").Trim()==""?0:Num("total",-1);
+        int page=state==0?0:state==2&&Get("page").Trim()==""?total:Num("page",-1);
+        if(total<0||((state==1||nested)&&total==0))return "请填写大于 0 的总"+(book.Unit=="页"?"页数":"量");
+        if(page<0||page>total)return "当前进度应为 0 到 "+total+" 之间的整数";
+        book.Page=page;book.Total=total;book.State=state==1&&page==total?2:state;
+        if(book.Kind=="书籍"&&book.Topics.Count>0&&book.Schedule!=null&&
+            book.Schedule.Ends.Any(x=>x.Page<=0||x.Page>total))return "请修正超出总页数的知识点终页";
+        return null;
+    }
+    object ProgressPreview(Entry original,Entry draft,int state,bool nested,bool requested){
+        var book=draft.CopyForEdit();
+        if(book.Kind!="书籍"||book.Topics.Count==0)book.Schedule=null;
+        string issue=ReadProgress(book,state,nested);
+        double fraction=issue==null?book.Progress:0;
+        string headline,detail;
+        if(issue!=null){
+            headline=requested?"无法预览   ·   "+issue:"进度预览";
+            detail=requested?"修改后重新预览，原记录未更改。":"填写总量和当前进度，再点击「预览进度」。";
+        }else{
+            string unit=book.Unit;
+            headline=(requested?"预览 · 未保存":"当前进度")+"     "+Model.Percent(book.Progress);
+            if(book.Total>0)headline+="     "+book.Page+" / "+book.Total+" "+unit+"     剩余 "+(book.Total-book.Page)+" "+unit;
+            if(book.TracksTopics&&book.Topics.Count>0)headline+="     知识点 "+book.ReadCount+" / "+book.Topics.Count;
+            // Forecast one hypothetical update, anchored at the last saved position.
+            int at=book.Page;
+            book.Page=original.Page;
+            var estimate=ReadingEstimate.For(book,DateTime.UtcNow,at);
+            if(state==0)detail="未学习的记录按 0 计算。开始阅读后，请切换到「正在学习」。";
+            else if(estimate!=null)detail=estimate.Summary+(estimate.Basis==""?"":"\n"+estimate.Basis);
+            else detail=book.Total==at?"已完成":"保存记录后更新学习进度。";
+        }
+        return new{view=View,page=Get("page"),total=Get("total"),headline,detail,fraction,error=issue!=null&&requested?1:0};
+    }
     void Edit(Entry original,bool progress=false){
         var existing=M.Data.Entries.FirstOrDefault(x=>x.Id==original.Id);
         var draft=original.CopyForEdit();bool nested=existing!=null&&M.InPlan(existing);
@@ -131,12 +166,12 @@ internal sealed partial class Workspace {
             Field("名称","name",draft.Title,"书名、课程或专题");
             Row(Filter("state","状态",Model.States),nested||draft.IsTextbook?Tag(kind,90):Filter("kind","类型",kinds),
                 Filter("level","难度",new[]{"自动评估"}.Concat(Model.Levels.Skip(1)).ToArray()));
-            Row(Tag(kind=="书籍"?"总页数":"总量",160),Input("total",original.Total==0?"":original.Total.ToString()),Tag("当前进度",124),
-                Input("page",original.State==2&&original.Total==0?"":original.Page.ToString(),"已学习留空表示读完"),B("预览进度",()=>{}));
-            int total=Num("total"),page=state==0?0:state==2&&Get("page").Trim()==""?total:Num("page");
-            draft.Kind=kind;draft.Page=page;draft.Total=total;draft.State=state==1&&page==total&&total>0?2:state;
-            var prev=draft.CopyForEdit();prev.Page=original.Page;var preview=ReadingEstimate.For(prev,DateTime.UtcNow,page);
-            if(preview!=null)Row(Tag(preview.Duration,265),T(preview.Timing),Small(preview.Basis));
+            Row(Tag(kind=="书籍"?"总页数":"总量",160),Input("total",original.Total==0?"":original.Total.ToString()),Tag("当前进度",96),
+                Input("page",original.State==2&&original.Total==0?"":original.Page.ToString(),"已学习留空表示读完"),
+                B("预览进度",()=>previewPatch=ProgressPreview(original,draft,state,nested,true)));
+            draft.Kind=kind;
+            if(draft.Topics.Count>0&&draft.Schedule!=null)M.SetScope(draft,draft.Topics);
+            Card(new{kind="preview",data=ProgressPreview(original,draft,state,nested,false)});
             var proposed=BookAdvisor.Suggest(M,Get("name"));var topics=draft.Topics.Where(M.Index.ContainsKey).Select(x=>M.Index[x]).ToList();
             var grade=topics.Any()?topics:proposed;
             Field("分类","cat",original.ManualCategory?original.Category:"","自动分类 · "+BookAdvisor.Category(grade));
@@ -149,8 +184,7 @@ internal sealed partial class Workspace {
                 }));
             if(topics.Any(t=>t.Scope!=null))Help("已包含整个方向。完成后将同步其子知识点。仅记录本书实际范围时，请取消方向并保留具体子项。");
             if(draft.Topics.Count>0){
-                if(draft.Schedule!=null)M.SetScope(draft,draft.Topics);
-                Row(Small("难度初评  L"+grade.Select(t=>t.Level).DefaultIfEmpty().Max()+"    ·    已读 "+draft.ReadCount+" / "+draft.Topics.Count+" 项"),
+                Row(Small("难度初评  L"+grade.Select(t=>t.Level).DefaultIfEmpty().Max()),
                     kind=="书籍"||draft.IsTextbook?B("终页与手动勾选",()=>{
                     draft.Total=Num("total");draft.Page=state==0?0:Num("page");draft.State=state;
                     Checklist(draft);
@@ -158,10 +192,8 @@ internal sealed partial class Workspace {
             }
             Action save=()=>{
                 draft.Title=Need("name","名称");Require(draft.Title.Length<=160,"名称限 160 个字");
-                int size=Get("total").Trim()==""?0:Num("total",-1);
-                int at=state==0?0:state==2&&Get("page").Trim()==""?size:Num("page",-1);
-                Require(size>=0&&at>=0&&at<=size&&(!(state==1||nested)||size>0),"请填写有效总量及进度，当前数量不可超过总量");
-                draft.Page=at;draft.Total=size;draft.State=state==1&&at==size?2:state;
+                string issue=ReadProgress(draft,state,nested);
+                Require(issue==null,issue);
                 if(topics.Count==0)grade=BookAdvisor.Suggest(M,draft.Title);
                 draft.ManualLevel=Num("level")!=0;draft.Level=draft.ManualLevel?Num("level"):grade.Select(t=>t.Level).DefaultIfEmpty().Max();
                 draft.ManualCategory=Get("cat").Trim()!="";draft.Category=draft.ManualCategory?Get("cat").Trim():BookAdvisor.Category(grade);
@@ -171,7 +203,6 @@ internal sealed partial class Workspace {
                 Require(!nested||!topics.Any(t=>t.Scope!=null&&!original.Topics.Contains(t.Id)),"请在管理书单中设置整方向同步");
                 if(kind!="书籍"||draft.Topics.Count==0)draft.Schedule=null;
                 else if(existing==null&&draft.Schedule==null){draft.Schedule=new PageSchedule();M.SetScope(draft,draft.Topics);}
-                if(draft.Schedule!=null)Require(draft.Schedule.Ends.All(x=>x.Page>0&&x.Page<=size),"请修正超出总页数的知识点终页");
                 if(draft.State==0)draft.ReadTopics.Clear();
                 draft.RecordChange(existing);
                 Save(data=>{if(existing==null)data.Entries.Add(draft.CopyForEdit());else data.Entries[data.Entries.IndexOf(existing)]=draft.CopyForEdit();},"学习记录已保存");

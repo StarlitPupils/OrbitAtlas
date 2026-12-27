@@ -227,6 +227,8 @@ void SOrbitDesk::PollFiles(){
             if(Num(reply,TEXT("subject"))!=Subject)return;
             const TSharedPtr<FJsonObject>* page=nullptr;
             if(reply->TryGetObjectField(TEXT("sheet"),page))ReplaceSheet(*page);
+            if(reply->TryGetObjectField(TEXT("preview"),page)&&Sheet&&Num(*page,TEXT("view"))==Num(Sheet,TEXT("view")))
+                UpdatePreview(*page);
             if(reply->HasField(TEXT("closeSheet"))){ClearSheet();Tab=PreviousTab;UpdateInput();}
             if(reply->HasField(TEXT("openSubject"))){Subject=Num(reply,TEXT("openSubject"));OpenTab(0);}
             if(reply->HasField(TEXT("normalized")))Normalized=reply->GetBoolField(TEXT("normalized"));
@@ -296,7 +298,16 @@ void SOrbitDesk::Capture(){
     }
     if(name.StartsWith(TEXT("go-"))){Act(FCString::Atoi(*name.Mid(3)));return;}
     if(name.StartsWith(TEXT("do-"))){SubmitSheet(FCString::Atoi(*name.Mid(3)));return;}
-    if(name.StartsWith(TEXT("set-"))){FString k,v;if(name.Mid(4).Split(TEXT("="),&k,&v))Values.Add(k,v);return;}
+    if(name.StartsWith(TEXT("set-"))){
+        FString k,v;
+        if(name.Mid(4).Split(TEXT("="),&k,&v)){
+            auto editor=Editors.FindRef(k).Pin();
+            if(editor&&editor->GetType()==FName(TEXT("SEditableTextBox")))
+                StaticCastSharedPtr<SEditableTextBox>(editor)->SetText(FText::FromString(v));
+            Values.Add(k,v);UpdatePreview();
+        }
+        return;
+    }
     if(name==TEXT("node")&&Nodes.Num()){
         Pointer=GraphPan+(Nodes[0].Pos+Nodes[0].Size*.5f)*GraphScale;
         Panning=true;PanMoved=false;

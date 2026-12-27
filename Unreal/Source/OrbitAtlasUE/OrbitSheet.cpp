@@ -187,7 +187,31 @@ void SOrbitDesk::ReturnFromSheet(){
     FSlateApplication::Get().SetKeyboardFocus(AsShared());
     Invalidate(EInvalidateWidgetReason::Layout);
 }
+void SOrbitDesk::ClearPreview(){
+    PreviewCell.Reset();PreviewTitle.Reset();PreviewDetail.Reset();PreviewMeter.Reset();
+}
+// Only change the three display widgets. Replacing the sheet would discard
+// scroll/focus and input typed while the service was computing the forecast.
+void SOrbitDesk::UpdatePreview(const Obj& result){
+    if(!PreviewCell||!PreviewTitle||!PreviewMeter||!PreviewDetail)return;
+    if(result)PreviewCell->SetObjectField(TEXT("data"),result);
+    const Obj* data=nullptr;
+    if(!PreviewCell->TryGetObjectField(TEXT("data"),data))return;
+    const auto& info=*data;
+    const bool dirty=Values.FindRef(TEXT("page"))!=Str(info,TEXT("page"))||
+                     Values.FindRef(TEXT("total"))!=Str(info,TEXT("total"));
+    const bool error=!dirty&&Num(info,TEXT("error"))!=0;
+    const FString headline=dirty?TEXT("进度已修改   ·   等待预览"):Str(info,TEXT("headline"));
+    const FString detail=dirty?TEXT("点击「预览进度」重新计算，保存记录后生效。"):Str(info,TEXT("detail"));
+    PreviewTitle->SetColorAndOpacity(Colour(error?0xffbc86:Tone()));
+    PreviewTitle->SetText(FText::FromString(headline));
+    PreviewDetail->SetText(FText::FromString(detail));
+    const float fraction=dirty||error?0.f:FMath::Clamp(float(Num(info,TEXT("fraction"))),0.f,1.f);
+    PreviewMeter->SetPercent(TOptional<float>(fraction));
+}
+
 void SOrbitDesk::ClearSheet(){
+    ClearPreview();
     Panning=false;HasDraft=false;
     Edges.Reset();Nodes.Reset();Graph.Reset();Sheet.Reset();Values.Reset();Editors.Reset();Offsets.Reset();
     Rows->ClearChildren();Scale->SetVisibility(EVisibility::Collapsed);
@@ -211,7 +235,7 @@ void SOrbitDesk::ReplaceSheet(const Obj& next){
 void SOrbitDesk::BuildRows(){
     static const FSlateRoundedBoxBrush tile(Colour(0x0c1d32),11.f,Colour(0x1e3952),1.f);
     static const FSlateRoundedBoxBrush header(Colour(0x102940),11.f,Colour(0x26516a),1.f);
-    Values.Reset();Editors.Reset();
+    ClearPreview();Values.Reset();Editors.Reset();
     Rows->ClearChildren();
     const int submit=Num(Sheet,TEXT("enter"));
     const float renderScale=FMath::Max(.5f,Layout(GetCachedGeometry()).PixelScale()*PaperZoom());
@@ -236,7 +260,10 @@ void SOrbitDesk::BuildRows(){
             TSharedPtr<SWidget> child;
             if(kind==TEXT("input")||kind==TEXT("memo")){
                 Values.Add(key,text);
-                auto changed=[this,key](const FText& value){Values.Add(key,value.ToString().Left(6000));};
+                auto changed=[this,key](const FText& value){
+                    Values.Add(key,value.ToString().Left(6000));
+                    if(key==TEXT("page")||key==TEXT("total"))UpdatePreview();
+                };
                 auto font=bodyFace;
                 if(kind==TEXT("memo")){
                     TSharedPtr<SMultiLineEditableTextBox> memo;
@@ -271,6 +298,26 @@ void SOrbitDesk::BuildRows(){
                     .ButtonStyle(main?&Primary:warning?&Warning:&Secondary)
                     .HAlign(HAlign_Center).VAlign(VAlign_Center).ContentPadding(FMargin(padding,6))
                     .OnClicked_Lambda([this,id](){SubmitSheet(id);return FReply::Handled();})[label]];
+            }else if(kind==TEXT("preview")){
+                PreviewCell=field;
+                // Keep the controls below the preview still while alternating
+                // between a forecast, an input hint and a validation error.
+                const float detailHeight=FMath::CeilToFloat(2.4f*measure->GetMaxCharacterHeight(mutedFace,renderScale)/renderScale);
+                const float labelHeight=available<590.f?FMath::CeilToFloat(2.1f*measure->GetMaxCharacterHeight(tagFace,renderScale)/renderScale):0.f;
+                child=SNew(SVerticalBox)
+                    +SVerticalBox::Slot().AutoHeight()[
+                        SNew(SBox).MinDesiredHeight(labelHeight)[
+                            SAssignNew(PreviewTitle,STextBlock).Font(tagFace).WrapTextAt(available)
+                            .WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping)]]
+                    +SVerticalBox::Slot().AutoHeight().Padding(0,8,0,7)[
+                        SNew(SBox).HeightOverride(6)[SAssignNew(PreviewMeter,SProgressBar)
+                            .Percent(0.f).FillColorAndOpacity(Colour(Tone()))]]
+                    +SVerticalBox::Slot().AutoHeight()[
+                        SNew(SBox).MinDesiredHeight(detailHeight)[
+                            SAssignNew(PreviewDetail,STextBlock).Font(mutedFace).ColorAndOpacity(Colour(Soft))
+                            .WrapTextAt(available).LineHeightPercentage(1.14f)
+                            .WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping)]];
+                UpdatePreview();
             }else if(kind==TEXT("meter")){
                 float q=FMath::Clamp(float(Num(field,TEXT("value"))),0.f,1.f);
                 child=SNew(SBox).HeightOverride(7)[SNew(SProgressBar).Percent(q).FillColorAndOpacity(Colour(Tone()))];

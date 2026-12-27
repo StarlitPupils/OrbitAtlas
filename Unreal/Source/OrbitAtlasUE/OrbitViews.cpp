@@ -31,7 +31,7 @@ void SOrbitDesk::Reader(Paint& p)const{
         if(p.PixelScale()<.95f)duration.RemoveFromStart(TEXT("预计还需 "));
         p.Text(948,y+14,duration,15,c,true,175,1);
         float f=Ratio(Num(book,TEXT("page")),Num(book,TEXT("total")));
-        p.Meter(328,y+52,432,f,c,6);p.Text(944,y+42,Percent(f*100),18,White,true,0,1);
+        p.Meter(328,y+52,432,f,c,6);p.Text(944,y+42,Str(book,TEXT("progress")),18,White,true,0,1);
     }
     if(Page>0)Button(p,308,807,110,44,TEXT("上一页"),10);
     if((Page+1)*6<n)Button(p,430,807,110,44,TEXT("下一页"),11);
@@ -112,7 +112,7 @@ void SOrbitDesk::Assessment(Paint& p)const{
     auto m=Profile();uint32 c=Tone();
     p.Panel(309,212,661,641);
     p.Text(338,241,TEXT("多维能力图"),21,White,true);
-    p.Text(934,244,TEXT("满分 100"),15,Muted,false,0,1);
+    p.Text(934,244,TEXT("归一化得分   /   100"),15,Muted,false,0,1);
     const P center(641,519);
     int n=Count(m,TEXT("areas"));
     if(!n){p.Center(630,500,TEXT("请先在工作台添加知识点"));return;}
@@ -124,7 +124,7 @@ void SOrbitDesk::Assessment(Paint& p)const{
         p.Line(center,v(i,195),c,.26f);edges.Add(v(i,Num(axis,TEXT("score"))*1.95f));
         P label=v(i,233);bool hot=Zone(label.X-86,label.Y-24,172,51,300+i);
         p.Center(label.X,label.Y-23,Str(axis,TEXT("name")),15,hot||Axis==i?c:White,true,172);
-        p.Center(label.X,label.Y+6,Decimal(Num(axis,TEXT("score"))),15,c,true);
+        p.Center(label.X,label.Y+6,Str(axis,TEXT("points")),15,c,true);
     }
     for(int i=0;i<n;i++){
         int idx=p.Base();p.Vertex(center,Ink(c,.03f));p.Vertex(edges[i],Ink(c,.32f));p.Vertex(edges[(i+1)%n],Ink(c,.32f));
@@ -134,14 +134,14 @@ void SOrbitDesk::Assessment(Paint& p)const{
     p.Panel(996,212,448,641);
     auto a=Item(m,TEXT("areas"),Axis);
     p.Text(1028,248,a?Str(a,TEXT("name")):TEXT("综合能力"),21,White,true,360);
-    p.Text(1026,291,Decimal(Num(a?a:m,TEXT("score")))+TEXT(" / 100"),43,c,true);
+    p.Text(1026,291,Str(a?a:m,TEXT("points"))+TEXT(" / 100"),43,c,true);
     for(int i=0;i<n;i++){
         float y=390+i*44;
         bool hot=Zone(1026,y-5,383,39,300+i);
         auto t=Item(m,TEXT("areas"),i);
         p.Text(1029,y,Str(t,TEXT("name")),15,i==Axis||hot?c:Soft,false,168);
         p.Meter(1214,y+10,128,Num(t,TEXT("score"))*.01f,c);
-        p.Text(1408,y,Decimal(Num(t,TEXT("score"))),15,White,true,70,1);
+        p.Text(1408,y,Str(t,TEXT("points")),15,White,true,85,1);
     }
     Button(p,1027,770,385,52,TEXT("维度明细与能力自测"),15,true);
 }
@@ -234,7 +234,7 @@ void SOrbitDesk::Frame(Paint& p)const{
     const float requested=p.UiScale;
     p.UiScale=1.f;
     p.Text(83,24,TEXT("OrbitAtlas"),23,White,true,134);
-    p.Text(220,34,TEXT("1.4.3"),12,c,true,51);
+    p.Text(220,34,TEXT("1.4.4"),12,c,true,51);
     p.UiScale=requested;
     int n=Count(Data,TEXT("subjects"));
     float x=306;
@@ -280,7 +280,7 @@ void SOrbitDesk::Frame(Paint& p)const{
     nav(1,706,201,tabs[1],Tab==1);
     nav(2,756,202,tabs[2],Tab==2);
     nav(1,806,105,TEXT("教材库"),section==105);
-    p.Center(132,866,TEXT("本地档案    ·    v1.4.3"),13,Muted,true);
+    p.Center(132,866,TEXT("本地档案    ·    v1.4.4"),13,Muted,true);
     if(!m){p.Center(860,403,TEXT("请从 OrbitAtlas.exe 启动以载入本地档案"),24);return;}
     if(Tab==4&&Sheet){
         Button(p,310,117,105,46,TEXT("←  返回"),16);
@@ -348,7 +348,7 @@ void SOrbitDesk::Galaxy(Paint& p)const{
     const TCHAR* labels[]={TEXT("在读记录"),TEXT("在学知识点"),TEXT("能力分")};
     for(int i=0;i<3;i++){
         p.Text(1105,183+42*i,labels[i],16,Soft);
-        p.Text(1416,178+42*i,i==0?NumText(Count(m,TEXT("books"))):i==1?NumText(Num(m,TEXT("active"))):Decimal(Num(m,TEXT("score")))+TEXT(" / 100"),21,i==2?c:White,true,159,1);
+        p.Text(1416,178+42*i,i==0?NumText(Count(m,TEXT("books"))):i==1?NumText(Num(m,TEXT("active"))):Str(m,TEXT("points"))+TEXT(" / 100"),21,i==2?c:White,true,159,1);
     }
     p.Panel(1080,349,366,529,0x0a182c,0x21506d);
     Glyph(p,2,{1115,388},c);p.Text(1139,374,TEXT("AI 导学"),20,White,true);

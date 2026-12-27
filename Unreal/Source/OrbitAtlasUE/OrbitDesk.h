@@ -52,6 +52,11 @@ private:
     TMap<FString,FString> Values;
     TMap<FString,TWeakPtr<SWidget>> Editors;
     TMap<FString,float> Offsets;
+    Obj PreviewCell;
+    TSharedPtr<class STextBlock> PreviewTitle,PreviewDetail;
+    TSharedPtr<class SProgressBar> PreviewMeter;
+    void UpdatePreview(const Obj& result=Obj());
+    void ClearPreview();
     FButtonStyle Secondary,Primary,Warning;
     FEditableTextBoxStyle TextField;
     float Idle=0,AutoRefresh=0;

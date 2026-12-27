@@ -1,6 +1,6 @@
 # OrbitAtlas
 
-[中文版](README.md) · [Windows installer](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.3/OrbitAtlas-v1.4.3-Setup.exe) · [Portable edition and checksums](https://github.com/StarlitPupils/OrbitAtlas/releases/latest) · [v1.4.3 release notes](releases/v1.4.3.md)
+[中文版](README.md) · [Windows installer](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.4/OrbitAtlas-v1.4.4-Setup.exe) · [Portable edition and checksums](https://github.com/StarlitPupils/OrbitAtlas/releases/latest) · [v1.4.4 release notes](releases/v1.4.4.md)
 
 OrbitAtlas is a Windows study planner with a Chinese interface. Track reading and practice, find missing prerequisites, and use skill charts to decide what to study next. **Cross-subject progress works offline. Your study records stay on your computer.**
 
@@ -14,7 +14,13 @@ The three built-in subjects cover 1,068 offline topics in 185 branches. Each has
 
 ![Computer science and AI star map with a suggested next step and textbook](orbitatlas-ue.png)
 
-## v1.4.3 · Clearer text in small windows
+## v1.4.4 · Reading previews and ability scores
+
+In 正在学习 → 更新进度, enter a page number and choose **预览进度**. The progress bar, percentage, remaining pages and tracked topic count appear below the fields. With enough history, the panel includes an estimated duration and finish time. Preview again after changing either page field. Only 保存记录 updates the history and synchronizes learning progress.
+
+**Ability scores** use the same conversion in the three built-in subjects and any custom subject. A dimension previously scoring 10 now scores 25. A previous 50 becomes 75. Evidence, self-test accuracy and recommendation percentages retain their values. The formula appears in the scoring section below.
+
+### Clearer text in small windows
 
 At 960 × 540 the bookshelf and forms reflow to keep titles, notes, page counts and controls readable. Navigation labels, numbers and chart text align to the output pixel grid. If route nodes get too small, secondary lines disappear first. Zoom in with the wheel to restore them.
 
@@ -49,7 +55,7 @@ Use the top-right 全屏 / 窗口化 button, **F11** or **Alt + Enter** to toggl
 
 Static pages target 1 Hz once input and notifications settle. Keyboard and mouse input can wake the renderer earlier. Star maps keep their selected animation cap. Active paths run at up to 24 FPS when idle. The renderer reuses geometry, precomputes curves and releases temporary buffers during reading. Pixel resolution, antialiasing and particle counts are retained. Actual frame rates depend on hardware. UE5 Slate draws the workspace. A windowless .NET process handles local data, scoring, tray actions and updates.
 
-**Measured example**　On the same PC at 960 × 540 and 100% scale, the visible strokes of the 正在学习 label in the settings sidebar spanned 13 pixel rows, up from 10 in v1.4.2. This measures pixel coverage for that label only. Installed fonts and display settings affect the result. [See the v1.4.2 resource comparison](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.2/README.en.md)
+**Measured example**　Comparing v1.4.2 and v1.4.3 on the same PC at 960 × 540 and 100% scale, the visible strokes of the 正在学习 label in the settings sidebar spanned 13 pixel rows, up from 10 in v1.4.2. This measures pixel coverage for that label only. Installed fonts and display settings affect the result. [See the v1.4.2 resource comparison](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.2/README.en.md)
 
 ![Fullscreen and window settings](orbitatlas-settings.png)
 
@@ -63,7 +69,7 @@ Use 64-bit Windows 10 or 11 with .NET Framework 4.8 or later. The interface is i
 
 **Storage**　The installer is about 58 MiB. First launch verifies and extracts about 137 MiB to `%LOCALAPPDATA%\OrbitAtlas\UE5`. Allow extra space for temporary files. The study app requires the UE5 graphics runtime. The previous Shift and `--classic` shortcuts have been removed.
 
-1. Run [OrbitAtlas-v1.4.3-Setup.exe](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.3/OrbitAtlas-v1.4.3-Setup.exe) and select 一键安装并启动. Use the default per-user folder `%LOCALAPPDATA%\Programs\OrbitAtlas`, type another writable path or select 浏览… to browse. The installer works offline.
+1. Run [OrbitAtlas-v1.4.4-Setup.exe](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.4/OrbitAtlas-v1.4.4-Setup.exe) and select 一键安装并启动. Use the default per-user folder `%LOCALAPPDATA%\Programs\OrbitAtlas`, type another writable path or select 浏览… to browse. The installer works offline.
 2. The desktop shortcut is optional. To create it later, open 设置 → 创建桌面快捷方式. The installer also creates a Start menu entry.
 3. Use 设置 → 检查新版本 for the latest stable GitHub release. Select 下载更新并重启 to download and restart. OrbitAtlas checks the source, size, SHA-256 digest and version before closing. The updated program starts from the same location. You may cancel the download.
 4. Select 一键卸载 in the installed app’s settings and confirm. Alternatively, close the application and use the same button in Setup, the 卸载 OrbitAtlas shortcut in the installation folder or Windows Installed apps. Study data and unrelated files remain on the computer.
@@ -72,9 +78,9 @@ Use 64-bit Windows 10 or 11 with .NET Framework 4.8 or later. The interface is i
 
 **Restore**　Regular minimize keeps the taskbar button and renderer. Right-click the notification icon and select 最小化到托盘 to release UE5. Double-click the tray icon, shortcut or executable to reload the same view. Drafts are temporary and last only for the current session. Save important edits before choosing 完全退出 to exit.
 
-**Portable edition**　Extract the [Windows ZIP](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.3/OrbitAtlas-v1.4.3-windows.zip) and run `OrbitAtlas.exe`. It can update in place in a writable folder. Its desktop shortcut points to that copy. To remove it, close the app and remove the portable files and their shortcut. Portable copies have no uninstall registration.
+**Portable edition**　Extract the [Windows ZIP](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.4/OrbitAtlas-v1.4.4-windows.zip) and run `OrbitAtlas.exe`. It can update in place in a writable folder. Its desktop shortcut points to that copy. To remove it, close the app and remove the portable files and their shortcut. Portable copies have no uninstall registration.
 
-The Windows binaries are unsigned. Compare the PowerShell output of `Get-FileHash .\OrbitAtlas-v1.4.3-Setup.exe -Algorithm SHA256` with [SHA256SUMS.txt](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.3/SHA256SUMS.txt).
+The Windows binaries are unsigned. Compare the PowerShell output of `Get-FileHash .\OrbitAtlas-v1.4.4-Setup.exe -Algorithm SHA256` with [SHA256SUMS.txt](https://github.com/StarlitPupils/OrbitAtlas/releases/download/v1.4.4/SHA256SUMS.txt).
 
 ## Plan a subject with several books
 
@@ -167,7 +173,7 @@ Scroll down in 未学习 for suggested next steps. 下一步推荐 lets you chan
 
 ## Choose a textbook for your next topic
 
-All **1,068 built-in topics** have reading recommendations. The [offline catalog](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.3/src/textbooks.txt) contains 359 textbooks, monographs and specialist readings with 1,626 topic links. Computing has 171 titles, mathematics 152 and physics 133. The counts overlap because one book may serve several subjects.
+All **1,068 built-in topics** have reading recommendations. The [offline catalog](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.4/src/textbooks.txt) contains 359 textbooks, monographs and specialist readings with 1,626 topic links. Computing has 171 titles, mathematics 152 and physics 133. The counts overlap because one book may serve several subjects.
 
 1. Open 知识点 (topics) or 路线图 → 下一步推荐 (next steps). Independent scores, normalized shares and personal goals show suggested reading. The recommendation explanation includes a book for the first missing prerequisite. SVG exports include the title and authors.
 2. Open 教材库 from any shelf. Search by title, author, university, course code or topic. Try `MIT 6.006`, `CMU` or `CLRS`. 教材详情 lists the authors, difficulty, source, covered topics and related topics in other subjects.
@@ -178,7 +184,7 @@ For example, *Introduction to Algorithms* covers eight computing topics. In manu
 
 ![Catalog and book selection](textbooks.png)
 
-**Sources**　The selection draws from 20 universities in the [QS 2027 global top 100](https://www.topuniversities.com/student-info/choosing-university/worlds-top-100-universities) and a Boston University Android course. The [source index](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.3/src/book-sources.txt) links 76 entries to course materials, including [MIT 6.006](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/pages/readings/), [CMU 15-213](https://www.cs.cmu.edu/~213/textbook.html), [MIT 18.06](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/pages/syllabus/) and [MIT 8.04](https://ocw.mit.edu/courses/8-04-quantum-physics-i-spring-2016/pages/syllabus/). These include past syllabi and optional readings. A listing does not imply current adoption or endorsement. Other references link to author or publisher pages or a WorldCat search. OrbitAtlas maps themes to topics. Research-level recommendations provide background for independent verification.
+**Sources**　The selection draws from 20 universities in the [QS 2027 global top 100](https://www.topuniversities.com/student-info/choosing-university/worlds-top-100-universities) and a Boston University Android course. The [source index](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.4/src/book-sources.txt) links 76 entries to course materials, including [MIT 6.006](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/pages/readings/), [CMU 15-213](https://www.cs.cmu.edu/~213/textbook.html), [MIT 18.06](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/pages/syllabus/) and [MIT 8.04](https://ocw.mit.edu/courses/8-04-quantum-physics-i-spring-2016/pages/syllabus/). These include past syllabi and optional readings. A listing does not imply current adoption or endorsement. Other references link to author or publisher pages or a WorldCat search. OrbitAtlas maps themes to topics. Research-level recommendations provide background for independent verification.
 
 The app includes bibliographic metadata. It does not distribute textbook files. New preprints and custom topics receive background suggestions from prerequisites, related branches or a research methods book. Reading a background text does not complete a preprint. Opening a source is optional. WorldCat searches use only public book titles and authors.
 
@@ -186,7 +192,7 @@ The app includes bibliographic metadata. It does not distribute textbook files. 
 
 Open 物理学 → 正在学习, add *Quantum Mechanics* and review the suggested topics. Keep only what you actually studied. Set 量子纠错与稳定子 as a goal to see which quantum channels and entanglement concepts you still need. Mathematics can then recommend relevant coding theory.
 
-The [384 physics tasks](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.3/src/physics.txt) cover mechanics and continua, electromagnetism and optics, thermodynamics and statistical physics, quantum and atomic physics, condensed matter and materials, field theory and particle and nuclear physics, gravity and astrophysics, and experimental and computational physics. Each dimension contains eight branches and 48 topics. Open 来源与评分口径 → 查看物理学分支索引 to jump to a branch.
+The [384 physics tasks](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.4/src/physics.txt) cover mechanics and continua, electromagnetism and optics, thermodynamics and statistical physics, quantum and atomic physics, condensed matter and materials, field theory and particle and nuclear physics, gravity and astrophysics, and experimental and computational physics. Each dimension contains eight branches and 48 topics. Open 来源与评分口径 → 查看物理学分支索引 to jump to a branch.
 
 ## Cross-subject progress
 
@@ -201,7 +207,7 @@ In a legacy record that shares overall book progress, suppose you have read 192 
 5. Open 添加关联 to connect two subjects, including your own. By default the left topic supports the right one. Only choose 同一知识 for comparable learning tasks. The picker excludes research feed entries.
 6. Set 监督学习与泛化 as a goal in 路线图 → 下一步推荐. Check Mathematics for useful foundations. Choose 依据 on a recommendation to inspect its factors.
 
-There are **790 linked pairs**. [Computing and mathematics](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.3/src/bridges.txt) share 316 pairs. The [physics table](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.3/src/physics-links.txt) covers 194 physics topics, with 342 links to mathematics and 132 to computing. The interface groups them by recipient and direction. Only original records from a direct source can contribute. A third subject cannot relay the same credit back.
+There are **790 linked pairs**. [Computing and mathematics](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.4/src/bridges.txt) share 316 pairs. The [physics table](https://github.com/StarlitPupils/OrbitAtlas/blob/v1.4.4/src/physics-links.txt) covers 194 physics topics, with 342 links to mathematics and 132 to computing. The interface groups them by recipient and direction. Only original records from a direct source can contribute. A third subject cannot relay the same credit back.
 
 | Relationship | How it affects learning |
 | --- | --- |
@@ -322,7 +328,11 @@ Below 70% accuracy on the latest test day, review the next day. At least five at
 
 Each gap equals one minus the greater of progress and mastery before prerequisite adjustments. Halve the impact for every additional edge beyond a direct prerequisite. Let `G` be the largest gap over all paths and `A` the mean direct gap. Multiply estimated mastery by `1 − 0.24 × (0.6G + 0.4A)`. A shared ancestor contributes through its strongest path only. Optional links incur no penalty. Filling or reopening a gap recomputes the estimate without rewriting completion. A manual benchmark still overrides the estimate on its scope.
 
-For level `L` from 1 to 5, longest prerequisite depth `d` and direct prerequisites beyond the first `b`, the weight is `3^((L−1)/4) × (1 + 0.15d/(d+3) + 0.10b/(b+2))`. Each branch and dimension includes all its topics, with zero for missing evidence. Its score is `100 × weighted mean^1.6`. The overall score averages dimensions equally.
+For level `L` from 1 to 5, longest prerequisite depth `d` and direct prerequisites beyond the first `b`, the weight is `3^((L−1)/4) × (1 + 0.15d/(d+3) + 0.10b/(b+2))`. Each branch and dimension includes all its topics, with zero for missing evidence.
+
+**Normalized scoring**　Let s be the previous score, 100 × weighted mean^1.6. Multiply the earned points by three, keep the remaining 100 − s, and rescale the two parts together. The new score is `100 × (3s) / (3s + 100 − s)`. This empirical factor lifts low scores and preserves their order, with zero and 100 unchanged.
+
+Each topic, branch, group and dimension uses the original evidence once. The overall score averages the adjusted dimensions equally. The conversion affects ability scores and record-based estimates only. It leaves the underlying records, cross-subject evidence and recommendation ranking unchanged.
 
 ### Self-test accuracy and coverage
 

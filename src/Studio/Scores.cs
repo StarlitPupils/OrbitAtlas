@@ -8,9 +8,10 @@ internal sealed partial class Workspace {
         var group=path??new string[0];
         Open(group.LastOrDefault()??area??"能力评估",()=>{
             var axes=M.AbilityAxes(area);
+            var summary=area==null?Model.Overall(axes):M.Assess(M.Topics.Where(t=>t.Area==area));
             foreach(string key in group){
                 var root=axes.FirstOrDefault(x=>x.Name==key);
-                if(root!=null&&root.IsGroup)axes=root.Children;
+                if(root!=null&&root.IsGroup){summary=root;axes=root.Children;}
             }
             var nodes=new List<object>();
             for(int i=0;i<axes.Count;i++){
@@ -24,8 +25,7 @@ internal sealed partial class Workspace {
             Row(B("维度明细",()=>AxisDetails(area,group,axes),"main"),B("自测记录",()=>Practices(area)),
                 B("到期复习  "+M.Reviews().Count,()=>Practices(area,true)),B("同题校准",()=>Calibration(area)),B("校准历史",CalibrationHistory),
                 B("导出能力图",()=>Export("能力图",Charts.Assessment(M,area))),B("打开目录",ExternalCharts));
-            var summary=area==null?Model.Overall(axes):M.Assess(M.Topics.Where(t=>t.Area==area));
-            Row(Tag((area??"综合能力")+"   "+Model.Points(summary.Score)+" / 100",304),
+            Row(Tag((group.LastOrDefault()??area??"综合能力")+"   "+Model.Points(summary.Score)+" / 100",304),
                 Small("已学 "+summary.Completed+" / "+summary.Total+"      自测计分覆盖 "+Model.Percent(summary.SampleCoverage)+"      先修缺口 "+summary.Gaps),
                 B("评分依据",Sources));
         },108,"ASSESSMENT    /    "+P.Name+"    /    点击维度展开子图和明细");
@@ -74,7 +74,7 @@ internal sealed partial class Workspace {
             Row(T("先修折减前   "+Model.Percent(x.BeforeGaps)+"    /    估计   "+Model.Percent(x.Estimate)+(x.Shared?"    ·    含跨学科贡献":"")+(x.Calibrated?"    ·    已同题校准":"")));
             Row(T("有效自测量  "+x.EffectiveCount.ToString("0.0")+"    ·    "+x.Days+" 个自测日"+(x.Days>0?"     建议复习  "+x.ReviewDay.ToString("yyyy-MM-dd"):"")));
             foreach(var m in x.Intervals)Card(T(AssessmentFormat.Modes(m)));
-            Help("此处展示单个知识点的证据量。维度得分按知识点难度加权聚合，并对分数进行压缩。");
+            Help("维度按难度加权汇总原始证据。得分部分统一乘 "+Model.ScoreFactor+"，再和剩余部分一起归一化。每层只换算一次。");
         });
     }
     void Practices(string area=null,bool due=false){
